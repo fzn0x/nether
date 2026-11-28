@@ -17,6 +17,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   architecture, and installs each Debian package with apt on a runner of
   its architecture. Publishing checks that each update manifest is of the
   release's version and names only files of the release (#262).
+- A portable zip for Windows, x64 and Arm64:
+  `nether-<version>-windows-<arch>-portable.zip`, one Nether folder with
+  the files the setup installs, to unpack anywhere. It updates itself when
+  its folder can be written. CI and each release install every Windows
+  setup silently on a runner of its architecture, check its files, its
+  Start menu shortcut and its entry in Settings with the version, check
+  that the portable zip holds the same files, and uninstall it again
+  (#263).
 
 ### Changed
 
