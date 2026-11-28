@@ -60,15 +60,22 @@ folder can be written. `packaging/check-setup.ps1 -Setup <setup> -Version
 <version> -Portable <zip>` installs the setup silently, checks it and the
 zip, and uninstalls it, on a Windows machine without Nether.
 
-On Linux, two more packages are made from the Linux build's own files,
-as CI does for every change:
+On Linux, more packages are made from the Linux build's own files, as CI
+does for every change, each on a machine of the build's architecture:
 
 ```sh
-sh packaging/appimage.sh build/linux-amd64 path/to/appimagetool   # nether-<version>-linux-amd64.AppImage
+sh packaging/rpm.sh build/linux-<arch>        # nether-<version>-linux-<arch>.rpm
+sh packaging/appimage.sh build/linux-<arch>   # nether-<version>-linux-<arch>.AppImage
 flatpak-builder --user --install out packaging/flatpak/io.github.fzn0x.Nether.yml
 ```
 
-Both use the system's, or the Flatpak runtime's, GTK and WebKitGTK.
+The rpm holds the Debian package's files, packed again with nfpm, and the
+AppImage the app with its SQLite library; both scripts download their
+tools, pinned by SHA-256. All of them use the system's, or the Flatpak
+runtime's, GTK and WebKitGTK. `sh packaging/check-rpm.sh <rpm>` installs
+the rpm with dnf in a Fedora container (it needs Docker), checks it, and
+removes it, and `sh packaging/check-appimage.sh <AppImage>` unpacks an
+AppImage and checks that it holds the app of its architecture.
 
 A release names each download `nether-<version>-<os>-<arch>[-kind].<ext>`
 from its build folder, `build/<target>/`:
@@ -79,7 +86,8 @@ from its build folder, `build/<target>/`:
 | The portable zip | `nether-<version>-windows-amd64-portable.zip`, `nether-<version>-windows-arm64-portable.zip` |
 | The macOS disk image | `nether-<version>-macos-universal.dmg` |
 | The Debian package | `nether-<version>-linux-amd64.deb`, `nether-<version>-linux-arm64.deb` |
-| The AppImage | `nether-<version>-linux-amd64.AppImage` |
+| The rpm | `nether-<version>-linux-amd64.rpm`, `nether-<version>-linux-arm64.rpm` |
+| The AppImage | `nether-<version>-linux-amd64.AppImage`, `nether-<version>-linux-arm64.AppImage` |
 | The Flatpak bundle | `nether-<version>-linux-amd64.flatpak` |
 
 The files installed apps update from keep the names `mygo build` gives
@@ -103,7 +111,7 @@ offers no update commands. A maintainer sets it up once:
 
 The app checks in the background, and the command palette turns the
 checks off or on and checks now. Apps a package manager installed, from
-the Debian package or the Flatpak, are updated by it instead.
+the Debian package, the rpm or the Flatpak, are updated by it instead.
 
 ## The icon
 
