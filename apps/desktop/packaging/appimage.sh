@@ -5,7 +5,8 @@
 #
 #   sh packaging/appimage.sh build/linux-amd64 path/to/appimagetool
 #
-# It writes Nether-<version>-x86_64.AppImage into the build folder.
+# It writes nether-<version>-linux-amd64.AppImage into the build folder,
+# the name the release gives it.
 set -eu
 
 build=$1
@@ -30,4 +31,4 @@ chmod 755 "$appdir/AppRun"
 
 # appimagetool is an AppImage itself; extracting it runs it where FUSE is not.
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" \
-  "$build/Nether-$version-x86_64.AppImage"
+  "$build/nether-$version-linux-amd64.AppImage"

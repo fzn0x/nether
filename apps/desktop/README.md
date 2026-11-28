@@ -50,7 +50,7 @@ On Linux, two more packages are made from the Linux build's own files,
 as CI does for every change:
 
 ```sh
-sh packaging/appimage.sh build/linux-amd64 path/to/appimagetool   # Nether-<version>-x86_64.AppImage
+sh packaging/appimage.sh build/linux-amd64 path/to/appimagetool   # nether-<version>-linux-amd64.AppImage
 flatpak-builder --user --install out packaging/flatpak/io.github.fzn0x.Nether.yml
 ```
 
