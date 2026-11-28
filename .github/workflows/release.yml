@@ -376,6 +376,10 @@ jobs:
             ' CHANGELOG.md
           } > notes.md
           cat notes.md
+      # A download missing, or one the list does not know, stops the release,
+      # and so does a download the notes do not name.
+      - name: The release has its files and no others, and the notes name each download
+        run: bash .github/scripts/check-release.sh "$(jq -r .version apps/desktop/mygo.json)" release notes.md
       - name: Publish the release, the manifests last
         if: github.event_name == 'push'
         env:
