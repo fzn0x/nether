@@ -13,7 +13,8 @@ target="$(basename "$dir")"
 
 case "$target" in
   windows-amd64) files=(Nether.exe mygo-sqlite3.dll) want=("PE32+" "x86-64") ;;
-  windows-arm64) files=(Nether.exe mygo-sqlite3.dll) want=("PE32+" "Aarch64") ;;
+  # file 5.45 says ARM64, and older ones Aarch64.
+  windows-arm64) files=(Nether.exe mygo-sqlite3.dll) want=("PE32+" "ARM64|Aarch64") ;;
   linux-amd64) files=(nether libmygo-sqlite3.so) want=("ELF 64-bit" "x86-64") ;;
   linux-arm64) files=(nether libmygo-sqlite3.so) want=("ELF 64-bit" "ARM aarch64") ;;
   darwin-universal)
@@ -32,14 +33,18 @@ for file in "${files[@]}"; do
     continue
   fi
   kind="$(file -b "$dir/$file")"
+  # Each wanted word is there, or one of its forms split by |.
   for word in "${want[@]}"; do
-    case "$kind" in
-      *"$word"*) ;;
-      *)
-        echo "$target/$file is not for $target: $kind" >&2
-        status=1
-        break ;;
-    esac
+    found=0
+    IFS='|' read -ra forms <<<"$word"
+    for form in "${forms[@]}"; do
+      case "$kind" in *"$form"*) found=1 ;; esac
+    done
+    if [ "$found" = 0 ]; then
+      echo "$target/$file is not for $target: $kind" >&2
+      status=1
+      break
+    fi
   done
   echo "$target/$file: $kind"
 done
