@@ -104,6 +104,8 @@ jobs:
             exit 1
           }
           go tool mygo build -platform "${{ matrix.platform }}"
+      - name: Its programs are of its architecture
+        run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
       # Each download is named nether-<version>-<os>-<arch>[-kind].<ext>,
       # from the folder mygo build writes it to, build/<target>/.
       - name: Name the downloads
