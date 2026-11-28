@@ -56,6 +56,22 @@ flatpak-builder --user --install out packaging/flatpak/io.github.fzn0x.Nether.ym
 
 Both use the system's, or the Flatpak runtime's, GTK and WebKitGTK.
 
+A release names each download `nether-<version>-<os>-<arch>[-kind].<ext>`
+from its build folder, `build/<target>/`:
+
+| Download | Name |
+| --- | --- |
+| The Windows installer | `nether-<version>-windows-amd64-setup.exe` |
+| The macOS disk image | `nether-<version>-macos-universal.dmg` |
+| The Debian package | `nether-<version>-linux-amd64.deb` |
+| The AppImage | `nether-<version>-linux-amd64.AppImage` |
+| The Flatpak bundle | `nether-<version>-linux-amd64.flatpak` |
+
+The files installed apps update from keep the names `mygo build` gives
+them, since each manifest names its own archive and deltas:
+`update-<target>.json`, `nether-<version>-<target>.tar.gz` and
+`nether-<from>-to-<version>-<target>.delta`.
+
 ## Updates
 
 The app updates itself through MyGO's updater once it is built with an

@@ -104,21 +104,34 @@ jobs:
             exit 1
           }
           go tool mygo build -platform "${{ matrix.platform }}"
-      - name: The release's files, in lowercase
-        working-directory: apps/desktop/build/${{ matrix.name }}
+      # Each download is named nether-<version>-<os>-<arch>[-kind].<ext>,
+      # from the folder mygo build writes it to, build/<target>/.
+      - name: Name the downloads
+        working-directory: apps/desktop
         run: |
-          version="$(jq -r .version ../../mygo.json)"
+          set -euo pipefail
+          shopt -s nullglob
+          version="$(jq -r .version mygo.json)"
           out="$RUNNER_TEMP/release"
           mkdir -p "$out"
-          # Archives, deltas and manifests keep their names: the manifests name them.
-          for file in *.tar.gz *.delta *.deb install.sh update-*.json; do
-            if [ -e "$file" ]; then cp "$file" "$out/"; fi
-          done
-          for file in *Setup*.exe; do
-            if [ -e "$file" ]; then cp "$file" "$out/nether-$version-windows-amd64-setup.exe"; fi
-          done
-          for file in *.dmg; do
-            if [ -e "$file" ]; then cp "$file" "$out/nether-$version-darwin-universal.dmg"; fi
+          for dir in build/*/; do
+            target="$(basename "$dir")" # windows-amd64, darwin-universal, linux-amd64
+            arch="${target#*-}"
+            # What installed apps update from keeps its name: the manifests name it.
+            for file in "$dir"update-*.json "$dir"*.delta "$dir"nether-"$version"-"$target".tar.gz; do
+              cp "$file" "$out/"
+            done
+            case "$target" in
+              windows-*)
+                # mygo build names it Nether Setup <version> <arch>.exe.
+                for file in "$dir"*Setup*.exe; do cp "$file" "$out/nether-$version-windows-$arch-setup.exe"; done ;;
+              darwin-*)
+                for file in "$dir"*.dmg; do cp "$file" "$out/nether-$version-macos-$arch.dmg"; done ;;
+              linux-*)
+                for file in "$dir"*.deb; do cp "$file" "$out/nether-$version-linux-$arch.deb"; done
+                # It downloads the archive by the name mygo build gives it.
+                cp "${dir}install.sh" "$out/" ;;
+            esac
           done
           ls -l "$out"
       - uses: actions/upload-artifact@v7
@@ -154,7 +167,7 @@ jobs:
           sh packaging/appimage.sh build/linux-amd64 /tmp/appimagetool
           version="$(jq -r .version mygo.json)"
           mkdir -p "$RUNNER_TEMP/release"
-          mv build/linux-amd64/*.AppImage "$RUNNER_TEMP/release/nether-$version-x86_64.appimage"
+          mv "build/linux-amd64/nether-$version-linux-amd64.AppImage" "$RUNNER_TEMP/release/"
       - uses: actions/upload-artifact@v7
         with:
           name: release-appimage
@@ -183,7 +196,7 @@ jobs:
         run: |
           version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' apps/desktop/mygo.json)"
           mkdir -p release
-          mv nether.flatpak "release/nether-$version-x86_64.flatpak"
+          mv nether.flatpak "release/nether-$version-linux-amd64.flatpak"
       - uses: actions/upload-artifact@v7
         with:
           name: release-flatpak
