@@ -23,9 +23,11 @@ and the server.
 | System | Download |
 | --- | --- |
 | Windows 10 and 11 (x64) | [nether-{version}-windows-amd64-setup.exe]({url}/nether-{version}-windows-amd64-setup.exe) |
+| Windows 11 on Arm | [nether-{version}-windows-arm64-setup.exe]({url}/nether-{version}-windows-arm64-setup.exe) |
 | macOS 12 or later (Apple silicon and Intel) | [nether-{version}-macos-universal.dmg]({url}/nether-{version}-macos-universal.dmg) |
-| Linux (x64), updating itself | `curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh \| sh` |
+| Linux (x64 and Arm64), updating itself | `curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh \| sh` |
 | Debian and Ubuntu (x64) | [nether-{version}-linux-amd64.deb]({url}/nether-{version}-linux-amd64.deb) |
+| Debian and Ubuntu (Arm64) | [nether-{version}-linux-arm64.deb]({url}/nether-{version}-linux-arm64.deb) |
 | Linux, any (x64) | [nether-{version}-linux-amd64.AppImage]({url}/nether-{version}-linux-amd64.AppImage), or the [Flatpak bundle]({url}/nether-{version}-linux-amd64.flatpak) |
 | The server (amd64 and arm64) | `ghcr.io/fzn0x/nether-server:{version}`, started with PostgreSQL and Valkey by the [`docker-compose.yml`](https://github.com/fzn0x/nether/blob/v{version}/deploy/docker/docker-compose.yml): see [Run a server](https://fzn0x.github.io/nether/self-hosting/) |
 | The server on Kubernetes | `helm install nether oci://ghcr.io/fzn0x/charts/nether --version {version}`: see [Kubernetes](https://fzn0x.github.io/nether/kubernetes/) |

@@ -204,7 +204,9 @@ jobs:
       matrix:
         include:
           - { name: linux-amd64, platform: linux/amd64 }
+          - { name: linux-arm64, platform: linux/arm64 }
           - { name: windows-amd64, platform: windows/amd64 }
+          - { name: windows-arm64, platform: windows/arm64 }
           - { name: darwin-universal, platform: darwin/universal }
     steps:
       - uses: actions/checkout@v7
@@ -219,18 +221,41 @@ jobs:
           cache-dependency-path: apps/desktop/go.sum
       - run: pnpm install --frozen-lockfile
       - name: Install NSIS, for the Windows installer
-        if: matrix.name == 'windows-amd64'
+        if: startsWith(matrix.name, 'windows-')
         run: sudo apt-get update && sudo apt-get install -y nsis
       # MyGO needs no cgo, so Linux builds every platform. These builds are
       # not signed; releases sign theirs.
       - name: Build
         working-directory: apps/desktop
         run: go tool mygo build -platform "${{ matrix.platform }}"
+      - name: Its programs are of its architecture
+        run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
       - uses: actions/upload-artifact@v7
         with:
           name: nether-desktop-${{ matrix.name }}
           path: apps/desktop/build/
           retention-days: 7
+
+  # Each Debian package installs with apt on a runner of its architecture,
+  # which resolves every package it depends on, as releases check theirs.
+  deb:
+    name: Debian package (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: nether-desktop-linux-${{ matrix.arch }}
+          path: build
+      - name: Install it with apt, then remove it
+        run: sh apps/desktop/packaging/check-deb.sh build/linux-${{ matrix.arch }}/*.deb
 
   # The Linux build as an AppImage and a Flatpak, made from the files of the
   # desktop job's build, as releases make them.

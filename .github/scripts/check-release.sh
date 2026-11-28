@@ -5,21 +5,29 @@
 #
 # The folder holds exactly the files of this version: each download, the
 # files installed apps update from, and SHA256SUMS, with none missing and
-# none more. The notes name every download.
+# none more. Each update manifest is of this version and names only files
+# of this release. The notes name every download.
 set -euo pipefail
 
 version=$1
 dir=$2
 notes=$3
 
+# Where the manifests say the release is: the updates of mygo.json.
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+repo="$(jq -r .updates.github "$root/apps/desktop/mygo.json")"
+base="https://github.com/$repo/releases/download/v$version/"
+
 # The desktop app's builds, as mygo build names their folders.
-targets=(windows-amd64 darwin-universal linux-amd64)
+targets=(windows-amd64 windows-arm64 darwin-universal linux-amd64 linux-arm64)
 
 # What people download, each named in the notes.
 downloads=(
   "nether-$version-windows-amd64-setup.exe"
+  "nether-$version-windows-arm64-setup.exe"
   "nether-$version-macos-universal.dmg"
   "nether-$version-linux-amd64.deb"
+  "nether-$version-linux-arm64.deb"
   "nether-$version-linux-amd64.AppImage"
   "nether-$version-linux-amd64.flatpak"
   install.sh
@@ -64,6 +72,31 @@ for path in "$dir"/*; do
     echo "$file is not one of the release's files: list it in $0, or leave it out." >&2
     status=1
   fi
+done
+
+# Each app reads update-<target>.json, then downloads what it names: its
+# archive, or a delta from the version it runs. The first release of a
+# target has no deltas.
+for target in "${targets[@]}"; do
+  manifest="$dir/update-$target.json"
+  [ -f "$manifest" ] || continue
+  got="$(jq -r .version "$manifest")"
+  if [ "$got" != "$version" ]; then
+    echo "update-$target.json is of version $got, not $version." >&2
+    status=1
+  fi
+  url="$(jq -r .url "$manifest")"
+  if [ "$url" != "${base}nether-$version-$target.tar.gz" ]; then
+    echo "update-$target.json names $url, not ${base}nether-$version-$target.tar.gz." >&2
+    status=1
+  fi
+  for url in $(jq -r '(.deltas // [])[].url' "$manifest"); do
+    file="${url#"$base"}"
+    if [ "$file" = "$url" ] || [ ! -f "$dir/$file" ]; then
+      echo "update-$target.json names $url, which this release does not have." >&2
+      status=1
+    fi
+  done
 done
 
 for file in "${downloads[@]}"; do

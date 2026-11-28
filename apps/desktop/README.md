@@ -42,9 +42,16 @@ date.
 
 | Platform | Packages |
 | --- | --- |
-| Windows | the app and its installer, `Nether Setup <version> amd64.exe` |
+| Windows, x64 and Arm64 | the app and its installer, `Nether Setup <version> <arch>.exe` |
 | macOS | the app, universal for Intel and Apple silicon, and its disk image |
-| Linux | the app, its Debian package, and an archive with `install.sh`, which installs it for the user and lets it update itself |
+| Linux, x64 and Arm64 | the app, its Debian package, and an archive with `install.sh`, which installs it for the user and lets it update itself |
+
+MyGO needs no cgo, so one machine builds them all, for example
+`go tool mygo build -platform windows/arm64,linux/arm64`; only the disk
+image needs macOS. `.github/scripts/check-arch.sh build/<target>` checks
+that a build's programs are of its architecture, and
+`sh packaging/check-deb.sh <package>` installs a Debian package with apt,
+checks it, and removes it, on a machine without Nether.
 
 On Linux, two more packages are made from the Linux build's own files,
 as CI does for every change:
@@ -61,9 +68,9 @@ from its build folder, `build/<target>/`:
 
 | Download | Name |
 | --- | --- |
-| The Windows installer | `nether-<version>-windows-amd64-setup.exe` |
+| The Windows installer | `nether-<version>-windows-amd64-setup.exe`, `nether-<version>-windows-arm64-setup.exe` |
 | The macOS disk image | `nether-<version>-macos-universal.dmg` |
-| The Debian package | `nether-<version>-linux-amd64.deb` |
+| The Debian package | `nether-<version>-linux-amd64.deb`, `nether-<version>-linux-arm64.deb` |
 | The AppImage | `nether-<version>-linux-amd64.AppImage` |
 | The Flatpak bundle | `nether-<version>-linux-amd64.flatpak` |
 

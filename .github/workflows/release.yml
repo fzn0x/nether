@@ -72,7 +72,9 @@ jobs:
       matrix:
         include:
           - { name: linux-amd64, os: ubuntu-latest, platform: linux/amd64 }
+          - { name: linux-arm64, os: ubuntu-latest, platform: linux/arm64 }
           - { name: windows-amd64, os: ubuntu-latest, platform: windows/amd64 }
+          - { name: windows-arm64, os: ubuntu-latest, platform: windows/arm64 }
           # On macOS, as the disk image needs it.
           - { name: darwin-universal, os: macos-latest, platform: darwin/universal }
     steps:
@@ -88,7 +90,7 @@ jobs:
           cache-dependency-path: apps/desktop/go.sum
       - run: pnpm install --frozen-lockfile
       - name: Install NSIS, for the Windows installer
-        if: matrix.name == 'windows-amd64'
+        if: startsWith(matrix.name, 'windows-')
         run: sudo apt-get update && sudo apt-get install -y nsis
       # The builds are not code signed yet: Windows warns of an unknown
       # publisher, and macOS asks to open the app from its settings. Their
@@ -104,6 +106,8 @@ jobs:
             exit 1
           }
           go tool mygo build -platform "${{ matrix.platform }}"
+      - name: Its programs are of its architecture
+        run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
       # Each download is named nether-<version>-<os>-<arch>[-kind].<ext>,
       # from the folder mygo build writes it to, build/<target>/.
       - name: Name the downloads
@@ -115,7 +119,7 @@ jobs:
           out="$RUNNER_TEMP/release"
           mkdir -p "$out"
           for dir in build/*/; do
-            target="$(basename "$dir")" # windows-amd64, darwin-universal, linux-amd64
+            target="$(basename "$dir")" # windows-arm64, darwin-universal, linux-amd64
             arch="${target#*-}"
             # What installed apps update from keeps its name: the manifests name it.
             for file in "$dir"update-*.json "$dir"*.delta "$dir"nether-"$version"-"$target".tar.gz; do
@@ -145,6 +149,27 @@ jobs:
           name: build-linux-amd64
           path: apps/desktop/build/
           retention-days: 1
+
+  # Each Debian package installs with apt on a runner of its architecture,
+  # which resolves every package it depends on.
+  deb:
+    name: Debian package (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-linux-${{ matrix.arch }}
+          path: release
+      - name: Install it with apt, then remove it
+        run: sh apps/desktop/packaging/check-deb.sh release/nether-*-linux-${{ matrix.arch }}.deb
 
   appimage:
     name: AppImage
@@ -343,7 +368,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [desktop, appimage, flatpak, server, chart, clipper, android]
+    needs: [desktop, deb, appimage, flatpak, server, chart, clipper, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
