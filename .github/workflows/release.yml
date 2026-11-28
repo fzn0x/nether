@@ -150,6 +150,27 @@ jobs:
           path: apps/desktop/build/
           retention-days: 1
 
+  # Each Debian package installs with apt on a runner of its architecture,
+  # which resolves every package it depends on.
+  deb:
+    name: Debian package (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-linux-${{ matrix.arch }}
+          path: release
+      - name: Install it with apt, then remove it
+        run: sh apps/desktop/packaging/check-deb.sh release/nether-*-linux-${{ matrix.arch }}.deb
+
   appimage:
     name: AppImage
     needs: desktop
@@ -347,7 +368,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [desktop, appimage, flatpak, server, chart, clipper, android]
+    needs: [desktop, deb, appimage, flatpak, server, chart, clipper, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
