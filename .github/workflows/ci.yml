@@ -230,6 +230,9 @@ jobs:
         run: go tool mygo build -platform "${{ matrix.platform }}"
       - name: Its programs are of its architecture
         run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
+      - name: The portable zip, as releases make it
+        if: startsWith(matrix.name, 'windows-')
+        run: sh apps/desktop/packaging/portable.sh "apps/desktop/build/${{ matrix.name }}"
       - uses: actions/upload-artifact@v7
         with:
           name: nether-desktop-${{ matrix.name }}

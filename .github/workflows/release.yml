@@ -108,6 +108,9 @@ jobs:
           go tool mygo build -platform "${{ matrix.platform }}"
       - name: Its programs are of its architecture
         run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
+      - name: The portable zip
+        if: startsWith(matrix.name, 'windows-')
+        run: sh apps/desktop/packaging/portable.sh "apps/desktop/build/${{ matrix.name }}"
       # Each download is named nether-<version>-<os>-<arch>[-kind].<ext>,
       # from the folder mygo build writes it to, build/<target>/.
       - name: Name the downloads
@@ -128,7 +131,9 @@ jobs:
             case "$target" in
               windows-*)
                 # mygo build names it Nether Setup <version> <arch>.exe.
-                for file in "$dir"*Setup*.exe; do cp "$file" "$out/nether-$version-windows-$arch-setup.exe"; done ;;
+                for file in "$dir"*Setup*.exe; do cp "$file" "$out/nether-$version-windows-$arch-setup.exe"; done
+                # packaging/portable.sh names it.
+                cp "${dir}nether-$version-windows-$arch-portable.zip" "$out/" ;;
               darwin-*)
                 for file in "$dir"*.dmg; do cp "$file" "$out/nether-$version-macos-$arch.dmg"; done ;;
               linux-*)
