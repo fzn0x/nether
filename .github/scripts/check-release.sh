@@ -25,6 +25,8 @@ targets=(windows-amd64 windows-arm64 darwin-universal linux-amd64 linux-arm64)
 downloads=(
   "nether-$version-windows-amd64-setup.exe"
   "nether-$version-windows-arm64-setup.exe"
+  "nether-$version-windows-amd64-portable.zip"
+  "nether-$version-windows-arm64-portable.zip"
   "nether-$version-macos-universal.dmg"
   "nether-$version-linux-amd64.deb"
   "nether-$version-linux-arm64.deb"
