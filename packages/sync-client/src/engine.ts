@@ -765,6 +765,10 @@ export class VaultSync {
           return;
         }
         blobs.set(file.hash, blob);
+        // Changed elsewhere while it was sent: listing it now would put this
+        // vault's over theirs. The change starts another round, in which the
+        // file is changed on both sides, and both are kept.
+        if (this.#listedFiles().files.get(path)?.hash !== remote.get(path)?.hash) return;
         // Listed where it belongs, and nowhere else.
         const from = this.#unit(listed.units.get(path));
         if (from !== undefined && from.id !== unit.id && writes(from)) {
