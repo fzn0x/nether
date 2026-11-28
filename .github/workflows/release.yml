@@ -147,11 +147,11 @@ jobs:
         with:
           name: release-${{ matrix.name }}
           path: ${{ runner.temp }}/release/
-      - name: Keep the Linux build for the AppImage and the Flatpak
-        if: matrix.name == 'linux-amd64'
+      - name: Keep the Linux build for its packages and the Flatpak
+        if: startsWith(matrix.name, 'linux-')
         uses: actions/upload-artifact@v7
         with:
-          name: build-linux-amd64
+          name: build-${{ matrix.name }}
           path: apps/desktop/build/
           retention-days: 1
 
@@ -181,10 +181,13 @@ jobs:
             -Setup "release/nether-$version-windows-${{ matrix.arch }}-setup.exe" `
             -Portable "release/nether-$version-windows-${{ matrix.arch }}-portable.zip"
 
-  # Each Debian package installs with apt on a runner of its architecture,
-  # which resolves every package it depends on.
-  deb:
-    name: Debian package (${{ matrix.arch }})
+  # Each Linux build's rpm and AppImage, made on a runner of its
+  # architecture, and its packages checked there: apt installs the Debian
+  # package and dnf the rpm in a Fedora container, each resolving every
+  # package or library it needs, and the AppImage unpacks with the app of
+  # its architecture.
+  linux:
+    name: Linux packages (${{ matrix.arch }})
     needs: desktop
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -197,36 +200,27 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: release-linux-${{ matrix.arch }}
-          path: release
-      - name: Install it with apt, then remove it
-        run: sh apps/desktop/packaging/check-deb.sh release/nether-*-linux-${{ matrix.arch }}.deb
-
-  appimage:
-    name: AppImage
-    needs: desktop
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with:
-          name: build-linux-amd64
+          name: build-linux-${{ matrix.arch }}
           path: apps/desktop/build
-      - name: Fetch appimagetool 1.9.1
-        run: |
-          curl -fsSLo /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /tmp/appimagetool" | sha256sum -c -
-          chmod +x /tmp/appimagetool
-      - name: Build the AppImage
+      - name: The rpm and the AppImage
         working-directory: apps/desktop
         run: |
-          sh packaging/appimage.sh build/linux-amd64 /tmp/appimagetool
-          version="$(jq -r .version mygo.json)"
+          build=build/linux-${{ matrix.arch }}
+          sh packaging/rpm.sh "$build"
+          sh packaging/appimage.sh "$build"
+          version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' mygo.json)"
           mkdir -p "$RUNNER_TEMP/release"
-          mv "build/linux-amd64/nether-$version-linux-amd64.AppImage" "$RUNNER_TEMP/release/"
+          mv "$build/nether-$version-linux-${{ matrix.arch }}.rpm" "$RUNNER_TEMP/release/"
+          mv "$build/nether-$version-linux-${{ matrix.arch }}.AppImage" "$RUNNER_TEMP/release/"
+      - name: apt installs the Debian package, then removes it
+        run: sh apps/desktop/packaging/check-deb.sh apps/desktop/build/linux-${{ matrix.arch }}/*.deb
+      - name: dnf installs the rpm in Fedora, then removes it
+        run: sh apps/desktop/packaging/check-rpm.sh "$RUNNER_TEMP"/release/*.rpm
+      - name: The AppImage holds the app of its architecture
+        run: sh apps/desktop/packaging/check-appimage.sh "$RUNNER_TEMP"/release/*.AppImage
       - uses: actions/upload-artifact@v7
         with:
-          name: release-appimage
+          name: release-linux-${{ matrix.arch }}-packages
           path: ${{ runner.temp }}/release/
 
   flatpak:
@@ -399,7 +393,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [desktop, setup, deb, appimage, flatpak, server, chart, clipper, android]
+    needs: [desktop, setup, linux, flatpak, server, chart, clipper, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
