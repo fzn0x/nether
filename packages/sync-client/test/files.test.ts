@@ -15,6 +15,7 @@ import {
 } from "../src/files.ts";
 import {
   MemoryVault,
+  database,
   device,
   signIn,
   startServer,
@@ -27,6 +28,29 @@ afterEach(stopAll);
 
 const map = (entries: Record<string, string>) => new Map(Object.entries(entries));
 const hash = (n: number) => String(n).repeat(64).slice(0, 64);
+
+/**
+ * Waits until the server has stored the vault document listing a file
+ * with these bytes at its path: more than its blob, which a device sends
+ * before it lists the file.
+ */
+async function untilListed(path: string, text: string): Promise<void> {
+  const wanted = await sha256(new TextEncoder().encode(text));
+  const deadline = Date.now() + 20_000;
+  for (;;) {
+    const { rows } = await database().query("SELECT state FROM documents WHERE name = 'vault'");
+    const state = rows[0]?.state;
+    if (state instanceof Uint8Array) {
+      const document = new Y.Doc();
+      Y.applyUpdate(document, state);
+      const listed = vaultFile(document, path)?.hash;
+      document.destroy();
+      if (listed === wanted) return;
+    }
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${path} to be listed`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
 
 describe("reconcileFiles", () => {
   it("sends what changed here, fetches what changed there, and keeps both of what changed on both", () => {
@@ -200,7 +224,7 @@ describe("syncing files", () => {
     await phone.engine.stop();
     phone.vault.attach("map.png", "drawn on the phone");
     laptop.attach("map.png", "drawn on the laptop");
-    await until(() => storedBlobs().blobs.size === 2);
+    await untilListed("map.png", "drawn on the laptop");
 
     // The phone's own moves aside, and both devices end with both.
     await device(served, token, phone.vault, phone.store);
@@ -208,6 +232,41 @@ describe("syncing files", () => {
       vault.file("map.png") === "drawn on the laptop" &&
       vault.file("map 1.png") === "drawn on the phone";
     await until(() => both(phone.vault) && both(laptop));
+  });
+
+  it("keeps both versions of a file listed elsewhere while this device sent its own", async () => {
+    const served = await startServer();
+    const laptop = new MemoryVault();
+    laptop.attach("map.png", "first");
+    await device(served, served.token, laptop);
+    const token = await signIn(served.url);
+    const phone = await device(served, token);
+    await until(() => phone.vault.file("map.png") === "first");
+    await phone.engine.stop();
+    phone.vault.attach("map.png", "drawn on the phone");
+
+    // The server keeps the laptop's bytes and, before it answers, the phone
+    // comes back and lists its own: the laptop lists its file after.
+    const blobs = storedBlobs();
+    const put = blobs.put.bind(blobs);
+    let back: Promise<unknown> | undefined;
+    blobs.put = async (key, data) => {
+      await put(key, data);
+      if (back !== undefined || blobs.blobs.size !== 2) return;
+      back = device(served, token, phone.vault, phone.store).then(async (again) => {
+        await until(() => again.engine.status.state === "synced");
+        await again.engine.settled();
+      });
+      await back;
+    };
+    laptop.attach("map.png", "drawn on the laptop");
+
+    // Neither is lost: the one listed first keeps its path, the other moves beside it.
+    const kept = (vault: MemoryVault) =>
+      [vault.file("map.png"), vault.file("map 1.png")].sort().join(" and ");
+    const both = "drawn on the laptop and drawn on the phone";
+    await until(() => kept(phone.vault) === both && kept(laptop) === both);
+    expect(phone.vault.file("map.png")).toBe(laptop.file("map.png"));
   });
 
   it("sends a file changed here as soon as it was fetched, rather than keeping it twice", async () => {
