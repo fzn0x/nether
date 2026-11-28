@@ -17,6 +17,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   missing, on one it does not know, or on a download the notes do not name
   (#261).
 
+### Fixed
+
+- A file changed on two devices at nearly the same time keeps both
+  versions. A device that finds the file listed anew while it sent its own
+  no longer lists its own over it: its version moves beside the other, as
+  it does after a time offline (#272).
+
 ## [0.2.0] - 2026-11-18
 
 ### Added
