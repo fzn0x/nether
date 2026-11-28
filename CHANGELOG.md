@@ -6,6 +6,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Nether for Windows 11 on Arm and for Arm64 Linux:
+  `nether-<version>-windows-arm64-setup.exe` and
+  `nether-<version>-linux-arm64.deb`. Both update themselves like the x64
+  builds, from `update-windows-arm64.json` and `update-linux-arm64.json`,
+  and `install.sh` installs the Arm64 build on an Arm64 machine. CI builds
+  both on every change, checks that each build's programs are of its
+  architecture, and installs each Debian package with apt on a runner of
+  its architecture. Publishing checks that each update manifest is of the
+  release's version and names only files of the release (#262).
+
 ### Changed
 
 - The release's downloads are named `nether-<version>-<os>-<arch>[-kind].<ext>`:
