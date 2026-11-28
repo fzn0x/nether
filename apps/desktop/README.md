@@ -53,6 +53,13 @@ that a build's programs are of its architecture, and
 `sh packaging/check-deb.sh <package>` installs a Debian package with apt,
 checks it, and removes it, on a machine without Nether.
 
+`sh packaging/portable.sh build/windows-<arch>` zips a Windows build's
+files, those the setup installs, into one Nether folder, to run from
+wherever it is unpacked; like an installed copy, it updates itself when its
+folder can be written. `packaging/check-setup.ps1 -Setup <setup> -Version
+<version> -Portable <zip>` installs the setup silently, checks it and the
+zip, and uninstalls it, on a Windows machine without Nether.
+
 On Linux, two more packages are made from the Linux build's own files,
 as CI does for every change:
 
@@ -69,6 +76,7 @@ from its build folder, `build/<target>/`:
 | Download | Name |
 | --- | --- |
 | The Windows installer | `nether-<version>-windows-amd64-setup.exe`, `nether-<version>-windows-arm64-setup.exe` |
+| The portable zip | `nether-<version>-windows-amd64-portable.zip`, `nether-<version>-windows-arm64-portable.zip` |
 | The macOS disk image | `nether-<version>-macos-universal.dmg` |
 | The Debian package | `nether-<version>-linux-amd64.deb`, `nether-<version>-linux-arm64.deb` |
 | The AppImage | `nether-<version>-linux-amd64.AppImage` |

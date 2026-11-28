@@ -24,6 +24,7 @@ and the server.
 | --- | --- |
 | Windows 10 and 11 (x64) | [nether-{version}-windows-amd64-setup.exe]({url}/nether-{version}-windows-amd64-setup.exe) |
 | Windows 11 on Arm | [nether-{version}-windows-arm64-setup.exe]({url}/nether-{version}-windows-arm64-setup.exe) |
+| Windows, without installing | [nether-{version}-windows-amd64-portable.zip]({url}/nether-{version}-windows-amd64-portable.zip), or [the Arm64 zip]({url}/nether-{version}-windows-arm64-portable.zip): unpack its Nether folder anywhere and open `Nether.exe` |
 | macOS 12 or later (Apple silicon and Intel) | [nether-{version}-macos-universal.dmg]({url}/nether-{version}-macos-universal.dmg) |
 | Linux (x64 and Arm64), updating itself | `curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh \| sh` |
 | Debian and Ubuntu (x64) | [nether-{version}-linux-amd64.deb]({url}/nether-{version}-linux-amd64.deb) |
@@ -37,6 +38,7 @@ and the server.
 
 Nether installed from the Windows installer, the macOS disk image or the
 Linux install script updates itself, asking first; it can be turned off.
+So does a portable copy from the zip, when its folder can be written.
 The Debian package, the AppImage and the Flatpak do not: download the
 next release when it comes. On Linux, Nether needs GTK 3 and WebKitGTK
 4.1 (`sudo apt install libwebkit2gtk-4.1-0` on Debian and Ubuntu); on
