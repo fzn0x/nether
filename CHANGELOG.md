@@ -6,6 +6,17 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The release's downloads are named `nether-<version>-<os>-<arch>[-kind].<ext>`:
+  `nether-<version>-windows-amd64-setup.exe`,
+  `nether-<version>-macos-universal.dmg`, and
+  `nether-<version>-linux-amd64.deb`, `.AppImage` and `.flatpak`. The files
+  installed apps update from keep their names, so they update as before.
+  Publishing checks the exact list of the release's files, and stops on one
+  missing, on one it does not know, or on a download the notes do not name
+  (#261).
+
 ## [0.2.0] - 2026-11-18
 
 ### Added
