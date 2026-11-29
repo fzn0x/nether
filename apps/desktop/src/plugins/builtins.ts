@@ -12,6 +12,7 @@ import backlinks from "./backlinks/manifest.json";
 import calendar from "./calendar/manifest.json";
 import canvas from "./canvas/manifest.json";
 import github from "./github/manifest.json";
+import googleDrive from "./google-drive/manifest.json";
 import graph from "./graph/manifest.json";
 import layouts from "./layouts/manifest.json";
 import type { BuiltinPlugin } from "./host.ts";
@@ -51,4 +52,5 @@ export const builtinPlugins: readonly BuiltinPlugin[] = [
   { manifest: layouts, load: () => import("./layouts/plugin.tsx"), appLayouts: true },
   { manifest: calendar, apart: () => apartCode("calendar"), off: true },
   { manifest: github, apart: () => apartCode("github"), off: true },
+  { manifest: googleDrive, apart: () => apartCode("google-drive"), off: true },
 ];
