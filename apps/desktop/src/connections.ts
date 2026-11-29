@@ -4,18 +4,26 @@
 // account's server, for the vault open, whose requests go through the
 // server's relay, which alone holds their secrets. Listed for the
 // Connections tab and for Nether's own plugins; a secret is never handed
-// to a plugin.
+// to a plugin. A Google token of the person's own client is refreshed here
+// before it expires, and once more after a 401, and revoked when removed.
 import {
   type Answer,
   type CheckProblem,
   type Checked,
   type ConnectionSecret,
+  type GooglePlace,
   type KeptConnection,
   type PluginRequest,
   checkConnection,
+  google,
+  googleTokens,
   identify,
+  isGoogle,
   isOrigin,
+  needsRefresh,
   readSecret,
+  refreshFields,
+  revokeGoogle,
   sendRequest,
   shownConnection,
   writeSecret,
@@ -53,10 +61,17 @@ export class ConnectionsHub {
   readonly #listeners = new Set<() => void>();
   /** The questions being asked, by connection and origin, so a plugin asking twice asks once. */
   readonly #asking = new Map<string, Promise<boolean>>();
+  /** The refreshes under way, by connection, so requests at once refresh its token once. */
+  readonly #refreshing = new Map<string, Promise<ConnectionSecret>>();
+  readonly #google: GooglePlace;
 
-  /** `store` keeps connections on this device; none in the web app, which keeps them on its server. */
-  constructor(store?: ConnectionStore) {
+  /**
+   * `store` keeps connections on this device; none in the web app, which
+   * keeps them on its server. `place` is where Google is: a test's fake.
+   */
+  constructor(store?: ConnectionStore, place: GooglePlace = google) {
     this.#store = store;
+    this.#google = place;
   }
 
   /** Whether this device keeps connections. */
@@ -67,6 +82,11 @@ export class ConnectionsHub {
   /** Whether `http:` addresses may be typed for the device, as on the desktop. */
   get http(): boolean {
     return this.#store?.http ?? false;
+  }
+
+  /** The device's fetch, Go's on the desktop, for connecting with the person's own client. */
+  get fetch(): typeof fetch {
+    return this.#device().fetch;
   }
 
   /** The account's server whose connections show, for the vault open; none for a vault of no workspace. */
@@ -204,7 +224,14 @@ export class ConnectionsHub {
       await this.#changedOnServer();
       return;
     }
-    await this.#device().remove(connection.id);
+    const store = this.#device();
+    const kept = (await store.list()).find((each) => each.id === connection.id);
+    if (kept !== undefined && isGoogle(kept.service)) {
+      // A token of the person's own client is revoked at Google; gone or not, the connection goes.
+      const secret = readSecret(await store.secret(kept.id));
+      await revokeGoogle(this.#google, secret, store.fetch).catch(() => undefined);
+    }
+    await store.remove(connection.id);
     this.#changed();
   }
 
@@ -282,14 +309,66 @@ export class ConnectionsHub {
     // The server's relay adds a secret it keeps; the device's is read here, and sent through Go.
     if (where === "server") return this.#onTheServer().fetch(request, signal);
     const store = this.#device();
-    const secret = readSecret(await store.secret(connection.id));
-    return sendRequest({
-      connection,
-      secret,
-      request,
-      fetch: store.fetch,
-      http: store.http,
-      signal,
-    });
+    const kept = readSecret(await store.secret(connection.id));
+    const send = (secret: ConnectionSecret) =>
+      sendRequest({
+        connection,
+        secret,
+        request,
+        fetch: store.fetch,
+        http: store.http,
+        signal,
+      });
+    if (!refreshes(connection, kept)) return send(kept);
+    const secret = needsRefresh(kept) ? await this.#refresh(connection.id, kept) : kept;
+    const answer = await send(secret);
+    // Refused, a token that refreshes is refreshed once, and asked again.
+    if (answer.status !== 401) return answer;
+    return send(await this.#refresh(connection.id, secret));
   }
+
+  /**
+   * A new token for a connection of the person's own Google client, kept in
+   * the keychain; one refresh at a time for each connection, and none when
+   * another request refreshed it already.
+   */
+  #refresh(id: string, secret: ConnectionSecret): Promise<ConnectionSecret> {
+    const under = this.#refreshing.get(id);
+    if (under !== undefined) return under;
+    const store = this.#device();
+    const refreshing = (async () => {
+      const now = readSecret(await store.secret(id));
+      if (now.token !== secret.token) return now;
+      const { refresh, clientId, clientSecret } = now;
+      if (refresh === undefined || clientId === undefined || clientSecret === undefined) return now;
+      const tokens = await googleTokens(
+        this.#google,
+        { id: clientId, secret: clientSecret },
+        refreshFields(refresh),
+        store.fetch,
+      );
+      const next: ConnectionSecret = {
+        ...now,
+        token: tokens.token,
+        ...(tokens.refresh === undefined ? {} : { refresh: tokens.refresh }),
+        ...(tokens.expires === undefined ? {} : { expires: tokens.expires }),
+      };
+      await store.setSecret(id, writeSecret(next));
+      return next;
+    })().finally(() => {
+      this.#refreshing.delete(id);
+    });
+    this.#refreshing.set(id, refreshing);
+    return refreshing;
+  }
+}
+
+/** Whether a connection's token is the person's own Google client's, which the app refreshes. */
+function refreshes(connection: KeptConnection, secret: ConnectionSecret): boolean {
+  return (
+    isGoogle(connection.service) &&
+    secret.refresh !== undefined &&
+    secret.clientId !== undefined &&
+    secret.clientSecret !== undefined
+  );
 }

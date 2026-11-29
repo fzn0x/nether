@@ -147,7 +147,7 @@ func TestLoopbackHandsTheBrowsersQueryToThePageOnce(t *testing.T) {
 	}
 	body, _ := io.ReadAll(response.Body)
 	response.Body.Close()
-	if !strings.Contains(string(body), "You are signed in to Nether") {
+	if !strings.Contains(string(body), "Nether has its answer") {
 		t.Fatalf("page = %s", body)
 	}
 	if csp := response.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") {

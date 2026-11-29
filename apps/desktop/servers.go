@@ -301,9 +301,9 @@ func loopbackHandler(path string, host string, query chan<- map[string]string) h
 				values[key] = list[0]
 			}
 		}
-		message := "You are signed in to Nether. You can close this page and go back to the app."
+		message := "Nether has its answer. You can close this page and go back to the app."
 		if values["error"] != "" {
-			message = "Nether could not sign you in. Go back to the app to see why."
+			message = "Nether did not get what it asked for. Go back to the app to see why."
 		}
 		select {
 		case query <- values:
