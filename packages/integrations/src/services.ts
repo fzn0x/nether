@@ -1,8 +1,9 @@
 // The services connections reach, as far as these parts of ADR 0090 build
-// them: ICS feeds, CalDAV and GitHub. Each says how a connection to it is
+// them: ICS feeds, CalDAV, GitHub and Google. Each says how a connection to it is
 // made from what the person types, and how the app checks one before
 // keeping it, and learns whom it acts as.
 import type { ConnectionSecret, KeptConnection } from "./connections.ts";
+import { driveUserOf } from "./google.ts";
 import { type Answer, RequestRefused, sendRequest } from "./requests.ts";
 
 /** What the person types for an ICS feed. */
@@ -257,6 +258,21 @@ async function checked(
       if (answer.status === 401 || answer.status === 403) return { problem: "unauthorized" };
       if (answer.status !== 200) return { problem: "status", status: answer.status };
       return loginOf(answer.text) ?? { problem: "status", status: answer.status };
+    }
+    if (connection.service === "google-drive") {
+      // Drive answers who the token is at about's user.
+      const answer = await send("about?fields=user", "GET");
+      if (answer.status === 401 || answer.status === 403) return { problem: "unauthorized" };
+      if (answer.status !== 200) return { problem: "status", status: answer.status };
+      return driveUserOf(answer.text) ?? { problem: "status", status: answer.status };
+    }
+    if (connection.service === "google-calendar") {
+      // The account is the token's email; its principal at Google's CalDAV answers 207 when the token reaches it.
+      if (connection.account === "") return { problem: "unauthorized" };
+      const answer = await send("", "PROPFIND", principalQuery);
+      if (answer.status === 207) return connection.account;
+      if (answer.status === 401 || answer.status === 403) return { problem: "unauthorized" };
+      return { problem: "status", status: answer.status };
     }
     if (connection.service === "caldav") {
       // A CalDAV server answers who the credential is with a multistatus, 207.

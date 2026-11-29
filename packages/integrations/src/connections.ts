@@ -35,6 +35,13 @@ export interface ConnectionSecret {
   readonly refresh?: string;
   /** When the token expires, in milliseconds; none for one that does not. */
   readonly expires?: number;
+  /**
+   * The person's own OAuth client that refreshes the token, on the desktop
+   * with no server, as a Google client of the Desktop type; none for a
+   * token the server's app gave.
+   */
+  readonly clientId?: string;
+  readonly clientSecret?: string;
 }
 
 /** A secret as kept, read; what does not read is no secret. */
@@ -47,9 +54,8 @@ export function readSecret(text: string | undefined): ConnectionSecret {
     return {};
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-  const { address, user, password, token, refresh, expires } = value as Readonly<
-    Record<string, unknown>
-  >;
+  const { address, user, password, token, refresh, expires, clientId, clientSecret } =
+    value as Readonly<Record<string, unknown>>;
   return {
     ...(typeof address === "string" ? { address } : {}),
     ...(typeof user === "string" ? { user } : {}),
@@ -57,6 +63,8 @@ export function readSecret(text: string | undefined): ConnectionSecret {
     ...(typeof token === "string" ? { token } : {}),
     ...(typeof refresh === "string" ? { refresh } : {}),
     ...(typeof expires === "number" ? { expires } : {}),
+    ...(typeof clientId === "string" ? { clientId } : {}),
+    ...(typeof clientSecret === "string" ? { clientSecret } : {}),
   };
 }
 
