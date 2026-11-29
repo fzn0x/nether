@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import rateLimit from "@fastify/rate-limit";
+import type { GooglePlace } from "@nether/integrations";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { registerAi } from "./ai.ts";
@@ -112,6 +113,8 @@ export interface Services {
   readonly aiResolve?: Resolver;
   /** What resolves the hosts connections reach, for the relay's checks; the system's unless a test gives another. */
   readonly integrationsResolve?: Resolver;
+  /** Where Google's OAuth and APIs are: Google's own, unless a test gives a fake's. */
+  readonly googlePlace?: GooglePlace;
   /**
    * What this node tells the server's other nodes, and hears from them
    * (ADR 0082): a test's, else the `ha` module's when its feature is on,
@@ -412,6 +415,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     publicUrl: config.publicUrl,
     pinned: config.integrationApps,
     events,
+    ...(services.googlePlace === undefined ? {} : { google: services.googlePlace }),
     ...(services.integrationsResolve === undefined
       ? {}
       : { resolve: services.integrationsResolve }),

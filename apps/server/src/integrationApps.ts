@@ -1,5 +1,5 @@
 // OAuth with the admin's own apps (ADR 0090). An instance admin registers
-// the organization's app at a service, GitHub so far, and gives the console
+// the organization's app at a service, GitHub or Google, and gives the console
 // its client's ID and secret, sealed with NETHER_SECRET_KEY, or pins them
 // by the environment. A person connects through it: the server starts with
 // a random state and a PKCE verifier, the service sends the browser back
@@ -9,15 +9,31 @@
 // a service approves a returning person without a screen. Connect keeps the
 // connection; Cancel, or ten minutes unanswered, revokes the token. Tokens
 // that expire are refreshed under a lock on their connection, so two nodes
-// never spend a refresh token that rotates, and revoked when removed.
+// never spend a refresh token that rotates, and revoked when removed. One
+// Google app connects both Google Calendar and Google Drive, each its own
+// start, consent and scope, through one callback.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   type ConnectionSecret,
+  type GooglePlace,
+  type GoogleService,
+  type KeptConnection,
+  codeFields,
   githubConnection,
   githubHeaders,
   githubPlace,
+  google,
+  googleAuthorizeUrl,
+  googleConnection,
+  googleServices,
+  googleTokens,
+  identify,
+  isGoogle,
   loginOf,
+  needsRefresh,
   readSecret,
+  refreshFields,
+  revokeGoogle,
   writeSecret,
 } from "@nether/integrations";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -25,13 +41,41 @@ import type { AppPin } from "./config.ts";
 import { type Database, type Queryable, type Row, readText, readTextOrNull } from "./db.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
 import { fail, uuidField } from "./http.ts";
+import { relayFetch } from "./integrations.ts";
 import { type PrivatePolicy, type Resolver, checkedFetch } from "./outbound.ts";
 import { type Seal, SealedElsewhere, sealWith } from "./secrets.ts";
 import { accountOf, signedIn } from "./sessions.ts";
 
 /** The services the console sets an app for, as far as these parts build them. */
-export const appServices = ["github"] as const;
+export const appServices = ["github", "google"] as const;
 export type AppService = (typeof appServices)[number];
+
+/** The services a person connects to through an app, each its own start: one Google app gives both of Google's. */
+export const startServices = ["github", ...googleServices] as const;
+export type StartService = (typeof startServices)[number];
+
+/** The app a connection's service is made through. */
+export function appFor(service: string): AppService | undefined {
+  if (service === "github") return "github";
+  return isGoogle(service) ? "google" : undefined;
+}
+
+/** Each app's variables, which pin it. */
+const appVariables: Readonly<Record<AppService, string>> = {
+  github: "NETHER_GITHUB_CLIENT_ID and NETHER_GITHUB_CLIENT_SECRET",
+  google: "NETHER_GOOGLE_CLIENT_ID and NETHER_GOOGLE_CLIENT_SECRET",
+};
+/** What the callback's page says Nether does with a connection. */
+const useOf: Readonly<Record<StartService, string>> = {
+  github: "Nether reads issues and pull requests with it, for you alone.",
+  "google-calendar": "Nether reads your calendars with it, for you alone, and never changes them.",
+  "google-drive": "Nether reads the Drive files you link with it, for you alone.",
+};
+const serviceNames: Readonly<Record<StartService, string>> = {
+  github: "GitHub",
+  "google-calendar": "Google Calendar",
+  "google-drive": "Google Drive",
+};
 
 export interface AppsOptions {
   /** Whether NETHER_INTEGRATIONS leaves integrations on. */
@@ -40,25 +84,27 @@ export interface AppsOptions {
   readonly secretKey: Buffer | null;
   /** The address people reach the server at, which the callback is under. */
   readonly publicUrl: string | null;
-  readonly pinned: { readonly github?: AppPin };
+  readonly pinned: { readonly github?: AppPin; readonly google?: AppPin };
   readonly events: ServerEvents;
   readonly resolve?: Resolver;
+  /** Where Google's OAuth and APIs are: Google's own, unless a test gives a fake's. */
+  readonly google?: GooglePlace;
 }
 
 /** How long a start may take, from the app's ask to the callback page's answer. */
 export const startMinutes = 10;
-/** How long before a token expires it is refreshed. */
-const refreshAhead = 60_000;
-
 /** An app, with its secret open. */
 interface App {
   readonly service: AppService;
   readonly clientId: string;
   readonly clientSecret: string;
-  /** As `https://github.com`, or an Enterprise Server's. */
+  /** As `https://github.com`, or an Enterprise Server's; empty for Google. */
   readonly url: string;
   readonly pinned: boolean;
 }
+
+/** The address an app is at when the console names none: github.com for GitHub, none for Google. */
+const defaultUrl = (service: AppService) => (service === "github" ? "https://github.com" : "");
 
 /** Where GitHub's OAuth and API are, for an app's address. */
 function githubAt(url: string): {
@@ -114,7 +160,11 @@ function page(reply: FastifyReply, status: number, title: string, body: string):
 /** What the apps reach of the admin's apps: refreshing and revoking the tokens of connections made through them. */
 export interface AppTokens {
   /** A connection's secret with a token good for a while yet, refreshed and kept if it was not. */
-  fresh(connection: string, secret: ConnectionSecret, force?: boolean): Promise<ConnectionSecret>;
+  fresh(
+    connection: { readonly id: string; readonly service: string },
+    secret: ConnectionSecret,
+    force?: boolean,
+  ): Promise<ConnectionSecret>;
   /** Revokes a removed connection's token at its service, where it was made through an app. */
   revoke(service: string, secret: ConnectionSecret): Promise<void>;
   /** The services a person may connect to through an app here. */
@@ -137,6 +187,10 @@ export function registerIntegrationApps(
     limit: 1_000_000,
     ...(options.resolve === undefined ? {} : { resolve: options.resolve }),
   });
+  const googlePlace = options.google ?? google;
+  // Google's calls, through the relay's checks: its token endpoint and its APIs.
+  const googleFetch = relayFetch(options.privatePolicy, options.resolve);
+  const http = options.privatePolicy !== false;
   const callbackOf = (service: AppService) =>
     options.publicUrl === null ? null : `${options.publicUrl}/api/integrations/${service}/callback`;
 
@@ -156,7 +210,7 @@ export function registerIntegrationApps(
         service,
         clientId: readText(row, "client_id"),
         clientSecret: seal.open(row.secret_box, `app ${service}`),
-        url: readText(row, "url") || "https://github.com",
+        url: readText(row, "url") || defaultUrl(service),
         pinned: false,
       };
     } catch (error) {
@@ -219,6 +273,53 @@ export function registerIntegrationApps(
     return login;
   }
 
+  /** Revokes tokens at Google; what goes wrong is logged, as they go unused either way. */
+  async function revokeAtGoogle(secret: ConnectionSecret): Promise<void> {
+    try {
+      await revokeGoogle(googlePlace, secret, googleFetch);
+    } catch (error) {
+      app.log.warn({ err: error }, "Could not revoke a token at Google");
+    }
+  }
+
+  /** Revokes a start's or a connection's tokens at the service they came from. */
+  async function revokeWith(service: string, tokens: ConnectionSecret): Promise<void> {
+    const which = appFor(service);
+    if (which === undefined || tokens.token === undefined) return;
+    const made = await appOf(which);
+    if (made === undefined) return;
+    if (which === "google") await revokeAtGoogle(tokens);
+    else await revokeAt(made, tokens.token);
+  }
+
+  /** Whom Google's token acts as, checked at its service: the email its ID token named. */
+  async function googleAccount(
+    service: GoogleService,
+    email: string | undefined,
+    token: string,
+  ): Promise<string> {
+    if (email === undefined) throw new Error("Google named no verified email for the account.");
+    const connection = googleConnection({
+      id: "",
+      name: "",
+      service,
+      account: email,
+      place: googlePlace,
+    });
+    const checked = await identify(connection, { token }, googleFetch, http);
+    if (checked.problem !== undefined) {
+      const { problem } = checked;
+      throw new Error(
+        problem.problem === "status"
+          ? `${serviceNames[service]} answered ${String(problem.status)}.`
+          : problem.problem === "unreachable"
+            ? `${serviceNames[service]} could not be reached: ${problem.message}`
+            : `${serviceNames[service]} refused the token.`,
+      );
+    }
+    return checked.account ?? email;
+  }
+
   /** Revokes a token at GitHub; what goes wrong is logged, as the token goes unused either way. */
   async function revokeAt(gitHub: App, token: string): Promise<void> {
     const basic = Buffer.from(`${gitHub.clientId}:${gitHub.clientSecret}`).toString("base64");
@@ -266,8 +367,7 @@ export function registerIntegrationApps(
     );
     for (const row of rows) {
       const tokens = tokensOf(row);
-      const gitHub = readText(row, "service") === "github" ? await appOf("github") : undefined;
-      if (tokens !== undefined && gitHub !== undefined) await revokeAt(gitHub, tokens.token);
+      if (tokens !== undefined) await revokeWith(readText(row, "service"), tokens);
     }
     await db.query(
       "UPDATE integration_starts SET tokens_box = NULL WHERE outcome IS NOT NULL AND tokens_box IS NOT NULL",
@@ -292,7 +392,7 @@ export function registerIntegrationApps(
           pinned: pin !== undefined,
           clientId: pin?.clientId ?? (row === undefined ? "" : readText(row, "client_id")),
           hasSecret: pin !== undefined || row !== undefined,
-          url: pin?.url ?? (row === undefined ? "https://github.com" : readText(row, "url")),
+          url: pin?.url ?? (row === undefined ? defaultUrl(service) : readText(row, "url")),
           callback: callbackOf(service),
         };
       }),
@@ -329,11 +429,7 @@ export function registerIntegrationApps(
       const service = request.params.service as AppService;
       if (!me.instanceAdmin) return fail(reply, 403, "Only this server's admins set its apps.");
       if (options.pinned[service] !== undefined) {
-        return fail(
-          reply,
-          409,
-          "The environment sets this app: change NETHER_GITHUB_CLIENT_ID and NETHER_GITHUB_CLIENT_SECRET.",
-        );
+        return fail(reply, 409, `The environment sets this app: change ${appVariables[service]}.`);
       }
       if (seal === undefined) {
         return fail(
@@ -342,25 +438,31 @@ export function registerIntegrationApps(
           "This server keeps no secrets: its admin sets NETHER_SECRET_KEY first.",
         );
       }
-      let url: URL;
-      try {
-        url = new URL((request.body.url ?? "").trim() || "https://github.com");
-      } catch {
-        return fail(
-          reply,
-          400,
-          "GitHub's address is https://github.com, or an Enterprise Server's.",
-        );
-      }
-      // http:// only for an Enterprise Server on a network NETHER_INTEGRATIONS_PRIVATE allows.
-      const scheme =
-        url.protocol === "https:" || (url.protocol === "http:" && options.privatePolicy !== false);
-      if (!scheme || url.pathname.replace(/\/+$/, "") !== "" || url.search !== "") {
-        return fail(
-          reply,
-          400,
-          "GitHub's address is https://github.com, or an Enterprise Server's.",
-        );
+      // Google's app is at Google's alone; GitHub's at github.com or an Enterprise Server.
+      let origin = "";
+      if (service === "github") {
+        let url: URL;
+        try {
+          url = new URL((request.body.url ?? "").trim() || "https://github.com");
+        } catch {
+          return fail(
+            reply,
+            400,
+            "GitHub's address is https://github.com, or an Enterprise Server's.",
+          );
+        }
+        // http:// only for an Enterprise Server on a network NETHER_INTEGRATIONS_PRIVATE allows.
+        const scheme =
+          url.protocol === "https:" ||
+          (url.protocol === "http:" && options.privatePolicy !== false);
+        if (!scheme || url.pathname.replace(/\/+$/, "") !== "" || url.search !== "") {
+          return fail(
+            reply,
+            400,
+            "GitHub's address is https://github.com, or an Enterprise Server's.",
+          );
+        }
+        origin = url.origin;
       }
       const clientId = request.body.clientId.trim();
       const secret = request.body.secret ?? "";
@@ -379,7 +481,7 @@ export function registerIntegrationApps(
             service,
             clientId,
             secret === "" ? before?.secret_box : seal.seal(secret, `app ${service}`),
-            url.origin,
+            origin,
           ],
         );
         await events.emit(
@@ -393,7 +495,7 @@ export function registerIntegrationApps(
                 before === undefined
                   ? null
                   : { clientId: readText(before, "client_id"), url: readText(before, "url") },
-              to: { clientId, url: url.origin },
+              to: { clientId, url: origin },
               secretChanged: secret !== "",
             },
           },
@@ -459,19 +561,24 @@ export function registerIntegrationApps(
         params: {
           type: "object",
           required: ["service"],
-          properties: { service: { type: "string", enum: [...appServices] } },
+          properties: { service: { type: "string", enum: [...startServices] } },
         },
       },
       preHandler: account,
     },
     async (request, reply) => {
       const me = accountOf(request);
-      const service = request.params.service as AppService;
+      const service = request.params.service as StartService;
+      const which = appFor(service) ?? "github";
       if (!options.on) return fail(reply, 403, "This server's admin has turned integrations off.");
-      const callback = callbackOf(service);
-      const gitHub = await appOf(service);
-      if (seal === undefined || callback === null || gitHub === undefined) {
-        return fail(reply, 409, "This server's admin has set up no GitHub app.");
+      const callback = callbackOf(which);
+      const made = await appOf(which);
+      if (seal === undefined || callback === null || made === undefined) {
+        return fail(
+          reply,
+          409,
+          `This server's admin has set up no ${which === "google" ? "Google" : "GitHub"} app.`,
+        );
       }
       await expire();
       const id = randomUUID();
@@ -482,15 +589,24 @@ export function registerIntegrationApps(
          VALUES ($1, $2, $3, $4, $5, now() + $6::integer * interval '1 minute')`,
         [id, me.id, service, hash(state), seal.seal(verifier, `start ${id}`), startMinutes],
       );
-      const address = new URL(githubAt(gitHub.url).authorize);
-      address.searchParams.set("client_id", gitHub.clientId);
+      const challenge = createHash("sha256").update(verifier).digest("base64url");
+      if (isGoogle(service)) {
+        const address = googleAuthorizeUrl({
+          place: googlePlace,
+          service,
+          clientId: made.clientId,
+          redirect: callback,
+          state,
+          challenge,
+        });
+        return reply.code(201).send({ id, address });
+      }
+      const address = new URL(githubAt(made.url).authorize);
+      address.searchParams.set("client_id", made.clientId);
       address.searchParams.set("redirect_uri", callback);
       address.searchParams.set("scope", "repo");
       address.searchParams.set("state", state);
-      address.searchParams.set(
-        "code_challenge",
-        createHash("sha256").update(verifier).digest("base64url"),
-      );
+      address.searchParams.set("code_challenge", challenge);
       address.searchParams.set("code_challenge_method", "S256");
       address.searchParams.set("allow_signup", "false");
       return reply.code(201).send({ id, address: address.href });
@@ -524,6 +640,38 @@ export function registerIntegrationApps(
     },
   );
 
+  /** A code's tokens, and whom they act as at the start's service. */
+  async function exchange(
+    service: StartService,
+    made: App,
+    code: string,
+    callback: string,
+    verifier: string,
+  ): Promise<{ readonly tokens: Tokens; readonly account: string }> {
+    if (isGoogle(service)) {
+      const given = await googleTokens(
+        googlePlace,
+        { id: made.clientId, secret: made.clientSecret },
+        codeFields(code, callback, verifier),
+        googleFetch,
+      );
+      const tokens: Tokens = {
+        token: given.token,
+        ...(given.refresh === undefined ? {} : { refresh: given.refresh }),
+        ...(given.expires === undefined ? {} : { expires: given.expires }),
+      };
+      try {
+        return { tokens, account: await googleAccount(service, given.email, given.token) };
+      } catch (error) {
+        // Tokens that reach nothing are given back at once.
+        await revokeAtGoogle(tokens);
+        throw error;
+      }
+    }
+    const tokens = await tokenCall(made, { code, redirect_uri: callback, code_verifier: verifier });
+    return { tokens, account: await whoIs(made, tokens.token) };
+  }
+
   // The service sends the browser back here with its code: the server
   // exchanges it, learns whom it reached, and the page asks.
   app.get<{ Params: { service: string }; Querystring: Record<string, string | undefined> }>(
@@ -538,23 +686,25 @@ export function registerIntegrationApps(
       },
     },
     async (request, reply) => {
-      const service = request.params.service as AppService;
+      const which = request.params.service as AppService;
       const { state, code, error } = request.query;
       const notConnected = (message: string) =>
         page(reply, 400, "Not connected", `<p>${escapeHtml(message)}</p><p>Go back to Nether.</p>`);
       if (seal === undefined || typeof state !== "string" || state === "") {
         return notConnected("This address was not opened by Nether.");
       }
-      // The start is taken by its state, once.
+      // The start is taken by its state, once, and only for one of this app's services.
       const { rows } = await db.query(
         `UPDATE integration_starts SET state_hash = state_hash || '.taken'
-          WHERE state_hash = $1 AND service = $2 AND outcome IS NULL AND expires_at > now()
-          RETURNING id, user_id, verifier_box`,
-        [hash(state), service],
+          WHERE state_hash = $1 AND service = ANY($2::text[]) AND outcome IS NULL AND expires_at > now()
+          RETURNING id, user_id, service, verifier_box`,
+        [hash(state), startServices.filter((each) => appFor(each) === which)],
       );
       const row = rows[0];
       if (row === undefined) return notConnected("This start has ended, or was answered already.");
       const id = readText(row, "id");
+      const service = readText(row, "service") as StartService;
+      const name = serviceNames[service];
       const end = async (outcome: "failed" | "cancelled", message: string) => {
         await db.query("UPDATE integration_starts SET outcome = $2, message = $3 WHERE id = $1", [
           id,
@@ -564,19 +714,21 @@ export function registerIntegrationApps(
         return notConnected(message);
       };
       if (typeof error === "string" || typeof code !== "string" || code === "") {
-        return end("cancelled", "GitHub gave no access.");
+        return end("cancelled", `${name} gave no access.`);
       }
-      const gitHub = await appOf(service);
-      const callback = callbackOf(service);
-      if (gitHub === undefined || callback === null) {
-        return end("failed", "This server's admin has set up no GitHub app.");
+      const made = await appOf(which);
+      const callback = callbackOf(which);
+      if (made === undefined || callback === null) {
+        return end(
+          "failed",
+          `This server's admin has set up no ${which === "google" ? "Google" : "GitHub"} app.`,
+        );
       }
       let tokens: Tokens;
       let login: string;
       try {
         const verifier = seal.open(row.verifier_box as Uint8Array, `start ${id}`);
-        tokens = await tokenCall(gitHub, { code, redirect_uri: callback, code_verifier: verifier });
-        login = await whoIs(gitHub, tokens.token);
+        ({ tokens, account: login } = await exchange(service, made, code, callback, verifier));
       } catch (reason) {
         return end("failed", reason instanceof Error ? reason.message : String(reason));
       }
@@ -591,17 +743,32 @@ export function registerIntegrationApps(
       const action = `/api/integrations/starts/${id}/answer`;
       const form = (choice: string, label: string) =>
         `<form method="post" action="${action}"><input type="hidden" name="answer" value="${answer}"><input type="hidden" name="choice" value="${choice}"><button type="submit">${label}</button></form>`;
+      const whose = which === "google" ? "Google" : "GitHub";
       return page(
         reply,
         200,
-        "Connect GitHub?",
-        `<p>Connect GitHub account <strong>${escapeHtml(login)}</strong> to <strong>${escapeHtml(email)}</strong> on ${escapeHtml(host)}?</p>` +
-          "<p>Nether reads issues and pull requests with it, for you alone. If you did not just ask for this in Nether, cancel.</p>" +
+        `Connect ${name}?`,
+        `<p>Connect ${whose} account <strong>${escapeHtml(login)}</strong> to <strong>${escapeHtml(email)}</strong> on ${escapeHtml(host)}${which === "google" ? `, for ${escapeHtml(name)}` : ""}?</p>` +
+          `<p>${escapeHtml(useOf[service])} If you did not just ask for this in Nether, cancel.</p>` +
           form("connect", "Connect") +
           form("cancel", "Cancel"),
       );
     },
   );
+
+  /** A start's connection, as its service makes it. */
+  function connectionOf(service: StartService, id: string, made: App, account: string) {
+    if (isGoogle(service)) {
+      return googleConnection({ id, name: "", service, account, place: googlePlace });
+    }
+    return githubConnection({
+      id,
+      name: "",
+      token: "",
+      account,
+      ...(githubAt(made.url).server === undefined ? {} : { server: new URL(made.url) }),
+    }).connection;
+  }
 
   // The page's answer, a form of its own, read here alone.
   void app.register((scope, _options, ready) => {
@@ -649,34 +816,35 @@ export function registerIntegrationApps(
             "<p>This start has ended, or was answered already.</p>",
           );
         }
-        const gitHub = await appOf("github");
-        if (choice !== "connect" || gitHub === undefined) {
+        const service = readText(row, "service") as StartService;
+        const which = appFor(service) ?? "github";
+        const made = await appOf(which);
+        const name = serviceNames[service];
+        if (choice !== "connect" || made === undefined) {
           await db.query(
             "UPDATE integration_starts SET outcome = 'cancelled', message = $2, tokens_box = NULL WHERE id = $1",
             [id, "You did not connect it."],
           );
-          if (gitHub !== undefined) await revokeAt(gitHub, tokens.token);
-          return done("Not connected", "Nothing was connected, and GitHub's token was revoked.");
+          await revokeWith(service, tokens);
+          return done(
+            "Not connected",
+            `Nothing was connected, and ${which === "google" ? "Google" : "GitHub"}'s token was revoked.`,
+          );
         }
         const login = readText(row, "account");
         const user = readText(row, "user_id");
         const connectionId = randomUUID();
-        const { connection } = githubConnection({
-          id: connectionId,
-          name: "",
-          token: tokens.token,
-          account: login,
-          ...(githubAt(gitHub.url).server === undefined ? {} : { server: new URL(gitHub.url) }),
-        });
+        const connection: KeptConnection = connectionOf(service, connectionId, made, login);
         const secret: ConnectionSecret = { ...tokens };
         await db.transaction(async (tx: Queryable) => {
           await tx.query(
             `INSERT INTO integration_connections
                (id, user_id, service, name, account, address, web, origins, secret_box)
-             VALUES ($1, $2, 'github', $3, $4, $5, $6, $7, $8)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
             [
               connectionId,
               user,
+              service,
               connection.name,
               connection.account,
               connection.address,
@@ -696,52 +864,66 @@ export function registerIntegrationApps(
               action: "integration.connected",
               actor: accountActor(user),
               target: { type: "connection", id: connectionId, name: connection.name },
-              details: { service: "github", account: login, through: "app" },
+              details: { service, account: login, through: "app" },
             },
             originOf(request),
           );
         });
-        return done("Connected", `GitHub account ${login} is connected.`);
+        return done("Connected", `${name} account ${login} is connected.`);
       },
     );
     ready();
   });
 
+  /** A refresh token's new tokens, at the app the connection was made through. */
+  async function refreshAt(which: AppService, made: App, refresh: string): Promise<Tokens> {
+    if (which === "github") {
+      return tokenCall(made, { grant_type: "refresh_token", refresh_token: refresh });
+    }
+    const given = await googleTokens(
+      googlePlace,
+      { id: made.clientId, secret: made.clientSecret },
+      refreshFields(refresh),
+      googleFetch,
+    );
+    // Google keeps its refresh token, giving another only now and then.
+    return {
+      token: given.token,
+      ...(given.refresh === undefined ? {} : { refresh: given.refresh }),
+      ...(given.expires === undefined ? {} : { expires: given.expires }),
+    };
+  }
+
   return {
     startable,
     async fresh(connection, secret, force = false) {
       if (secret.refresh === undefined) return secret;
-      if (!force && (secret.expires === undefined || secret.expires - refreshAhead > Date.now())) {
-        return secret;
-      }
-      const gitHub = await appOf("github");
-      if (gitHub === undefined || seal === undefined) return secret;
+      if (!force && !needsRefresh(secret)) return secret;
+      const which = appFor(connection.service);
+      const made = which === undefined ? undefined : await appOf(which);
+      if (which === undefined || made === undefined || seal === undefined) return secret;
+      const id = connection.id;
       // Under a lock on the connection, read again: another node may have refreshed it.
-      return db.lock(`integration-refresh ${connection}`, async () => {
+      return db.lock(`integration-refresh ${id}`, async () => {
         const { rows } = await db.query(
           "SELECT secret_box FROM integration_connections WHERE id = $1",
-          [connection],
+          [id],
         );
         const box = rows[0]?.secret_box;
-        const now = box instanceof Uint8Array ? readSecret(seal.open(box, connection)) : secret;
+        const now = box instanceof Uint8Array ? readSecret(seal.open(box, id)) : secret;
         if (now.token !== secret.token) return now;
         if (now.refresh === undefined) return now;
-        const tokens = await tokenCall(gitHub, {
-          grant_type: "refresh_token",
-          refresh_token: now.refresh,
-        });
+        const tokens = await refreshAt(which, made, now.refresh);
         const next: ConnectionSecret = { ...now, ...tokens };
         await db.query("UPDATE integration_connections SET secret_box = $2 WHERE id = $1", [
-          connection,
-          seal.seal(writeSecret(next), connection),
+          id,
+          seal.seal(writeSecret(next), id),
         ]);
         return next;
       });
     },
     async revoke(service, secret) {
-      if (service !== "github" || secret.token === undefined) return;
-      const gitHub = await appOf("github");
-      if (gitHub !== undefined) await revokeAt(gitHub, secret.token);
+      await revokeWith(service, secret);
     },
   };
 }

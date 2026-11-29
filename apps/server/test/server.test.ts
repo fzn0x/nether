@@ -157,6 +157,19 @@ describe("readConfig", () => {
     }
   });
 
+  it("reads Google's app from the environment, its ID and secret together", () => {
+    expect(
+      readConfig({
+        ...database,
+        NETHER_GOOGLE_CLIENT_ID: "client-1",
+        NETHER_GOOGLE_CLIENT_SECRET: "s3cret",
+      }).integrationApps,
+    ).toEqual({ google: { clientId: "client-1", clientSecret: "s3cret", url: "" } });
+    expect(() => readConfig({ ...database, NETHER_GOOGLE_CLIENT_SECRET: "s3cret" })).toThrow(
+      "NETHER_GOOGLE_CLIENT_ID is needed beside the other",
+    );
+  });
+
   it("reads the Redis or Valkey server the limits count in", () => {
     expect(readConfig({ ...database, NETHER_REDIS_URL: " redis://valkey:6379 " }).redisUrl).toBe(
       "redis://valkey:6379",
