@@ -24,6 +24,46 @@ export interface NoteContext {
   readonly day?: string;
 }
 
+/** A fact a link's preview shows, as `Author` and `octocat`. */
+export interface LinkPreviewFact {
+  readonly name: string;
+  readonly value: string;
+}
+
+/** What a link's preview may do, as **Copy into the note**, which calls the plugin back. */
+export interface LinkPreviewAction {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * A link's preview, in plain fields the app draws as a card (API 0.1.3):
+ * nothing of the plugin's draws in the page.
+ */
+export interface LinkPreviewCard {
+  readonly title: string;
+  readonly description?: string;
+  /** Where it is, as `fzn0x/nether`. */
+  readonly site?: string;
+  /** As `open`, `closed`, `merged` or `draft`. */
+  readonly state?: string;
+  readonly facts?: readonly LinkPreviewFact[];
+  readonly actions?: readonly LinkPreviewAction[];
+}
+
+/** What answers the links a manifest's `linkPreviews` entry names. */
+export interface LinkPreviewHandler {
+  /** The link's preview; none when the plugin has none for it. */
+  preview(url: string): LinkPreviewCard | undefined | Promise<LinkPreviewCard | undefined>;
+  /** Does one of its preview's actions, for the note the link is in. */
+  act?(action: string, url: string, note: NoteContext | undefined): void | Promise<void>;
+}
+
+/** The link previews a plugin's manifest declares, attached to what answers them. */
+export interface LinkPreviews {
+  register(id: string, handler: LinkPreviewHandler): Promise<Disposable>;
+}
+
 /** The commands a plugin's manifest declares, attached to what they do. */
 export interface Commands {
   /** Runs `run` when the command the manifest declares as `id` is chosen. */
@@ -427,6 +467,8 @@ export interface PluginContext {
   readonly vault: PluginVault;
   /** The person's connections, as far as the manifest asks (ADR 0090). */
   readonly connections: Connections;
+  /** The links it previews, as its manifest's `linkPreviews` declares (API 0.1.3). */
+  readonly linkPreviews: LinkPreviews;
   /** Requests through the app, with a connection's credential. */
   readonly http: Http;
   /** What the plugin keeps on this device for the vault. */
@@ -493,6 +535,27 @@ function fromBase64(text: string): Uint8Array {
 
 function readTexts(value: Json): string[] {
   return Array.isArray(value) ? value.filter((each) => typeof each === "string") : [];
+}
+
+/** A link's preview as it crosses to the app. */
+function cardJson(card: LinkPreviewCard): Json {
+  return {
+    title: card.title,
+    ...(card.description === undefined ? {} : { description: card.description }),
+    ...(card.site === undefined ? {} : { site: card.site }),
+    ...(card.state === undefined ? {} : { state: card.state }),
+    facts: (card.facts ?? []).map(({ name, value }) => ({ name, value })),
+    actions: (card.actions ?? []).map(({ id, name }) => ({ id, name })),
+  };
+}
+
+/** A note as the app names one beside a call. */
+function readNote(value: JsonObject): NoteContext | undefined {
+  const { id, title, path, day } = value;
+  if (typeof id !== "string" || typeof title !== "string" || typeof path !== "string") {
+    return undefined;
+  }
+  return { id, title, path, ...(typeof day === "string" ? { day } : {}) };
 }
 
 /** Connections as the app lists them; any it gives that do not read are left out. */
@@ -765,6 +828,21 @@ export async function startPlugin(
       register: (id, run) =>
         attach("commands", id, async () => {
           await run();
+          return null;
+        }),
+    },
+    linkPreviews: {
+      register: (id, handler) =>
+        attach("linkPreviews", id, async (kind, ...args) => {
+          if (kind === "preview") {
+            const card = await handler.preview(typeof args[0] === "string" ? args[0] : "");
+            return card === undefined ? null : cardJson(card);
+          }
+          const [action, url, note] = args;
+          if (kind !== "act" || typeof action !== "string" || typeof url !== "string") {
+            throw new Error("The app asked the link preview for no such thing.");
+          }
+          await handler.act?.(action, url, isJsonObject(note) ? readNote(note) : undefined);
           return null;
         }),
     },

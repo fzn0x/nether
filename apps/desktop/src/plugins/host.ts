@@ -53,6 +53,7 @@ import type { PanelDrawing, PanelHostView, PanelRegistry } from "./panels.ts";
 import type { PaneViewDrawing, PaneViewHost, ViewRegistry } from "./views.ts";
 import type { LayoutActions, LayoutDrawing, LayoutHost, LayoutRegistry } from "./layouts.ts";
 import type { PropertyTypeDrawing, PropertyTypeRegistry } from "./propertyTypes.ts";
+import { type LinkPreviewRegistry, readCard } from "./previews.ts";
 import type { PropertyChange, PropertyChangeRegistry, PropertyWatcher } from "./propertyChanges.ts";
 import type { CommandRegistry } from "./registry.ts";
 import type { ViewRenderer } from "./render.ts";
@@ -145,6 +146,8 @@ export interface Registries {
   readonly layouts: LayoutRegistry;
   readonly propertyTypes: PropertyTypeRegistry;
   readonly propertyChanges: PropertyChangeRegistry;
+  /** The links plugins preview (ADR 0090); none where the app shows no previews of plugins. */
+  readonly linkPreviews?: LinkPreviewRegistry;
 }
 
 export interface HostOptions {
@@ -219,6 +222,8 @@ interface Added {
   readonly layoutViews: Map<string, number | LayoutHost>;
   /** The property types its code attached views to, each to the callback that runs the view. */
   readonly propertyViews: Map<string, number>;
+  /** The link previews its code attached, each to the callback that answers it. */
+  readonly previewers: Map<string, number>;
   /** What its code runs for each property the app changes, if it watches them. */
   watcher?: PropertyWatcher | undefined;
   /** Its connection, once its code has been asked for. */
@@ -295,11 +300,18 @@ function paneProps(props: PaneViewProps): Json {
   return { theme: props.theme, ...(file === undefined ? {} : { file: { path: file.path } }) };
 }
 
-/** What a plugin from a folder drew, cleaned for the page (ADR 0058). */
-async function cleaned(output: CodeBlockOutput, network: boolean): Promise<CodeBlockOutput> {
+/**
+ * What a plugin that runs apart drew, cleaned for the page (ADR 0058):
+ * links kept only to its connections' web hosts, for Nether's own (ADR 0090).
+ */
+async function cleaned(
+  output: CodeBlockOutput,
+  network: boolean,
+  links: readonly string[],
+): Promise<CodeBlockOutput> {
   if (output === null || !("html" in output)) return output;
   const { cleanHtml } = await import("./clean.ts");
-  return { html: cleanHtml(output.html, network) };
+  return { html: cleanHtml(output.html, network, links) };
 }
 
 /** What a plugin drew, as the SDK says it may be. */
@@ -315,6 +327,8 @@ function readOutput(value: Json): CodeBlockOutput {
 
 export class PluginHost {
   readonly #registries: Registries;
+  /** Each plugin's connections' web hosts, as last read, and when. */
+  readonly #hosts = new Map<string, { readonly at: number; readonly hosts: readonly string[] }>();
   readonly #options: HostOptions;
   readonly #plugins = new Map<string, Added>();
   readonly #slots = new Map<string, Slot>();
@@ -416,6 +430,7 @@ export class PluginHost {
       paneViews: new Map(),
       layoutViews: new Map(),
       propertyViews: new Map(),
+      previewers: new Map(),
     };
     this.#plugins.set(manifest.id, plugin);
     for (const block of manifest.contributes.codeBlocks) {
@@ -486,6 +501,28 @@ export class PluginHost {
         }),
       );
     }
+    const previews = this.#registries.linkPreviews;
+    for (const entry of manifest.contributes.linkPreviews) {
+      if (previews === undefined) break;
+      plugin.removers.push(
+        previews.add({
+          id: `${manifest.id}:${entry.id}`,
+          plugin: manifest.id,
+          hosts: entry.hosts,
+          ...(entry.connections ? { connectionHosts: () => this.#webHosts(plugin) } : {}),
+          preview: async (url) =>
+            readCard(await this.#answerPreview(plugin, entry.id, ["preview", url])),
+          act: async (action, url, note) => {
+            await this.#answerPreview(plugin, entry.id, [
+              "act",
+              action,
+              url,
+              note === undefined ? null : noteJson(note),
+            ]);
+          },
+        }),
+      );
+    }
     for (const command of manifest.contributes.commands) {
       plugin.removers.push(
         this.#registries.commands.add({
@@ -552,6 +589,38 @@ export class PluginHost {
     for (const id of this.ids()) this.remove(id);
   }
 
+  /** Starts a plugin for a link it previews, and asks its code. */
+  async #answerPreview(plugin: Added, id: string, args: Json[]): Promise<Json> {
+    const { app } = await this.#start(plugin);
+    const callback = plugin.previewers.get(id);
+    if (callback === undefined) throw new Error(`Its code did not attach the link preview ${id}.`);
+    return app.call("callback", callback, ...args);
+  }
+
+  /**
+   * The web hosts of the connections Nether's own plugin asked for, as
+   * `github.com` or an Enterprise Server's, whose links it previews, and
+   * which the cleaning of what it draws keeps links to (ADR 0090).
+   */
+  async #webHosts(plugin: Added): Promise<readonly string[]> {
+    const asked = new Set<string>(connectionServices(plugin.manifest));
+    const connections = this.#options.connections;
+    if (asked.size === 0 || !isOwn(plugin.source) || connections === undefined) return [];
+    // Read again after a while, not for each link a note shows.
+    const known = this.#hosts.get(plugin.manifest.id);
+    if (known !== undefined && Date.now() - known.at < 30_000) return known.hosts;
+    const listed = await connections.list().catch(() => []);
+    const hosts = [
+      ...new Set(
+        listed.flatMap((each) =>
+          asked.has(each.service) && each.web !== undefined ? [each.web.toLowerCase()] : [],
+        ),
+      ),
+    ];
+    this.#hosts.set(plugin.manifest.id, { at: Date.now(), hosts });
+    return hosts;
+  }
+
   async #run(plugin: Added, command: string): Promise<void> {
     try {
       const { app } = await this.#start(plugin);
@@ -594,7 +663,9 @@ export class PluginHost {
               };
               const output = readOutput(await app.call("callback", callback, source, context));
               const from = plugin.source;
-              return from.kind === "frame" ? cleaned(output, from.network) : output;
+              return from.kind === "frame"
+                ? cleaned(output, from.network, await this.#webHosts(plugin))
+                : output;
             },
           }
         : {}),
@@ -864,6 +935,7 @@ export class PluginHost {
     const views = new Set(contributes.views.map((view) => view.id));
     const layouts = new Set(contributes.layouts.map((layout) => layout.id));
     const propertyTypes = new Set(contributes.propertyTypes.map((property) => property.id));
+    const previewIds = new Set(contributes.linkPreviews.map((preview) => preview.id));
     // Those of their own, with no extensions, which a plugin may open.
     const ownViews = new Set(
       contributes.views.filter((view) => view.extensions.length === 0).map((view) => view.id),
@@ -904,6 +976,7 @@ export class PluginHost {
     attachable("views", views, "view", plugin.paneViews);
     attachable("layouts", layouts, "layout", plugin.layoutViews);
     attachable("propertyTypes", propertyTypes, "property type", plugin.propertyViews);
+    attachable("linkPreviews", previewIds, "link preview", plugin.previewers);
     app.handle("propertyTypes.set", (slot, value) => {
       const at = typeof slot === "string" ? this.#slots.get(slot) : undefined;
       // A plugin sets only the values its own views show.

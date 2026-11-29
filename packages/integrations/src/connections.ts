@@ -31,6 +31,10 @@ export interface ConnectionSecret {
   readonly password?: string;
   /** For `Authorization: Bearer`. */
   readonly token?: string;
+  /** What gets a new token when it expires, as an OAuth app's refresh token. */
+  readonly refresh?: string;
+  /** When the token expires, in milliseconds; none for one that does not. */
+  readonly expires?: number;
 }
 
 /** A secret as kept, read; what does not read is no secret. */
@@ -43,12 +47,16 @@ export function readSecret(text: string | undefined): ConnectionSecret {
     return {};
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-  const { address, user, password, token } = value as Readonly<Record<string, unknown>>;
+  const { address, user, password, token, refresh, expires } = value as Readonly<
+    Record<string, unknown>
+  >;
   return {
     ...(typeof address === "string" ? { address } : {}),
     ...(typeof user === "string" ? { user } : {}),
     ...(typeof password === "string" ? { password } : {}),
     ...(typeof token === "string" ? { token } : {}),
+    ...(typeof refresh === "string" ? { refresh } : {}),
+    ...(typeof expires === "number" ? { expires } : {}),
   };
 }
 

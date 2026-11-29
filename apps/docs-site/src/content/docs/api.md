@@ -516,6 +516,17 @@ neither reads nor uses a connection.
 | `POST /api/integrations/connections/{id}/origins` | Lets a CalDAV account reach another origin its server named: `{ "origin": "https://p42-caldav.icloud.com" }`, 20 at most |
 | `POST /api/integrations/connections/{id}/fetch` | The relay: sends a plugin's request, its `url`, `method`, `headers`, `body` and `as`, with the connection's secret, by the rules of [requests through the app](../plugins/#connections), and answers its `status`, the `headers` a plugin needs, and its `text` or `base64`. `502` says why it was not sent. 120 requests a minute an account |
 
+Connecting through the admin's app, GitHub's so far, takes three more,
+and the console's two for instance admins:
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/integrations/github/start` | Begins: `id`, the start to wait on, and `address`, GitHub's page to open, with a random `state` and a PKCE challenge. `409` where no app is set up |
+| `GET /api/integrations/starts/{id}` | How it stands: `waiting`, `asking`, `connected` with the new `connection`, or `cancelled`, `failed` or `expired` with a `message`. Ten minutes at most |
+| `GET /api/integrations/github/callback` | Where GitHub sends the browser back. Taken once by its `state`; its page asks before anything is kept, and its answer is a form of its own |
+| `GET /api/instance/integrations` | The apps, each its `clientId`, whether it has a secret, its `url`, whether the environment pins it, and its `callback` address. Never a secret |
+| `PUT` and `DELETE /api/instance/integrations/github` | Sets the app, `clientId`, `secret` and `url`, or removes it. `409` when the environment pins it |
+
 Each address is checked as each request is sent, as a webhook's is: the
 relay reaches public addresses only, unless the server's admin allows
 others with `NETHER_INTEGRATIONS_PRIVATE`. It logs nothing of what it

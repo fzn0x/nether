@@ -192,6 +192,11 @@ from the same file, such as:
   `NETHER_INTEGRATIONS=off` keeps no connection and relays nothing; what
   was kept stays, for each account to remove. See
   [Integrations](../integrations/).
+- **GitHub through your organization's app**: register a GitHub App or
+  an OAuth App, and set it in the [admin console](../admin/#integrations),
+  or here with `NETHER_GITHUB_CLIENT_ID` and `NETHER_GITHUB_CLIENT_SECRET`,
+  and `NETHER_GITHUB_URL` for a GitHub Enterprise Server's address. It
+  needs `NETHER_PUBLIC_URL` and `NETHER_SECRET_KEY`.
 - **AI locked to your own endpoints**: with **Data policies** on,
   `NETHER_AI_ENDPOINTS=https://llm.example.com/v1` keeps every Nether app
   to that address for your server's workspaces, or the admin console sets

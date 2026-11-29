@@ -88,6 +88,12 @@ export interface Config {
    */
   readonly integrationsPrivate: boolean | readonly string[];
   /**
+   * The OAuth apps the environment pins (ADR 0090), each the organization's
+   * own: GitHub's from NETHER_GITHUB_CLIENT_ID, NETHER_GITHUB_CLIENT_SECRET
+   * and NETHER_GITHUB_URL. Unset, the console's Integrations page sets them.
+   */
+  readonly integrationApps: { readonly github?: AppPin };
+  /**
    * Whether single sign-on may require its providers, as the console says
    * (ADR 0080); false when NETHER_SSO_ENFORCE=off pins it off, the way back
    * in when a provider breaks: its sign-in goes on, and every other way in
@@ -136,6 +142,14 @@ export interface Config {
   readonly security: SecurityPins;
   /** The approved AI endpoints, when NETHER_AI_ENDPOINTS pins them; else the console's (ADR 0086). */
   readonly aiEndpoints: readonly string[] | undefined;
+}
+
+/** An OAuth app the environment pins: its client's ID and secret, and the service's address. */
+export interface AppPin {
+  readonly clientId: string;
+  readonly clientSecret: string;
+  /** As `https://github.com`, or a GitHub Enterprise Server's. */
+  readonly url: string;
 }
 
 export interface WebAppConfig {
@@ -344,6 +358,34 @@ function readPrivate(
     );
   }
   return ranges;
+}
+
+/** GitHub's app, when the environment pins it: its ID and secret together, at github.com unless it says. */
+function readGithubApp(env: NodeJS.ProcessEnv): { readonly github?: AppPin } {
+  const clientId = env.NETHER_GITHUB_CLIENT_ID?.trim() ?? "";
+  const clientSecret = env.NETHER_GITHUB_CLIENT_SECRET?.trim() ?? "";
+  const named = env.NETHER_GITHUB_URL?.trim() ?? "";
+  if (clientId === "" && clientSecret === "") {
+    if (named !== "") {
+      throw new ConfigError("NETHER_GITHUB_URL", "is set without NETHER_GITHUB_CLIENT_ID");
+    }
+    return {};
+  }
+  if (clientId === "" || clientSecret === "") {
+    throw new ConfigError(
+      clientId === "" ? "NETHER_GITHUB_CLIENT_ID" : "NETHER_GITHUB_CLIENT_SECRET",
+      "is needed beside the other: NETHER_GITHUB_CLIENT_ID and NETHER_GITHUB_CLIENT_SECRET go together",
+    );
+  }
+  const url = readHttpUrl(env, "NETHER_GITHUB_URL") ?? "https://github.com";
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.pathname.replace(/\/+$/, "") !== "") {
+    throw new ConfigError(
+      "NETHER_GITHUB_URL",
+      `must be GitHub's address, as https://github.com or an Enterprise Server's, not "${url}"`,
+    );
+  }
+  return { github: { clientId, clientSecret, url: parsed.origin } };
 }
 
 function readAi(env: NodeJS.ProcessEnv): AiMode {
@@ -635,6 +677,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     integrations:
       (env.NETHER_INTEGRATIONS ?? "").trim() === "" || readSwitch(env, "NETHER_INTEGRATIONS"),
     integrationsPrivate: readPrivate(env, "NETHER_INTEGRATIONS_PRIVATE", "connections"),
+    integrationApps: readGithubApp(env),
     ssoEnforce: readPin(env, "NETHER_SSO_ENFORCE") !== false,
     secretKey: readSecretKey(env),
     setupCode: readSetupCode(env),

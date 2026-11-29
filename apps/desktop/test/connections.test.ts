@@ -124,6 +124,22 @@ describe("ConnectionsHub", () => {
     expect(told).toBe(2);
   });
 
+  it("checks a GitHub token and learns whom it acts as, before keeping it", async () => {
+    const { store, sent } = memoryStore([() => Response.json({ login: "octocat" })]);
+    const hub = new ConnectionsHub(store);
+    const token = {
+      id: "",
+      service: "github" as const,
+      name: "",
+      account: "",
+      address: "https://api.github.com/",
+      web: "github.com",
+      origins: ["https://api.github.com"],
+    };
+    expect(await hub.identify(token, { token: "t0ken" })).toEqual({ account: "octocat" });
+    expect(sent).toEqual([{ url: "https://api.github.com/user", authorization: "Bearer t0ken" }]);
+  });
+
   it("forgets a connection whose secret the keychain would not keep", async () => {
     const { store } = memoryStore();
     store.save = (connection) => Promise.resolve({ ...connection, id: "refuse" });
@@ -430,6 +446,38 @@ describe("ConnectionsHub, with the account's server", () => {
     );
   });
 
+  it("starts connecting through the admin's app, and reads how the start stands", async () => {
+    const asked: string[] = [];
+    const answers: unknown[] = [
+      { id: "st1", address: "https://github.com/login/oauth/authorize?state=x" },
+      { status: "asking" },
+      { status: "connected", connection: "s9" },
+      { status: "odd" },
+    ];
+    const server = new ServerConnections(
+      (input, init) => {
+        asked.push(
+          `${init?.method ?? "GET"} ${new URL(input instanceof Request ? input.url : input).pathname}`,
+        );
+        return Promise.resolve(Response.json(answers.shift() ?? {}));
+      },
+      "https://nether.example.org",
+      () => Promise.resolve("t1"),
+    );
+    expect(await server.start("github")).toEqual({
+      id: "st1",
+      address: "https://github.com/login/oauth/authorize?state=x",
+    });
+    expect(await server.startState("st1")).toEqual({ status: "asking" });
+    expect(await server.startState("st1")).toEqual({ status: "connected", connection: "s9" });
+    expect(await server.startState("st1")).toEqual({ status: "failed" });
+    await expect(server.start("github")).rejects.toThrow("nether.example.org");
+    expect(asked.slice(0, 2)).toEqual([
+      "POST /api/integrations/github/start",
+      "GET /api/integrations/starts/st1",
+    ]);
+  });
+
   it("says why the server would not, in its words or the app's", async () => {
     const gone = new ServerConnections(
       () => Promise.reject(new TypeError("offline")),
@@ -481,9 +529,20 @@ describe("the Connections tab's words", () => {
     expect([hasForm("ics"), hasForm("caldav"), hasForm("github"), hasForm(undefined)]).toEqual([
       true,
       true,
-      false,
+      true,
       false,
     ]);
+    expect(
+      connectionLine({
+        id: "g1",
+        service: "github",
+        name: "GitHub (octocat)",
+        account: "octocat",
+        address: "https://api.github.com/",
+        web: "github.com",
+        origins: ["https://api.github.com"],
+      }),
+    ).toBe("GitHub at github.com. As octocat.");
   });
 });
 

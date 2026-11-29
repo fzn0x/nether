@@ -23,10 +23,13 @@ wherever they can.
   only Nether's own plugins may use for now. `context.connections.allow`
   (API 0.1.2) asks the person whether a CalDAV connection may reach
   another origin its server named.
+- `context.linkPreviews` (API 0.1.3) answers the links a manifest's
+  `linkPreviews` names, by host or by its connections' web hosts, with a
+  card of plain fields the app draws, and does the card's actions.
 - `apiVersion` is this SDK's version, apart from the app's, and
   `satisfies(version, range)` reads a manifest's `api` range. Additions
   before 1.0 raise its patch: a plugin that uses one asks for the version
-  that brought it, as `^0.1.2`.
+  that brought it, as `^0.1.3`.
 
 This package alone is under the [MIT license](LICENSE), so a plugin may
 use any license. It depends on nothing else in the repository. The app,

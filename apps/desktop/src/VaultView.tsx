@@ -46,6 +46,7 @@ import {
 import { builtinPlugins } from "./plugins/builtins.ts";
 import { BlockRegistry } from "./plugins/blocks.ts";
 import { CodeBlockRegistry, type NoteRequest } from "./plugins/codeBlocks.ts";
+import { LinkPreviewRegistry } from "./plugins/previews.ts";
 import { PanelRegistry, usePanels } from "./plugins/panels.ts";
 import { ViewRegistry, extensionOf, useViews } from "./plugins/views.ts";
 import { LayoutRegistry } from "./plugins/layouts.ts";
@@ -577,6 +578,8 @@ export function VaultView(props: {
   const [propertyTypes] = useState(() => new PropertyTypeRegistry());
   // And what watches the properties the app changes: triggers (ADR 0072).
   const [propertyChanges] = useState(() => new PropertyChangeRegistry());
+  // And the links they preview, as GitHub's issues (ADR 0090).
+  const [linkPreviews] = useState(() => new LinkPreviewRegistry());
   const plugins = useMemo(
     () => ({
       commands: registry,
@@ -587,8 +590,19 @@ export function VaultView(props: {
       layouts,
       propertyTypes,
       propertyChanges,
+      linkPreviews,
     }),
-    [registry, codeBlocks, blocks, panels, views, layouts, propertyTypes, propertyChanges],
+    [
+      registry,
+      codeBlocks,
+      blocks,
+      panels,
+      views,
+      layouts,
+      propertyTypes,
+      propertyChanges,
+      linkPreviews,
+    ],
   );
   const allViews = useViews(views);
   // Whether a plugin opens canvases, for New canvas.

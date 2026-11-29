@@ -49,6 +49,40 @@ A server running more than one node without high availability says so in
 its log: their clients do not see each other's edits until they are
 stored.
 
+## Integrations
+
+**Integrations** sets your organization's own OAuth apps, which members
+connect their accounts at other services through: GitHub so far. Nether
+has no app of its own, and nothing passes through anyone else's. It is in
+every server, as **Features** is, since integrations are not an
+enterprise feature. It needs `NETHER_PUBLIC_URL`, which the callback
+address is under, and `NETHER_SECRET_KEY`, which seals the app's secret.
+
+### GitHub
+
+At GitHub, register an app for your organization:
+
+- **A GitHub App**, best: in its permissions, give **Issues**, **Pull
+  requests** and **Metadata** read-only access, and nothing else, as
+  Nether only reads. Its tokens expire after eight hours; the server
+  refreshes them, one node at a time.
+- **Or an OAuth App**, which asks for the `repo` scope, the only one that
+  reads private repositories, though it also lets an app write: Nether
+  does not.
+
+Set its callback URL to the **Callback address** this page shows, as
+`https://nether.example.org/api/integrations/github/callback`. Then give
+**Client ID** and **Client secret** here, and **GitHub's address**:
+`https://github.com`, or your GitHub Enterprise Server's, which may be on
+your own network where `NETHER_INTEGRATIONS_PRIVATE` allows it. The
+secret is never shown again. **Remove** stops anyone connecting through
+the app; connections made through it stay, until their tokens expire.
+
+`NETHER_GITHUB_CLIENT_ID`, `NETHER_GITHUB_CLIENT_SECRET` and
+`NETHER_GITHUB_URL` in the server's settings set the app instead, and
+the page shows it as set by them. Changing or removing the app is in the
+audit log as `integration.app_changed`, never its secret.
+
 **Advanced permissions** wait for every node: **Features** does not turn
 them on while **Nodes** lists a node of an older version, and says which.
 An older node would read each custom role as the built-in role it starts
@@ -663,7 +697,7 @@ and names, never what a note says, a search, a password or a token.
 | Kind | What it records |
 | --- | --- |
 | Sign-ins | Signing in, by password, an emailed code, OpenID Connect, single sign-on, an invitation or setup, and each failure with why; signing out; sessions ended; a password changed; a share link opened, or refused |
-| Permission changes | Members joined, removed or leaving, and their roles; a space's or a page's access given or taken; teamspaces, pages shared on their own, private spaces; a note moved where others may open it; an encrypted workspace's key given to a member; workspaces made or changed; API tokens made; enterprise features turned on or off; the security settings, single sign-on's providers and whether it is required, and the approved AI endpoints, each from and to; data policies changed, and legal hold set or taken off; custom roles made, changed and deleted, with their settings from and to; a connection to another service kept on the server, with its service and the account there, never its secret |
+| Permission changes | Members joined, removed or leaving, and their roles; a space's or a page's access given or taken; teamspaces, pages shared on their own, private spaces; a note moved where others may open it; an encrypted workspace's key given to a member; workspaces made or changed; API tokens made; enterprise features turned on or off; the security settings, single sign-on's providers and whether it is required, and the approved AI endpoints, each from and to; data policies changed, and legal hold set or taken off; custom roles made, changed and deleted, with their settings from and to; a connection to another service kept on the server, with its service and the account there, never its secret; the console's apps of integrations set or removed, never their secrets |
 | Shares | Share links made and revoked; sites published, changed and taken down, and their domains; publishing allowed or not; invitations made, revoked and accepted; webhooks |
 | Exports | Each request to the [REST API](../api/) that gives notes' text, rows or search results, naming up to 50 notes and counting the rest; each export the desktop and web apps make from a vault linked to a workspace, with what, in which format and how many notes; the server's backups |
 | Deletions | Notes deleted, in the apps or through the API; API tokens revoked; connections to other services removed from the server |

@@ -8,7 +8,11 @@ import {
   checkConnection,
   credentialOf,
   feedConnection,
+  githubConnection,
+  githubPlace,
+  identify,
   isCalendar,
+  loginOf,
   isOrigin,
   mayFollow,
   readAddress,
@@ -146,6 +150,11 @@ describe("connections", () => {
       password: "p",
     });
     expect(readSecret(writeSecret({ token: "t" }))).toEqual({ token: "t" });
+    expect(readSecret(writeSecret({ token: "t", refresh: "r", expires: 5 }))).toEqual({
+      token: "t",
+      refresh: "r",
+      expires: 5,
+    });
     for (const odd of [undefined, "", "{", "[1]", "null", '{"user":3}']) {
       expect(readSecret(odd)).toEqual({});
     }
@@ -651,5 +660,78 @@ describe("CalDAV accounts", () => {
       message:
         "https://caldav.example.org sent the request on to https://p42-caldav.example.org, which the connection does not reach.",
     });
+  });
+});
+
+describe("GitHub tokens", () => {
+  it("reach github.com's API or an Enterprise Server's, their links at its web host", () => {
+    expect(githubPlace(undefined)).toEqual({ api: "https://api.github.com/", web: "github.com" });
+    expect(githubPlace(new URL("https://github.example.org/some/path"))).toEqual({
+      api: "https://github.example.org/api/v3/",
+      web: "github.example.org",
+    });
+    const { connection, secret } = githubConnection({
+      id: "g1",
+      name: "",
+      token: " t0ken ",
+      account: "octocat",
+    });
+    expect(connection).toEqual({
+      id: "g1",
+      service: "github",
+      name: "GitHub (octocat)",
+      account: "octocat",
+      address: "https://api.github.com/",
+      web: "github.com",
+      origins: ["https://api.github.com"],
+    });
+    expect(secret).toEqual({ token: "t0ken" });
+    expect(
+      githubConnection({
+        id: "",
+        name: "",
+        token: "t",
+        server: new URL("https://github.example.org"),
+      }).connection.name,
+    ).toBe("github.example.org");
+    expect(loginOf('{"login":"octocat"}')).toBe("octocat");
+    expect(loginOf("{}")).toBeUndefined();
+    expect(loginOf("<html>")).toBeUndefined();
+  });
+
+  it("check by GET /user with the token as Bearer, and learn its login", async () => {
+    const { connection, secret } = githubConnection({ id: "g1", name: "", token: "t0ken" });
+    const fake = fakeFetch([
+      () => Response.json({ login: "octocat" }),
+      () => new Response("", { status: 401 }),
+      () => new Response("[]", { status: 200 }),
+      () => new Response("", { status: 500 }),
+    ]);
+    const check = () => identify(connection, secret, fake.fetch, false);
+    expect(await check()).toEqual({ account: "octocat" });
+    expect(fake.sent[0]).toMatchObject({
+      url: "https://api.github.com/user",
+      headers: {
+        authorization: "Bearer t0ken",
+        accept: "application/vnd.github+json",
+        "x-github-api-version": "2022-11-28",
+      },
+    });
+    expect(await check()).toEqual({ problem: { problem: "unauthorized" } });
+    expect(await check()).toEqual({ problem: { problem: "status", status: 200 } });
+    expect(await checkConnection(connection, secret, fake.fetch, false)).toEqual({
+      problem: "status",
+      status: 500,
+    });
+    // Others check as before, naming no account.
+    const icsFeed = feed();
+    expect(
+      await identify(
+        icsFeed.connection,
+        icsFeed.secret,
+        fakeFetch([() => new Response(ics)]).fetch,
+        false,
+      ),
+    ).toEqual({});
   });
 });

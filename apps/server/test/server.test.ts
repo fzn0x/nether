@@ -50,6 +50,7 @@ describe("readConfig", () => {
       ldapPrivate: false,
       integrations: true,
       integrationsPrivate: false,
+      integrationApps: {},
       ssoEnforce: true,
       secretKey: null,
       setupCode: null,
@@ -117,6 +118,43 @@ describe("readConfig", () => {
       readConfig({ ...database, NETHER_INTEGRATIONS_PRIVATE: "loopback, 10.0.0.0/8" })
         .integrationsPrivate,
     ).toEqual(["loopback", "10.0.0.0/8"]);
+  });
+
+  it("reads GitHub's app from the environment, its ID and secret together", () => {
+    expect(
+      readConfig({
+        ...database,
+        NETHER_GITHUB_CLIENT_ID: "Iv1.abc",
+        NETHER_GITHUB_CLIENT_SECRET: "s3cret",
+      }).integrationApps,
+    ).toEqual({
+      github: { clientId: "Iv1.abc", clientSecret: "s3cret", url: "https://github.com" },
+    });
+    expect(
+      readConfig({
+        ...database,
+        NETHER_GITHUB_CLIENT_ID: "Iv1.abc",
+        NETHER_GITHUB_CLIENT_SECRET: "s3cret",
+        NETHER_GITHUB_URL: "https://github.example.org/",
+      }).integrationApps.github?.url,
+    ).toBe("https://github.example.org");
+    for (const [env, message] of [
+      [
+        { NETHER_GITHUB_CLIENT_ID: "Iv1.abc" },
+        "NETHER_GITHUB_CLIENT_SECRET is needed beside the other",
+      ],
+      [{ NETHER_GITHUB_URL: "https://github.com" }, "NETHER_GITHUB_URL is set without"],
+      [
+        {
+          NETHER_GITHUB_CLIENT_ID: "a",
+          NETHER_GITHUB_CLIENT_SECRET: "b",
+          NETHER_GITHUB_URL: "http://github.example.org",
+        },
+        "NETHER_GITHUB_URL must be GitHub's address",
+      ],
+    ] as const) {
+      expect(() => readConfig({ ...database, ...env }), message).toThrow(message);
+    }
   });
 
   it("reads the Redis or Valkey server the limits count in", () => {

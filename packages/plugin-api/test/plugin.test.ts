@@ -475,6 +475,60 @@ describe("startPlugin", () => {
     app.close();
   });
 
+  it("previews links with plain fields, and does a preview's action for its note", async () => {
+    const { app, pluginSide, registered } = fakeApp();
+    app.handle("linkPreviews.register", (id, callback) => {
+      registered.set(`preview ${id as string}`, callback as number);
+      return null;
+    });
+    const acted: string[] = [];
+    const endpoint = await startPlugin(
+      definePlugin({
+        async activate(context) {
+          await context.linkPreviews.register("issues", {
+            preview: (url) =>
+              url.endsWith("/1")
+                ? {
+                    title: "#1 Crash",
+                    site: "fzn0x/nether",
+                    state: "open",
+                    facts: [{ name: "Author", value: "octocat" }],
+                    actions: [{ id: "copy", name: "Copy into the note" }],
+                  }
+                : undefined,
+            act(action, url, note) {
+              acted.push(`${action} ${url} ${note?.path ?? "none"}`);
+            },
+          });
+        },
+      }),
+      pluginSide,
+    );
+    const callback = registered.get("preview issues");
+    if (callback === undefined) throw new Error("Nothing registered.");
+    const url = "https://github.com/fzn0x/nether/issues/1";
+    expect(await app.call("callback", callback, "preview", url)).toEqual({
+      title: "#1 Crash",
+      site: "fzn0x/nether",
+      state: "open",
+      facts: [{ name: "Author", value: "octocat" }],
+      actions: [{ id: "copy", name: "Copy into the note" }],
+    });
+    expect(await app.call("callback", callback, "preview", `${url}0`)).toBeNull();
+    await app.call("callback", callback, "act", "copy", url, {
+      id: "n1",
+      title: "Ideas",
+      path: "Ideas.md",
+    });
+    await app.call("callback", callback, "act", "copy", url, null);
+    expect(acted).toEqual([`copy ${url} Ideas.md`, `copy ${url} none`]);
+    await expect(app.call("callback", callback, "odd")).rejects.toThrow(
+      "The app asked the link preview for no such thing.",
+    );
+    endpoint.close();
+    app.close();
+  });
+
   it("lists the person's connections, asks for one, and hears when they change", async () => {
     const { app, pluginSide, told } = fakeApp();
     const work = {

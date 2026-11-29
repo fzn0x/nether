@@ -90,6 +90,22 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and groups' grants turning the feature off changes, and asks first
   (#221, part 4).
 
+- GitHub, and OAuth with the admin's own apps (ADR 0090, part 4). A link
+  to a GitHub issue or pull request alone on its line previews as a card:
+  its number and title, its repository, its state, author, labels and
+  assignees, with **Copy into the note**. A `github` code block lists a
+  repository's issues and pull requests, or a search, as a table of
+  links, kept on the device for offline. On the desktop, a fine-grained
+  personal access token connects GitHub or an Enterprise Server; on a
+  server, the console's new Integrations page, in every build, or
+  `NETHER_GITHUB_CLIENT_ID`, `NETHER_GITHUB_CLIENT_SECRET` and
+  `NETHER_GITHUB_URL`, sets the organization's own GitHub app, and
+  members **Connect with GitHub through** their server, which asks on a
+  page of its own before it keeps anything, refreshes the token and
+  revokes it when removed. The plugin API, now 0.1.3, gains link
+  previews in plain fields, and Nether's own plugins keep links to their
+  connections' hosts in what they draw (#223, part 4).
+
 ### Changed
 
 - CI and releases try a download from another server again before a job

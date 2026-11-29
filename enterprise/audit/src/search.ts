@@ -66,6 +66,7 @@ export const actionGroups = {
     "role.deleted",
     // An account's connection kept on the server acts as it at another service (ADR 0090).
     "integration.connected",
+    "integration.app_changed",
   ],
   shares: [
     "share_link.created",

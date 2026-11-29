@@ -65,6 +65,23 @@ describe("cleanHtml", () => {
     ).toBe('<svg><rect fill="url(#g)"></rect><rect></rect><image></image></svg>');
   });
 
+  it("keeps https: links to a connection's hosts alone, for Nether's own plugins", () => {
+    expect(
+      cleanHtml(
+        '<a href="https://github.com/fzn0x/nether/issues/1">#1</a>' +
+          '<a href="https://GitHub.com/x">x</a><a href="https://evil.example.org/">y</a>' +
+          '<a href="http://github.com/">z</a><img src="https://github.com/a.png">',
+        false,
+        ["github.com"],
+      ),
+    ).toBe(
+      '<a href="https://github.com/fzn0x/nether/issues/1">#1</a><a href="https://GitHub.com/x">x</a>' +
+        "<a>y</a><a>z</a><img>",
+    );
+    // With none, as for others, every outside link goes.
+    expect(cleanHtml('<a href="https://github.com/">a</a>', false)).toBe("<a>a</a>");
+  });
+
   it("keeps https: addresses for a plugin approved for the network, and no others", () => {
     expect(
       cleanHtml(

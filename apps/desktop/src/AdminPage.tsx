@@ -6,6 +6,7 @@
 // in every build (ADR 0082). Provisioning adds its Directories page (ADR
 // 0085). Only its own code loads, as a share link's page does.
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { IntegrationsSection } from "./AdminIntegrations.tsx";
 import { NodesSection } from "./AdminNodes.tsx";
 import { AiEndpointsPage, DataPoliciesPage } from "./AdminPolicies.tsx";
 import { DirectoriesPage } from "./AdminDirectories.tsx";
@@ -326,6 +327,7 @@ export function AdminPage() {
             </ul>
           </section>
           <NodesSection />
+          <IntegrationsSection />
           {consoleOn ? (
             <>
               <UsagePage usage={usage} onCount={count} />

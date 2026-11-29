@@ -258,6 +258,16 @@ export default function NoteView(props: {
   );
   // What plugins add to the slash menu.
   const slashEntries = useSlashEntries(plugins.codeBlocks, plugins.blocks);
+  // Its links' previews: a page's when asked, a plugin's for this note (ADR 0090).
+  const previews = useMemo(
+    () =>
+      linkPreviews(
+        vault,
+        plugins.linkPreviews,
+        note === undefined ? undefined : { id: note.id, title: note.title, path: note.path },
+      ),
+    [vault, plugins.linkPreviews, note?.id, note?.title, note?.path],
+  );
   // The editor takes focus when the user switches modes, not when a note opens.
   const [switched, setSwitched] = useState(false);
   const files = useMemo(
@@ -506,7 +516,7 @@ export default function NoteView(props: {
               files={files}
               links={links}
               slashEntries={slashEntries}
-              previews={linkPreviews(vault)}
+              previews={previews}
               autofocus={switched}
               keyboardBar={keyboardBar}
               {...(focus === undefined ? {} : { focus })}

@@ -1026,6 +1026,46 @@ export const migrations: readonly Migration[] = [
       CREATE INDEX unit_group_grants_by_group ON unit_group_grants (group_id);
     `,
   },
+  {
+    version: 32,
+    name: "the admin's OAuth apps, and connections begun through them",
+    sql: `
+      -- An OAuth app of the organization's own at a service (ADR 0090), as
+      -- the console sets it: its client's ID, its secret sealed with the
+      -- server's NETHER_SECRET_KEY, bound to the service's name, and, for
+      -- GitHub, its address, github.com's or an Enterprise Server's.
+      CREATE TABLE integration_apps (
+        service text PRIMARY KEY CHECK (service IN ('github', 'google', 'slack')),
+        client_id text NOT NULL,
+        secret_box bytea NOT NULL,
+        url text NOT NULL DEFAULT '',
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      -- A connection begun through an app, ten minutes at most: whose, the
+      -- state the service sends back, hashed, and the PKCE verifier,
+      -- sealed. Once the service answers, the tokens, sealed, and whom they
+      -- act as wait there, unused, for the person to connect or cancel on
+      -- the callback's page, whose answer is its own random value, hashed.
+      CREATE TABLE integration_starts (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        service text NOT NULL,
+        state_hash text NOT NULL UNIQUE,
+        verifier_box bytea NOT NULL,
+        answer_hash text,
+        tokens_box bytea,
+        account text,
+        outcome text CHECK (outcome IN ('connected', 'cancelled', 'failed', 'expired')),
+        message text,
+        connection_id uuid,
+        expires_at timestamptz NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX integration_starts_by_expiry ON integration_starts (expires_at);
+    `,
+  },
 ];
 
 /** The schema version this server writes and reads. */
