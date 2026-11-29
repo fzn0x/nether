@@ -177,6 +177,15 @@ group. Owners may raise them above the group's role, but not lower them
 below it or remove them, and they cannot leave: the directory changes
 their groups.
 
+With advanced permissions on, **Groups** in **Workspace members** lists
+the groups the workspace may give teamspaces and pages to: its own, and
+your organization's directory groups placed in it or offered to it, each
+with how many of its members are here. Roles that manage members make the
+workspace's own groups from its members and guests, and **Manage** one to
+add and take out its members, rename it or delete it. A group given
+access somewhere is changed only by someone with full access to all of
+it. Someone who leaves the workspace leaves its groups.
+
 ## Editing together
 
 When others have a note open that you have open too, each edit reaches
@@ -251,6 +260,13 @@ people below**. Those with full access give members access to it, and
 invite a guest by a link: a guest opens the pages shared with them, and
 nothing else of the workspace. **Stop sharing it on its own** puts it back
 with its space.
+
+With advanced permissions on, a teamspace's and a shared page's people
+come with **Groups with access**: **Give the group access** gives one of the
+workspace's groups a level there, as a person, and reaches each of its
+members in the workspace who may open it. Each group shows how many of its
+members are here, and a person a group reaches too is marked **also
+through** it.
 
 ### Share links
 
