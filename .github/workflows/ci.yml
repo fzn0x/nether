@@ -222,7 +222,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install NSIS, for the Windows installer
         if: startsWith(matrix.name, 'windows-')
-        run: sudo apt-get update && sudo apt-get install -y nsis
+        run: sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y nsis
       # MyGO needs no cgo, so Linux builds every platform. These builds are
       # not signed; releases sign theirs.
       - name: Build
@@ -416,11 +416,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # Capacitor 8 builds with JDK 21.
+      # Capacitor 8 builds with JDK 21. Gradle's downloads are kept between
+      # runs, so most fetch nothing from Maven Central, which refuses a
+      # burst of requests now and then.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/**/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
       - run: pnpm install --frozen-lockfile
       - name: Build the page and copy it into the app
         run: pnpm --filter @nether/mobile build
