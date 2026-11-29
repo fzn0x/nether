@@ -58,6 +58,7 @@ describe("migrate", () => {
       "documents",
       "encrypted_updates",
       "group_members",
+      "group_offers",
       "group_workspaces",
       "groups",
       "identities",
@@ -81,6 +82,7 @@ describe("migrate", () => {
       "sso_kept",
       "sso_providers",
       "unit_grants",
+      "unit_group_grants",
       "units",
       "user_keys",
       "users",
@@ -157,6 +159,64 @@ describe("migrate", () => {
         [user, workspace],
       ),
     ).rejects.toThrow();
+  });
+
+  it("keeps a workspace's own groups apart from a directory's, and groups' grants and offers", async () => {
+    const db = await database();
+    await migrate(db);
+    const { rows } = await db.query(
+      `SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'groups'
+          AND column_name = 'workspace_id'`,
+    );
+    expect(rows).toEqual([
+      { table_name: "groups", column_name: "workspace_id", data_type: "uuid", is_nullable: "YES" },
+    ]);
+    const workspace = "00000000-0000-4000-8000-000000000002";
+    const unit = "00000000-0000-4000-8000-000000000003";
+    const group = "00000000-0000-4000-8000-000000000004";
+    await db.query("INSERT INTO workspaces (id, name) VALUES ($1, 'W')", [workspace]);
+    await db.query("INSERT INTO directories (id, kind, name) VALUES ('okta', 'scim', 'Okta')");
+    await db.query("INSERT INTO groups (id, name, workspace_id) VALUES ($1, 'Design', $2)", [
+      group,
+      workspace,
+    ]);
+    // A workspace names a group once, without regard to case; a directory's group is no workspace's.
+    await expect(
+      db.query("INSERT INTO groups (id, name, workspace_id) VALUES ($1, 'design', $2)", [
+        "00000000-0000-4000-8000-000000000005",
+        workspace,
+      ]),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "INSERT INTO groups (id, name, workspace_id, directory_id) VALUES ($1, 'Both', $2, 'okta')",
+        ["00000000-0000-4000-8000-000000000006", workspace],
+      ),
+    ).rejects.toThrow();
+    await db.query(
+      "INSERT INTO units (id, workspace_id, kind, name) VALUES ($1, $2, 'team', 'T')",
+      [unit, workspace],
+    );
+    await db.query(
+      "INSERT INTO unit_group_grants (unit_id, group_id, level) VALUES ($1, $2, 'edit')",
+      [unit, group],
+    );
+    await expect(
+      db.query("UPDATE unit_group_grants SET level = 'owner' WHERE unit_id = $1", [unit]),
+    ).rejects.toThrow();
+    await db.query("INSERT INTO group_offers (group_id, workspace_id) VALUES ($1, $2)", [
+      group,
+      workspace,
+    ]);
+    // A group removed takes its grants and offers with it.
+    await db.query("DELETE FROM groups WHERE id = $1", [group]);
+    expect((await db.query("SELECT count(*)::int AS n FROM unit_group_grants")).rows).toEqual([
+      { n: 0 },
+    ]);
+    expect((await db.query("SELECT count(*)::int AS n FROM group_offers")).rows).toEqual([
+      { n: 0 },
+    ]);
   });
 
   it("runs on a database a newer server migrated, unless a step since needs a newer server", async () => {
