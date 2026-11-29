@@ -1,9 +1,18 @@
-# Nether as a Flatpak: the Linux build of the app, made by `mygo build`, on
-# GNOME's runtime, which has the GTK and WebKitGTK it loads. CI builds it
-# from the build folder of the desktop job.
+# Nether as a Flatpak, for the release's nether-<version>-linux-amd64.flatpak
+# and nether-<version>-linux-arm64.flatpak: the app of the release's Linux
+# archive for the Flatpak's architecture, as mygo build makes it, on
+# GNOME's runtime, which has the GTK and WebKitGTK it loads. Before
+# flatpak-builder, dist/ needs the archive of that architecture:
+#
+#   dist/nether-linux-amd64.tar.gz   build/linux-amd64/nether-<version>-linux-amd64.tar.gz, for x86_64
+#   dist/nether-linux-arm64.tar.gz   build/linux-arm64/nether-<version>-linux-arm64.tar.gz, for aarch64
+#
+# Flathub can't take this manifest as it is: it builds from source.
 app-id: io.github.fzn0x.Nether
 runtime: org.gnome.Platform
-runtime-version: "48"
+# GNOME runtimes get about a year of support: move this version and the
+# gnome-<version> image of ci.yml and release.yml together.
+runtime-version: "51"
 sdk: org.gnome.Sdk
 command: nether
 finish-args:
@@ -11,7 +20,7 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # Link previews and, later, sync.
+  # Link previews and sync.
   - --share=network
   # Vaults are folders anywhere in the home folder, which the app watches.
   - --filesystem=home
@@ -19,19 +28,35 @@ modules:
   - name: nether
     buildsystem: simple
     sources:
-      - type: dir
-        path: ../../build/linux-amd64
+      # The archive of the architecture built for, which flatpak-builder's
+      # --arch names: the other is neither read nor needed.
+      - type: archive
+        path: dist/nether-linux-amd64.tar.gz
+        strip-components: 0
+        dest: app
+        only-arches:
+          - x86_64
+      - type: archive
+        path: dist/nether-linux-arm64.tar.gz
+        strip-components: 0
+        dest: app
+        only-arches:
+          - aarch64
       - type: file
         path: ../io.github.fzn0x.Nether.metainfo.xml
       - type: file
         path: ../../icon.svg
+      - type: file
+        path: ../../../../LICENSE
     build-commands:
-      - install -Dm755 nether /app/lib/nether/nether
-      - install -Dm644 libmygo-sqlite3.so /app/lib/nether/libmygo-sqlite3.so
-      - install -Dm644 icon.png /app/lib/nether/icon.png
+      - install -Dm755 app/nether /app/lib/nether/nether
+      - install -Dm644 app/libmygo-sqlite3.so /app/lib/nether/libmygo-sqlite3.so
+      - install -Dm644 app/icon.png /app/lib/nether/icon.png
       - install -d /app/bin
       - ln -s /app/lib/nether/nether /app/bin/nether
+      # mygo build's entry, named after the app's ID, as the icon is.
+      - install -Dm644 app/nether.desktop /app/share/applications/io.github.fzn0x.Nether.desktop
+      - desktop-file-edit --set-icon=io.github.fzn0x.Nether /app/share/applications/io.github.fzn0x.Nether.desktop
       - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/io.github.fzn0x.Nether.svg
-      - desktop-file-edit --set-icon=io.github.fzn0x.Nether nether.desktop
-      - install -Dm644 nether.desktop /app/share/applications/io.github.fzn0x.Nether.desktop
-      - install -Dm644 io.github.fzn0x.Nether.metainfo.xml /app/share/metainfo/io.github.fzn0x.Nether.metainfo.xml
+      - install -Dm644 io.github.fzn0x.Nether.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 LICENSE -t /app/share/licenses/io.github.fzn0x.Nether

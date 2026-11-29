@@ -139,7 +139,7 @@ Settings go in the `.env` file beside `docker-compose.yml`, one
 | Setting | Default | |
 | --- | --- | --- |
 | `NETHER_PUBLISH` | `127.0.0.1:3000` | The address and port on this machine the server answers at; `0.0.0.0:3000` for every network it is on |
-| `NETHER_VERSION` | `latest` | The image's version, as `0.1.0`, to stay on one release |
+| `NETHER_VERSION` | `latest` | The image's version, as `0.2.0`, to stay on one release |
 | `NETHER_POSTGRES_PASSWORD` | `nether` | PostgreSQL's password, read when its volume is first made; set it before the first start |
 
 The server reads every other setting of the
@@ -159,6 +159,12 @@ from the same file, such as:
   your own network, as Keycloak beside the server. Where the console
   requires single sign-on and a provider breaks,
   `NETHER_SSO_ENFORCE=off` lets everyone in another way again.
+- **An LDAP directory to provision from**, as Active Directory, added in
+  the [admin console](../admin/#reading-an-ldap-directory) with
+  `NETHER_SECRET_KEY` set, which seals its bind password. It reaches
+  public addresses only: `NETHER_LDAP_PRIVATE=10.0.0.0/8`, or another
+  address or range, lets the server read a directory on your own
+  network.
 - **Attachments in an S3-compatible bucket** instead of the volume:
   `NETHER_STORAGE=s3` with `NETHER_S3_ENDPOINT`, `NETHER_S3_BUCKET`,
   `NETHER_S3_ACCESS_KEY` and `NETHER_S3_SECRET_KEY`.

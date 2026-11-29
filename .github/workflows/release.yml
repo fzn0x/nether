@@ -7,10 +7,15 @@ name: Release
 # SHA256SUMS. The release is the repository's latest, which installed apps
 # read their updates from (releases/latest/download), so it is never a
 # draft or a prerelease.
+#
+# Run by hand on a branch, it is a dry run: every job builds, the APK and
+# the updates are signed, the chart is packaged and the notes rendered,
+# but nothing is pushed or published. Run it on main before tagging.
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,17 +36,35 @@ jobs:
       - name: The tag is the app's version, and the changelog has its section
         run: |
           version="$(jq -r .version apps/desktop/mygo.json)"
-          test "$GITHUB_REF_NAME" = "v$version" || {
-            echo "The tag $GITHUB_REF_NAME is not v$version, the version in apps/desktop/mygo.json."
-            exit 1
-          }
+          # A dry run has no tag: it checks the rest.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            test "$GITHUB_REF_NAME" = "v$version" || {
+              echo "The tag $GITHUB_REF_NAME is not v$version, the version in apps/desktop/mygo.json."
+              exit 1
+            }
+          fi
           server="$(jq -r .version apps/server/package.json)"
           test "$server" = "$version" || {
             echo "apps/server/package.json is at $server, not $version: /health would report it."
             exit 1
           }
+          clipper="$(jq -r .version apps/clipper/package.json)"
+          test "$clipper" = "$version" || {
+            echo "apps/clipper/package.json is at $clipper, not $version: its ZIPs and manifests are named by it."
+            exit 1
+          }
+          mobile="$(jq -r .version apps/mobile/package.json)"
+          test "$mobile" = "$version" || {
+            echo "apps/mobile/package.json is at $mobile, not $version: the Android app's version and code come from it."
+            exit 1
+          }
           grep -q "^## \[$version\]" CHANGELOG.md || {
             echo "CHANGELOG.md has no section for $version."
+            exit 1
+          }
+          metainfo=apps/desktop/packaging/io.github.fzn0x.Nether.metainfo.xml
+          grep -q "<release version=\"$version\"" "$metainfo" || {
+            echo "$metainfo has no release $version: software centers show the Flatpak's releases from it."
             exit 1
           }
 
@@ -54,7 +77,9 @@ jobs:
       matrix:
         include:
           - { name: linux-amd64, os: ubuntu-latest, platform: linux/amd64 }
+          - { name: linux-arm64, os: ubuntu-latest, platform: linux/arm64 }
           - { name: windows-amd64, os: ubuntu-latest, platform: windows/amd64 }
+          - { name: windows-arm64, os: ubuntu-latest, platform: windows/arm64 }
           # On macOS, as the disk image needs it.
           - { name: darwin-universal, os: macos-latest, platform: darwin/universal }
     steps:
@@ -70,7 +95,7 @@ jobs:
           cache-dependency-path: apps/desktop/go.sum
       - run: pnpm install --frozen-lockfile
       - name: Install NSIS, for the Windows installer
-        if: matrix.name == 'windows-amd64'
+        if: startsWith(matrix.name, 'windows-')
         run: sudo apt-get update && sudo apt-get install -y nsis
       # The builds are not code signed yet: Windows warns of an unknown
       # publisher, and macOS asks to open the app from its settings. Their
@@ -86,90 +111,226 @@ jobs:
             exit 1
           }
           go tool mygo build -platform "${{ matrix.platform }}"
-      - name: The release's files, in lowercase
-        working-directory: apps/desktop/build/${{ matrix.name }}
+      - name: Its programs are of its architecture
+        run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
+      - name: The portable zip
+        if: startsWith(matrix.name, 'windows-')
+        run: sh apps/desktop/packaging/portable.sh "apps/desktop/build/${{ matrix.name }}"
+      # Each download is named nether-<version>-<os>-<arch>[-kind].<ext>,
+      # from the folder mygo build writes it to, build/<target>/.
+      - name: Name the downloads
+        working-directory: apps/desktop
         run: |
-          version="$(jq -r .version ../../mygo.json)"
+          set -euo pipefail
+          shopt -s nullglob
+          version="$(jq -r .version mygo.json)"
           out="$RUNNER_TEMP/release"
           mkdir -p "$out"
-          # Archives, deltas and manifests keep their names: the manifests name them.
-          for file in *.tar.gz *.delta *.deb install.sh update-*.json; do
-            if [ -e "$file" ]; then cp "$file" "$out/"; fi
-          done
-          for file in *Setup*.exe; do
-            if [ -e "$file" ]; then cp "$file" "$out/nether-$version-windows-amd64-setup.exe"; fi
-          done
-          for file in *.dmg; do
-            if [ -e "$file" ]; then cp "$file" "$out/nether-$version-darwin-universal.dmg"; fi
+          for dir in build/*/; do
+            target="$(basename "$dir")" # windows-arm64, darwin-universal, linux-amd64
+            arch="${target#*-}"
+            # What installed apps update from keeps its name: the manifests name it.
+            for file in "$dir"update-*.json "$dir"*.delta "$dir"nether-"$version"-"$target".tar.gz; do
+              cp "$file" "$out/"
+            done
+            case "$target" in
+              windows-*)
+                # mygo build names it Nether Setup <version> <arch>.exe.
+                for file in "$dir"*Setup*.exe; do cp "$file" "$out/nether-$version-windows-$arch-setup.exe"; done
+                # packaging/portable.sh names it.
+                cp "${dir}nether-$version-windows-$arch-portable.zip" "$out/" ;;
+              darwin-*)
+                for file in "$dir"*.dmg; do cp "$file" "$out/nether-$version-macos-$arch.dmg"; done ;;
+              linux-*)
+                # Publish adds install.sh, packaging/install.sh, in place
+                # of the one mygo build writes.
+                for file in "$dir"*.deb; do cp "$file" "$out/nether-$version-linux-$arch.deb"; done ;;
+            esac
           done
           ls -l "$out"
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.name }}
           path: ${{ runner.temp }}/release/
-      - name: Keep the Linux build for the AppImage and the Flatpak
-        if: matrix.name == 'linux-amd64'
+      - name: Keep the Linux build for its packages
+        if: startsWith(matrix.name, 'linux-')
         uses: actions/upload-artifact@v7
         with:
-          name: build-linux-amd64
+          name: build-${{ matrix.name }}
           path: apps/desktop/build/
           retention-days: 1
 
-  appimage:
-    name: AppImage
+  # Each Windows setup installs and uninstalls silently on a runner of its
+  # architecture, and the portable zip holds what it installs.
+  setup:
+    name: Windows setup (${{ matrix.arch }})
     needs: desktop
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: build-linux-amd64
-          path: apps/desktop/build
-      - name: Fetch appimagetool 1.9.1
+          name: release-windows-${{ matrix.arch }}
+          path: release
+      - name: Install it, then uninstall it
+        shell: pwsh
         run: |
-          curl -fsSLo /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /tmp/appimagetool" | sha256sum -c -
-          chmod +x /tmp/appimagetool
-      - name: Build the AppImage
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/packaging/check-setup.ps1 -Version $version `
+            -Setup "release/nether-$version-windows-${{ matrix.arch }}-setup.exe" `
+            -Portable "release/nether-$version-windows-${{ matrix.arch }}-portable.zip"
+
+  # install.sh and install.ps1 install the files the desktop job built, on
+  # each system, from a folder holding them and their SHA256SUMS, then
+  # uninstall them. Each also installs 0.2.0 from GitHub where it has a
+  # build, for the download path. Windows PowerShell 5.1 runs install.ps1
+  # on x64, and PowerShell 7 on Arm64.
+  installers:
+    name: Installers (${{ matrix.runner }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, files: release-linux-amd64 }
+          - { runner: ubuntu-24.04-arm, files: release-linux-arm64 }
+          - { runner: macos-latest, files: release-darwin-universal }
+          - { runner: windows-latest, files: release-windows-amd64, shell: powershell }
+          - { runner: windows-11-arm, files: release-windows-arm64, shell: pwsh }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ matrix.files }}
+          path: release
+      - name: SHA256SUMS, as the release has it
+        shell: bash
+        working-directory: release
+        run: |
+          if command -v sha256sum > /dev/null; then
+            sha256sum -- * > SHA256SUMS
+          else
+            shasum -a 256 -- * > SHA256SUMS
+          fi
+          cat SHA256SUMS
+      - name: install.sh installs and uninstalls
+        if: runner.os != 'Windows'
+        working-directory: apps/desktop
+        run: bash packaging/check-installers.sh "$(jq -r .version mygo.json)" "$GITHUB_WORKSPACE/release"
+      - name: install.ps1 installs and uninstalls, in Windows PowerShell 5.1
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/packaging/check-installers.ps1 -Version $version -From "$env:GITHUB_WORKSPACE\release"
+      - name: install.ps1 installs and uninstalls, in PowerShell 7
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/packaging/check-installers.ps1 -Version $version -From "$env:GITHUB_WORKSPACE\release"
+
+  # Each Linux build's rpm and AppImage, made on a runner of its
+  # architecture, and its packages checked there: apt installs the Debian
+  # package and dnf the rpm in a Fedora container, each resolving every
+  # package or library it needs, and the AppImage unpacks with the app of
+  # its architecture.
+  linux:
+    name: Linux packages (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: build-linux-${{ matrix.arch }}
+          path: apps/desktop/build
+      - name: The rpm and the AppImage
         working-directory: apps/desktop
         run: |
-          sh packaging/appimage.sh build/linux-amd64 /tmp/appimagetool
-          version="$(jq -r .version mygo.json)"
+          build=build/linux-${{ matrix.arch }}
+          sh packaging/rpm.sh "$build"
+          sh packaging/appimage.sh "$build"
+          version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' mygo.json)"
           mkdir -p "$RUNNER_TEMP/release"
-          mv build/linux-amd64/*.AppImage "$RUNNER_TEMP/release/nether-$version-x86_64.appimage"
+          mv "$build/nether-$version-linux-${{ matrix.arch }}.rpm" "$RUNNER_TEMP/release/"
+          mv "$build/nether-$version-linux-${{ matrix.arch }}.AppImage" "$RUNNER_TEMP/release/"
+      - name: apt installs the Debian package, then removes it
+        run: sh apps/desktop/packaging/check-deb.sh apps/desktop/build/linux-${{ matrix.arch }}/*.deb
+      - name: dnf installs the rpm in Fedora, then removes it
+        run: sh apps/desktop/packaging/check-rpm.sh "$RUNNER_TEMP"/release/*.rpm
+      - name: The AppImage holds the app of its architecture
+        run: sh apps/desktop/packaging/check-appimage.sh "$RUNNER_TEMP"/release/*.AppImage
       - uses: actions/upload-artifact@v7
         with:
-          name: release-appimage
+          name: release-linux-${{ matrix.arch }}-packages
           path: ${{ runner.temp }}/release/
 
+  # The Flatpaks of the release's x64 and Arm64 archives, each built in
+  # Flathub's container on a runner of its architecture, then installed
+  # and checked there. Publish goes out without one whose job failed.
   flatpak:
-    name: Flatpak
+    name: Flatpak (${{ matrix.arch }})
     needs: desktop
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, flatpak: x86_64, runner: ubuntu-latest }
+          - { arch: arm64, flatpak: aarch64, runner: ubuntu-24.04-arm }
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     steps:
+      # flatpak-builder's update of the runtimes renames their old
+      # checkouts away, which the image's overlayfs layer refuses on some
+      # runners.
+      - name: The runtimes on the runner's disk
+        run: |
+          cp -a /var/lib/flatpak "$RUNNER_TEMP/flatpak"
+          echo "FLATPAK_SYSTEM_DIR=$RUNNER_TEMP/flatpak" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: build-linux-amd64
-          path: apps/desktop/build
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          bundle: nether.flatpak
-          manifest-path: apps/desktop/packaging/flatpak/io.github.fzn0x.Nether.yml
-          cache: false
-          upload-artifact: false
-      - name: Name the bundle
+          name: release-linux-${{ matrix.arch }}
+          path: linux
+      - name: The app's archive and its metadata
         run: |
           version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' apps/desktop/mygo.json)"
-          mkdir -p release
-          mv nether.flatpak "release/nether-$version-x86_64.flatpak"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p apps/desktop/packaging/flatpak/dist
+          cp "linux/nether-$version-linux-${{ matrix.arch }}.tar.gz" \
+            "apps/desktop/packaging/flatpak/dist/nether-linux-${{ matrix.arch }}.tar.gz"
+          appstreamcli validate --no-net --explain apps/desktop/packaging/io.github.fzn0x.Nether.metainfo.xml
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: nether-${{ env.VERSION }}-linux-${{ matrix.arch }}.flatpak
+          manifest-path: apps/desktop/packaging/flatpak/io.github.fzn0x.Nether.yml
+          arch: ${{ matrix.flatpak }}
+          branch: stable
+          cache: false
+          upload-artifact: false
+      - name: Install it, check it, uninstall it
+        run: bash apps/desktop/packaging/flatpak/check.sh "nether-$VERSION-linux-${{ matrix.arch }}.flatpak"
       - uses: actions/upload-artifact@v7
         with:
-          name: release-flatpak
-          path: release/
+          name: release-linux-${{ matrix.arch }}-flatpak
+          path: nether-${{ env.VERSION }}-linux-${{ matrix.arch }}.flatpak
+          if-no-files-found: error
 
   # The image docker compose pulls (deploy/docker), tagged with the version,
   # its minor line and latest.
@@ -185,6 +346,7 @@ jobs:
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
+        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -197,13 +359,13 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest
-      - name: Build and push it
+      - name: Build it, and push it on a tag
         uses: docker/build-push-action@v7
         with:
           context: .
           file: deploy/docker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
@@ -219,23 +381,114 @@ jobs:
       - uses: azure/setup-helm@v5.0.1
         with:
           version: v4.3.1
-      - name: Package it at the release's version, and push it to ghcr.io
+      - name: Package it at the release's version
+        run: |
+          version="$(jq -r .version apps/desktop/mygo.json)"
+          helm package deploy/helm/nether --version "$version" --app-version "$version" --destination dist
+          # The packaged chart renders, as a one-node install would have it.
+          helm template nether "dist/nether-$version.tgz" -f deploy/helm/nether/examples/one-node.yaml > /dev/null
+      - name: Push it to ghcr.io
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$(jq -r .version apps/desktop/mygo.json)"
           echo "$GH_TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
-          helm package deploy/helm/nether --version "$version" --app-version "$version" --destination dist
           helm push "dist/nether-$version.tgz" oci://ghcr.io/fzn0x/charts
 
+  clipper:
+    name: Web clipper
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build its ZIPs for Chrome and Firefox, and Firefox's as an .xpi too
+        run: |
+          pnpm --filter @nether/clipper build
+          # An .xpi is the same archive, the name Firefox installs from a file.
+          for zip in apps/clipper/dist/nether-clipper-firefox-*.zip; do cp "$zip" "${zip%.zip}.xpi"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-clipper
+          path: |
+            apps/clipper/dist/*.zip
+            apps/clipper/dist/*.xpi
+
+  # The Android app, signed with the project's release key from the
+  # repository's secrets, so each release's APK installs over the last one's,
+  # with no store (#238).
+  android:
+    name: Android app
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Capacitor 8 builds with JDK 21.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pnpm install --frozen-lockfile
+      - name: Build the page and copy it into the app
+        run: pnpm --filter @nether/mobile build
+      - name: Build the release APK, signed with the project's key
+        working-directory: apps/mobile/android
+        env:
+          NETHER_ANDROID_KEYSTORE: ${{ secrets.NETHER_ANDROID_KEYSTORE }}
+          NETHER_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NETHER_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$NETHER_ANDROID_KEYSTORE" || { echo "The release key is not in the repository's secrets."; exit 1; }
+          export NETHER_ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          printf '%s' "$NETHER_ANDROID_KEYSTORE" | base64 -d > "$NETHER_ANDROID_KEYSTORE_FILE"
+          ./gradlew assembleRelease --console=plain
+          rm -f "$NETHER_ANDROID_KEYSTORE_FILE"
+      - name: Check it is signed with the project's key, and name it
+        run: |
+          version="$(jq -r .version apps/mobile/package.json)"
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          # The key's certificate, which the install guide gives too.
+          grep -q "SHA-256 digest: 4d41ba9971858575ff88beac1b87d2c6958cda0f22f5b747459f903278554beb" "$RUNNER_TEMP/certs.txt" || {
+            echo "The APK is not signed with the project's release key."
+            exit 1
+          }
+          mkdir -p "$RUNNER_TEMP/android"
+          cp "$apk" "$RUNNER_TEMP/android/nether-$version-android.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-android
+          path: ${{ runner.temp }}/android/
+
+  # Publish waits for the Flatpaks, but goes out without one whose job
+  # failed: an outage of Flathub's runtimes then holds back no other
+  # download. Run the failed jobs again to add it to the release.
   publish:
     name: Publish
-    needs: [desktop, appimage, flatpak, server, chart]
+    needs: [desktop, setup, installers, linux, flatpak, server, chart, clipper, android]
+    if: >-
+      ${{ !cancelled() && needs.desktop.result == 'success' && needs.setup.result == 'success'
+      && needs.installers.result == 'success' && needs.linux.result == 'success'
+      && needs.server.result == 'success' && needs.chart.result == 'success'
+      && needs.clipper.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the earlier tags, for the Full Changelog link
       - uses: actions/download-artifact@v7
         with:
           pattern: release-*
@@ -243,32 +496,122 @@ jobs:
           merge-multiple: true
       - name: Checksums and notes
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="$(jq -r .version apps/desktop/mygo.json)"
+          # The installers, which install this release unless told otherwise.
+          sed "s/@VERSION@/$version/" apps/desktop/packaging/install.sh > release/install.sh
+          sed "s/@VERSION@/$version/" apps/desktop/packaging/install.ps1 > release/install.ps1
+          grep -qxF "release_version=\"$version\"" release/install.sh
+          grep -qxF "    \$releaseVersion = '$version'" release/install.ps1
           cd release
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
           cd ..
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
-          {
-            cat .github/release-notes.md | sed "s|{version}|$version|g; s|{url}|$url|g"
-            echo
-            echo "## What's in $version"
-            echo
-            # The version's section of the changelog, without its heading.
-            awk -v head="## [$version]" '
-              index($0, head) == 1 { found = 1; next }
-              found && /^## \[/ { exit }
-              found && /^\[[^]]+\]: / { exit }
-              found { print }
-            ' CHANGELOG.md
-          } > notes.md
+          # The downloads, less a Flatpak whose job failed, and the
+          # version's changelog, each paragraph on one line.
+          bash .github/scripts/release-notes.sh "$version" release notes.md
+          cat notes.md
+      # What the release page will show, which a dry run keeps.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: |
+            notes.md
+            release/SHA256SUMS
+          if-no-files-found: error
+      # A download missing, or one the list does not know, stops the release,
+      # and so does a download the notes do not name.
+      - name: The release has its files and no others, and the notes name each download
+        run: bash .github/scripts/check-release.sh "$(jq -r .version apps/desktop/mygo.json)" release notes.md
+      # The Homebrew cask and the Scoop manifest of this release, which the
+      # packages job puts in the tap and the bucket. A dry run keeps them.
+      - name: The Homebrew cask and the Scoop manifest
+        run: bash apps/desktop/packaging/render-packages.sh "$(jq -r .version apps/desktop/mygo.json)" release "$RUNNER_TEMP/packages"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
       - name: Publish the release, the manifests last
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s extglob
+          if have="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"; then
+            # A failed Flatpak job run again: the release is out, and gets
+            # the files it lacks, the checksums and the notes with them.
+            for path in release/*; do
+              file="$(basename "$path")"
+              grep -qxF -- "$file" <<<"$have" || gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "$path"
+            done
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber release/SHA256SUMS
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Nether $GITHUB_REF_NAME" --notes-file notes.md --latest \
             release/!(update-*.json)
           # Apps read a manifest, then download what it names: those are up first.
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" release/update-*.json
+
+  # Puts the release's Homebrew cask in the tap fzn0x/homebrew-tap and its
+  # Scoop manifest in the bucket fzn0x/scoop-bucket, once the release is
+  # out. The secret PACKAGES_TOKEN is a fine-grained personal access token
+  # with read and write access to the contents of those two repositories
+  # only. Without it the job says so and changes nothing; run it again
+  # once the secret is there. A dry run never runs it.
+  packages:
+    name: Homebrew and Scoop
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+          path: packages
+      - name: The token
+        id: token
+        env:
+          TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::There is no PACKAGES_TOKEN secret, so the tap and the bucket keep their Nether. Add the secret, then run this job again."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      # gh clones with the token; this lets git push with it too.
+      - name: Let git use the token
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: gh auth setup-git
+      - name: Update the Homebrew tap
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          gh repo clone fzn0x/homebrew-tap tap
+          mkdir -p tap/Casks && cp packages/nether.rb tap/Casks/nether.rb
+          git -C tap add Casks/nether.rb
+          if git -C tap diff --cached --quiet; then
+            echo "The tap has this cask already."
+          else
+            git -C tap -c user.name=fzn0x -c user.email=fncolon@pm.me commit -m "nether $GITHUB_REF_NAME"
+            git -C tap push
+          fi
+      - name: Update the Scoop bucket
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          gh repo clone fzn0x/scoop-bucket bucket
+          mkdir -p bucket/bucket && cp packages/nether.json bucket/bucket/nether.json
+          git -C bucket add bucket/nether.json
+          if git -C bucket diff --cached --quiet; then
+            echo "The bucket has this manifest already."
+          else
+            git -C bucket -c user.name=fzn0x -c user.email=fncolon@pm.me commit -m "nether $GITHUB_REF_NAME"
+            git -C bucket push
+          fi

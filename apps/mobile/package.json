@@ -1,6 +1,6 @@
 {
   "name": "@nether/mobile",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "The Nether apps for Android and iOS: the desktop app's page in Capacitor, each vault Markdown files on the phone with its index in SQLite.",
   "license": "AGPL-3.0-or-later",
@@ -15,11 +15,15 @@
     "smoke:ios": "node scripts/smoke-ios.mjs"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
     "@capacitor-community/sqlite": "8.1.1",
     "@capacitor/android": "8.6.0",
     "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
     "@capacitor/core": "8.6.0",
     "@capacitor/ios": "8.6.0",
+    "@capacitor/share": "8.0.3",
+    "@capawesome/capacitor-app-shortcuts": "8.0.3",
     "@capawesome/capacitor-background-task": "8.0.3",
     "@nether/mobile-plugin": "link:./plugin"
   },

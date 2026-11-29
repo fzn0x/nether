@@ -23,8 +23,100 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `connection:<service>` permissions, which only Nether's own plugins may
   use for now, `context.connections`, `context.http`, `context.store`,
   and the note a code block or panel is drawn for, with a daily note's
-  day.
+  day (#223, part 1).
 
+## [0.2.1] - 2026-11-29
+
+### Added
+
+- Nether for Windows 11 on Arm and for Arm64 Linux:
+  `nether-<version>-windows-arm64-setup.exe` and
+  `nether-<version>-linux-arm64.deb`. Both update themselves like the x64
+  builds, from `update-windows-arm64.json` and `update-linux-arm64.json`,
+  and `install.sh` installs the Arm64 build on an Arm64 machine. CI builds
+  both on every change, checks that each build's programs are of its
+  architecture, and installs each Debian package with apt on a runner of
+  its architecture. Publishing checks that each update manifest is of the
+  release's version and names only files of the release (#262).
+- A portable zip for Windows, x64 and Arm64:
+  `nether-<version>-windows-<arch>-portable.zip`, one Nether folder with
+  the files the setup installs, to unpack anywhere. It updates itself when
+  its folder can be written. CI and each release install every Windows
+  setup silently on a runner of its architecture, check its files, its
+  Start menu shortcut and its entry in Settings with the version, check
+  that the portable zip holds the same files, and uninstall it again
+  (#263).
+- An rpm for Fedora, openSUSE and other RPM systems, and the AppImage for
+  Arm64 too: `nether-<version>-linux-<arch>.rpm` and
+  `nether-<version>-linux-<arch>.AppImage`, for x64 and Arm64. The rpm
+  installs the Debian package's files and requires GTK 3 and WebKitGTK
+  4.1 by their libraries' names. CI and each release make both on a
+  runner of each architecture, with nfpm, appimagetool and the AppImage
+  runtime pinned by SHA-256, and check them there: dnf installs the rpm in
+  a Fedora container, apt installs the Debian package, each resolving all
+  they need, and the AppImage unpacks with the app of its architecture
+  (#264).
+- The Flatpak for Arm64 too: `nether-<version>-linux-<arch>.flatpak`, for
+  x64 and Arm64. Each packs the release's Linux archive of its
+  architecture, on the GNOME 51 runtime in place of GNOME 48. CI and each
+  release build both on a runner of each architecture, validate the app's
+  metadata, and install each bundle there, checking its permissions,
+  files and architecture. A release whose Flatpak job fails goes out
+  without that Flatpak, and the job can run again later to add it (#265).
+- One-line installers for every desktop system. On Windows,
+  `irm https://github.com/fzn0x/nether/releases/latest/download/install.ps1 | iex`
+  runs the setup for the machine, x64 or Arm64, silently, after closing a
+  running Nether. On Linux and macOS, `install.sh` installs Nether for the
+  user: on Linux where the earlier install script did, and on macOS into
+  Applications. Both check what they download against the release's
+  `SHA256SUMS`, take a version, a folder or address to install from, and
+  an uninstall option, and install the release they came with. Each
+  release installs and uninstalls them on x64 and Arm64 Linux, macOS, and
+  x64 and Arm64 Windows, in Windows PowerShell 5.1 and PowerShell 7 (#266).
+- Homebrew and Scoop: `brew install --cask fzn0x/tap/nether` installs the
+  macOS app, and `scoop install fzn0x/nether`, after
+  `scoop bucket add fzn0x https://github.com/fzn0x/scoop-bucket`, the
+  Windows app for x64 or Arm64. Each release writes the cask and the
+  manifest with the SHA-256 of its downloads and puts them in the tap and
+  the bucket. Nether installed either way updates itself, and `brew
+  upgrade` and `scoop update` update it too (#267).
+
+### Changed
+
+- The release's downloads are named `nether-<version>-<os>-<arch>[-kind].<ext>`:
+  `nether-<version>-windows-amd64-setup.exe`,
+  `nether-<version>-macos-universal.dmg`, and
+  `nether-<version>-linux-amd64.deb`, `.AppImage` and `.flatpak`. The files
+  installed apps update from keep their names, so they update as before.
+  Publishing checks the exact list of the release's files, and stops on one
+  missing, on one it does not know, or on a download the notes do not name
+  (#261).
+- The release page shows each paragraph and bullet of its notes on one
+  line, where it broke them at the changelog's line ends, and ends with a
+  Full Changelog link to the changes since the release before. A dry run
+  keeps the notes and `SHA256SUMS` to read (#268).
+
+### Fixed
+
+- A file changed on two devices at nearly the same time keeps both
+  versions. A device that finds the file listed anew while it sent its own
+  no longer lists its own over it: its version moves beside the other, as
+  it does after a time offline (#272).
+
+## [0.2.0] - 2026-11-18
+
+### Added
+
+- Each release has the Android app, `nether-<version>-android.apk`, signed
+  with the project's key from the repository's secrets, so it installs
+  over the last release's with no store. The app's version and its code
+  come from `apps/mobile/package.json`, which the release check holds to
+  the tag (#238).
+- The iOS app builds for your own phone with a free Apple ID: its bundle
+  IDs and App Group come from one setting, `NETHER_BUNDLE_ID` in
+  `apps/mobile/ios/nether.xcconfig`, which a git-ignored
+  `nether.local.xcconfig` overrides, and the install guide walks through
+  it (#238).
 - The admin console lists the server's nodes, each with its name, version
   and start, in every build. A node writes its heartbeat every half a
   minute; its name is `NETHER_NODE_NAME`, or its machine's. A node without
@@ -246,7 +338,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   database row. It signs in with a write token, kept in the browser's own
   storage, and reaches the person's server alone
   ([ADR 0066](docs/adr/0066-the-web-clipper-is-a-manifest-v3-extension-that-sends-clips-to-the-users-own-server-alone.md)).
-  The build makes a ZIP of each for its store.
+  Each release attaches it, free and with no store: a ZIP for Chrome,
+  Edge and Brave, and for Firefox a ZIP and an `.xpi`; the guide installs
+  it from them. Firefox's manifest declares the page content and the API
+  token it sends.
 - Buttons in notes, as `meta-bind-button` code blocks in the syntax of
   Obsidian's Meta Bind plugin, drawn below their code by the built-in
   Buttons plugin, with a Button entry in the slash menu
@@ -455,7 +550,41 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or its page, builds it for the simulator, signed to run locally with no
   account, checks each Swift package it ships against ADR 0001's licenses
   by `Package.resolved`, runs the plugin's tests on the simulator, and
-  starts the app there with a vault, its note found in the index.
+  starts the app there with a vault, its note found in the index. Then
+  signing in and sync, on both: requests to a server go natively, through
+  `CapacitorHttp`, read back as a `Response`; each session's token and the
+  account's private key are kept by `@aparajita/capacitor-secure-storage`,
+  in the iOS Keychain on this device only, and on Android sealed under a
+  key from the Keystore, which the app's backup rules leave out; and the
+  servers signed in to are listed beside the vaults. A provider's sign-in,
+  and single sign-on's, opens in iOS's sign-in sheet or an Android Custom
+  Tab and comes back to the app's own scheme,
+  `io.github.fzn0x.nether:/sign-in/provider`, which the server accepts at
+  that path only. The first screen lists the workspaces of each account
+  signed in to, each opened as a new vault on the phone linked to it. Sync
+  runs while the app is on screen: leaving, it saves every open note and
+  sends what is pending; coming back, or back online, it starts again at
+  once. Release builds speak only HTTPS. Webhooks and access tokens stay on
+  the desktop and the web. The emulator's smoke test signs in to a server
+  on CI's host and syncs a note each way. Then quick capture and the share
+  sheet, which completes the apps: the icon's four shortcuts, through
+  `@capawesome/capacitor-app-shortcuts`, Android's app shortcuts and iOS's
+  Home Screen quick actions, Capture opening the capture sheet at once,
+  before the vault, and New note, Today's note and Search opening the last
+  vault at those; text, links, images and files shared from other apps,
+  through Android's intent filters, whose files the plugin's `NetherInbox`
+  copies into the app's cache, and an iOS share extension of Nether's own,
+  a native sheet that keeps each capture in the App Group's inbox, which
+  the app files as it opens or comes back. Each capture is a new note in
+  the vault's Inbox, or the folder its Quick capture settings name, titled
+  by the page's title, its first line or the time, with `source` and
+  `created`, its files beside it and shown in it. Exports, as Markdown or
+  web pages in a ZIP the plugin writes from the vault's files, and a
+  database's CSV, go to the share sheet through `@capacitor/share`, and
+  Send a copy sends a note's Markdown there. The emulator's and the
+  simulator's smoke tests share a text and a link and find the notes in
+  Inbox, and start the Capture shortcut cold, printing when the sheet was
+  ready.
 - Provisioning, first part: an account can be deactivated, which the
   server enforces whether the `scim` feature is on or off. It signs in no
   way: a password answers as a wrong one, no email code is sent, and a
@@ -488,6 +617,23 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it below them or remove it, and the members list says which group gives
   the place. The console's Workspaces page marks those with no active
   owner, and lists them alone when asked.
+  Then the LDAP pull: an LDAP directory, as Active Directory or OpenLDAP,
+  is added on the same page from a preset, read by the server with ldapts
+  over `ldaps://` or StartTLS, its certificate checked against the
+  system's authorities, a pasted one or a pinned fingerprint, its address
+  under the outbound rules with `NETHER_LDAP_PRIVATE`, and its bind
+  password sealed with `NETHER_SECRET_KEY`. Test the connection reads a
+  few people and groups. Each directory runs every hour unless its admin
+  picks another time, on one node at a time; Sync now runs it at once.
+  People are known by objectGUID or entryUUID, so a renamed entry stays
+  one account; groups come with their members from memberOf or the
+  groups' member lists, nesting flattened, and give places as SCIM's do.
+  Someone no longer read is deactivated and leaves the read groups,
+  keeping their own places. A run changes nothing on any error, the first
+  is a preview to apply, and one that would deactivate more than a tenth
+  of the accounts, and more than five, waits for Run anyway. CI reads a
+  real OpenLDAP and a Samba Active Directory domain controller, both
+  built from Alpine's packages.
 - Advanced permissions, first part: what a role may do is ten settings,
   which each built-in role fixes to what it has always given, and every
   check of the server reads them in place of a role's name. `/api/me`
@@ -501,6 +647,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The desktop app opens a large vault sooner: on 50,000 notes its last
+  note shows at about 990 ms, against 1,440 before. The vault's files come
+  from its index as one JSON text, where each of their values crossed
+  MyGO's SQLite plugin as an object of its own.
 - The app's commands are in one registry with its plugins', from which
   the menus, the palette and the shortcuts are made.
 - Mermaid diagrams and query blocks are built-in plugins, drawn through
@@ -521,7 +671,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Boards, galleries, lists, calendars and timelines are the built-in
   Database layouts plugin's, keeping their names; the table stays the
   app's own.
-
 - The desktop app keeps one copy of each link target, tag, heading and
   property value its notes' indexes repeat, as the vault's links load: on
   50,000 notes the page's heap is 10 MB smaller, and the app idles 5 MB
@@ -1120,6 +1269,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   multi-select cell are both kept: the second no longer writes the list
   as the cell showed it before the first was read back.
 
-[Unreleased]: https://github.com/fzn0x/nether/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/fzn0x/nether/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/fzn0x/nether/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/fzn0x/nether/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fzn0x/nether/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/fzn0x/nether/releases/tag/v0.0.1
