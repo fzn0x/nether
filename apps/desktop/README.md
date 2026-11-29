@@ -102,6 +102,19 @@ them, since each manifest names its own archive and deltas:
 `update-<target>.json`, `nether-<version>-<target>.tar.gz` and
 `nether-<from>-to-<version>-<target>.delta`.
 
+Each release also writes the Homebrew cask `nether`, for
+`brew install --cask fzn0x/tap/nether`, from the disk image, and the Scoop
+manifest `nether.json`, for `scoop install fzn0x/nether`, from the portable
+zips: `bash packaging/render-packages.sh <version> <folder> <out>` fills
+`packaging/homebrew/nether.rb.in` and `packaging/scoop/nether.json.in`
+with the SHA-256 of those downloads. Once the release is out, its packages
+job puts them in [fzn0x/homebrew-tap](https://github.com/fzn0x/homebrew-tap)
+and [fzn0x/scoop-bucket](https://github.com/fzn0x/scoop-bucket) with the
+`PACKAGES_TOKEN` secret, a fine-grained token that can write the contents
+of those two repositories only. Both kinds of install update themselves,
+and `brew upgrade` and `scoop update` update them too
+([ADR 0091](../../docs/adr/0091-homebrew-and-scoop-installs-update-themselves-and-their-package-manager-updates-them-too.md)).
+
 ## Updates
 
 The app updates itself through MyGO's updater once it is built with an
