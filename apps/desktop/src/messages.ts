@@ -1670,6 +1670,9 @@ export const messages = {
   roleMade: "{name} is made.",
   roleChanged: "{name} is changed. Those who hold it connect again.",
   roleDeleted: "{name} is deleted.",
+  adminPermissionsOffHeld:
+    "Turned off, the custom roles {members} members hold act as what they start from, and {grants} groups' grants open nothing, until advanced permissions are on again.",
+  adminPermissionsTurnOff: "Turn advanced permissions off",
   syncRefused: "Synced with {workspace}, but for {file}, which the server would not take.",
   syncRefusedMore:
     "Synced with {workspace}, but for {file} and {count} other files, which the server would not take.",

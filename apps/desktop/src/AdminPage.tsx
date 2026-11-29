@@ -129,6 +129,10 @@ export function AdminPage() {
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  // What turning advanced permissions off would change, said before it does (ADR 0089).
+  const [held, setHeld] = useState<
+    { readonly customRoles: number; readonly groupGrants: number } | undefined
+  >();
 
   const load = useCallback(async () => {
     const answer = await webFetch(`${webServer}/api/instance/features`);
@@ -217,6 +221,30 @@ export function AdminPage() {
       });
   };
 
+  /** Turns a feature off, or for advanced permissions first says what that changes, if anything. */
+  const turnOff = (state: FeatureState) => {
+    if (state.feature !== "permissions") {
+      turn(state, false);
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    webFetch(`${webServer}/api/admin/permissions/held`)
+      .then(async (answer) => {
+        if (!answer.ok) throw new Error(await messageOf(answer));
+        const found = (await answer.json()) as { customRoles?: unknown; groupGrants?: unknown };
+        const customRoles = typeof found.customRoles === "number" ? found.customRoles : 0;
+        const groupGrants = typeof found.groupGrants === "number" ? found.groupGrants : 0;
+        setBusy(false);
+        if (customRoles === 0 && groupGrants === 0) turn(state, false);
+        else setHeld({ customRoles, groupGrants });
+      })
+      .catch((reason: unknown) => {
+        setBusy(false);
+        setError(reason instanceof Error ? reason.message : String(reason));
+      });
+  };
+
   return (
     <main className="admin">
       <header className="admin-header">
@@ -251,11 +279,42 @@ export function AdminPage() {
                         disabled={busy || why !== undefined}
                         aria-describedby={why === undefined ? undefined : `why-${state.feature}`}
                         onChange={(event) => {
-                          turn(state, event.target.checked);
+                          if (event.target.checked) turn(state, true);
+                          else turnOff(state);
                         }}
                       />
                       {name}
                     </label>
+                    {state.feature === "permissions" && held !== undefined ? (
+                      <div className="admin-confirm" role="group" aria-label={name}>
+                        <p>
+                          {t("adminPermissionsOffHeld", {
+                            members: held.customRoles,
+                            grants: held.groupGrants,
+                          })}
+                        </p>
+                        <button
+                          type="button"
+                          className="quiet danger"
+                          disabled={busy}
+                          onClick={() => {
+                            setHeld(undefined);
+                            turn(state, false);
+                          }}
+                        >
+                          {t("adminPermissionsTurnOff")}
+                        </button>
+                        <button
+                          type="button"
+                          className="quiet"
+                          onClick={() => {
+                            setHeld(undefined);
+                          }}
+                        >
+                          {t("cancel")}
+                        </button>
+                      </div>
+                    ) : null}
                     {why === undefined ? null : (
                       <p className="hint" id={`why-${state.feature}`}>
                         {why}
