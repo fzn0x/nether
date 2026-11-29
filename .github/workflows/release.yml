@@ -108,6 +108,9 @@ jobs:
           go tool mygo build -platform "${{ matrix.platform }}"
       - name: Its programs are of its architecture
         run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
+      - name: The portable zip
+        if: startsWith(matrix.name, 'windows-')
+        run: sh apps/desktop/packaging/portable.sh "apps/desktop/build/${{ matrix.name }}"
       # Each download is named nether-<version>-<os>-<arch>[-kind].<ext>,
       # from the folder mygo build writes it to, build/<target>/.
       - name: Name the downloads
@@ -128,7 +131,9 @@ jobs:
             case "$target" in
               windows-*)
                 # mygo build names it Nether Setup <version> <arch>.exe.
-                for file in "$dir"*Setup*.exe; do cp "$file" "$out/nether-$version-windows-$arch-setup.exe"; done ;;
+                for file in "$dir"*Setup*.exe; do cp "$file" "$out/nether-$version-windows-$arch-setup.exe"; done
+                # packaging/portable.sh names it.
+                cp "${dir}nether-$version-windows-$arch-portable.zip" "$out/" ;;
               darwin-*)
                 for file in "$dir"*.dmg; do cp "$file" "$out/nether-$version-macos-$arch.dmg"; done ;;
               linux-*)
@@ -149,6 +154,32 @@ jobs:
           name: build-linux-amd64
           path: apps/desktop/build/
           retention-days: 1
+
+  # Each Windows setup installs and uninstalls silently on a runner of its
+  # architecture, and the portable zip holds what it installs.
+  setup:
+    name: Windows setup (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-windows-${{ matrix.arch }}
+          path: release
+      - name: Install it, then uninstall it
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/packaging/check-setup.ps1 -Version $version `
+            -Setup "release/nether-$version-windows-${{ matrix.arch }}-setup.exe" `
+            -Portable "release/nether-$version-windows-${{ matrix.arch }}-portable.zip"
 
   # Each Debian package installs with apt on a runner of its architecture,
   # which resolves every package it depends on.
@@ -368,7 +399,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [desktop, deb, appimage, flatpak, server, chart, clipper, android]
+    needs: [desktop, setup, deb, appimage, flatpak, server, chart, clipper, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

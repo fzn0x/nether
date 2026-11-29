@@ -230,11 +230,42 @@ jobs:
         run: go tool mygo build -platform "${{ matrix.platform }}"
       - name: Its programs are of its architecture
         run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
+      - name: The portable zip, as releases make it
+        if: startsWith(matrix.name, 'windows-')
+        run: sh apps/desktop/packaging/portable.sh "apps/desktop/build/${{ matrix.name }}"
       - uses: actions/upload-artifact@v7
         with:
           name: nether-desktop-${{ matrix.name }}
           path: apps/desktop/build/
           retention-days: 7
+
+  # Each Windows setup installs and uninstalls silently on a runner of its
+  # architecture, and the portable zip holds what it installs, as releases
+  # check theirs.
+  setup:
+    name: Windows setup (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: nether-desktop-windows-${{ matrix.arch }}
+          path: build
+      - name: Install it, then uninstall it
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          $dir = "build/windows-${{ matrix.arch }}"
+          $setup = (Get-Item "$dir/*Setup*.exe").FullName
+          ./apps/desktop/packaging/check-setup.ps1 -Setup $setup -Version $version `
+            -Portable "$dir/nether-$version-windows-${{ matrix.arch }}-portable.zip"
 
   # Each Debian package installs with apt on a runner of its architecture,
   # which resolves every package it depends on, as releases check theirs.
