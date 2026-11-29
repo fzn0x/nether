@@ -41,6 +41,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   version
   ([ADR 0089](docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md))
   (#221, part 2).
+- Advanced permissions, third part: custom roles in the apps. The Members
+  dialog lists the workspace's custom roles beside the built-in ones,
+  each with its base, for members and invitations, and its owners make,
+  change and delete them under Roles, in a form of the ten settings that
+  turns off what takes full access once At most drops below it. The apps
+  offer only what the account's roles may do, keeping the server's last
+  word: a new teamspace, the private space, the members list,
+  invitations, guests, share links, publishing, export, the workspace's
+  AI switch and webhooks. A note in a space opened below edit access only
+  reads. The console gives custom roles on its Workspaces page and maps a
+  directory's group at one, and the guide has a page on roles (#221,
+  part 3).
 
 ### Changed
 
