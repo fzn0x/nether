@@ -4,11 +4,13 @@
 // vault keeps its notes and syncs no more. An account a directory
 // deactivated is marked (ADR 0085). While advanced permissions are on, the
 // role lists hold the workspace's custom roles, each with its base, and its
-// owners make, change and delete them under Roles (ADR 0089). What the
-// account's roles may do decides what is offered, as the server decides.
+// owners make, change and delete them under Roles, and its groups are
+// under Groups (ADR 0089). What the account's roles may do decides what is
+// offered, as the server decides.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
+import { MemberGroups } from "./MemberGroups.tsx";
 import { MemberRoles } from "./MemberRoles.tsx";
 import {
   type RoleMay,
@@ -23,6 +25,7 @@ import {
   type CustomRole,
   type Invitation,
   type Member,
+  type WorkspaceGroup,
   customRoleLabel,
   customRoles,
   invitationLink,
@@ -33,6 +36,7 @@ import {
   roleName,
   setMemberRole,
   withdrawInvitation,
+  workspaceGroups,
 } from "./server.ts";
 import { type VaultLink, hostOf } from "./sync.ts";
 import { useModal } from "./useModal.ts";
@@ -122,6 +126,7 @@ export function MembersDialog(props: {
   const [list, setList] = useState<readonly Member[] | undefined>();
   const [waiting, setWaiting] = useState<readonly Invitation[]>([]);
   const [custom, setCustom] = useState<readonly CustomRole[] | undefined>();
+  const [groups, setGroups] = useState<readonly WorkspaceGroup[] | undefined>();
   const [inviteValue, setInviteValue] = useState("member");
   const [inviteEmail, setInviteEmail] = useState("");
   const [made, setMade] = useState<string | undefined>();
@@ -161,6 +166,11 @@ export function MembersDialog(props: {
     );
     setWaiting(
       invites ? await invitations(backend.serverFetch, server, session, link.workspaceId) : [],
+    );
+    setGroups(
+      customOn
+        ? await workspaceGroups(backend.serverFetch, server, session, link.workspaceId)
+        : undefined,
     );
   }, [token, server, link.workspaceId, sees, invites, customOn]);
 
@@ -434,6 +444,23 @@ export function MembersDialog(props: {
               ))}
             </ul>
           </section>
+        )}
+        {groups === undefined || list === undefined ? null : (
+          <MemberGroups
+            link={link}
+            groups={groups}
+            people={list}
+            manages={myRole === "owner" || may.members === "manage"}
+            busy={busy}
+            token={token}
+            act={(work) => {
+              act(async () => {
+                const said = await work();
+                await load();
+                setStatus(said);
+              });
+            }}
+          />
         )}
         {customOn && myRole === "owner" && custom !== undefined ? (
           <MemberRoles
