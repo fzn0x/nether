@@ -5,7 +5,7 @@
 import type { NoteId, Period } from "@nether/core";
 import type { NoteEntry, Vault, VaultSettings } from "@nether/storage";
 import type { KeptConnection } from "@nether/integrations";
-import { localize } from "@nether/plugin-api";
+import { type Service, localize } from "@nether/plugin-api";
 import {
   type CSSProperties,
   Suspense,
@@ -625,7 +625,7 @@ export function VaultView(props: {
   // Where plugins keep what they keep on this device, and whether a plugin
   // asked to add a connection, which opens the Connections tab's form (ADR 0090).
   const reachSettings = useRef<VaultSettings | undefined>(undefined);
-  const [addingConnection, setAddingConnection] = useState(false);
+  const [addingConnection, setAddingConnection] = useState<Service | undefined>();
   // What plugins asked to let a connection reach, one question at a time (ADR 0090).
   const [allowing, setAllowing] = useState<readonly Allowing[]>([]);
   const [host] = useState(
@@ -643,8 +643,8 @@ export function VaultView(props: {
           ? {}
           : {
               connections: connectionsHub.host(
-                () => {
-                  setAddingConnection(true);
+                (service) => {
+                  setAddingConnection(service);
                   setSettingsTab("connections");
                   setDialog("settings");
                 },
@@ -1662,7 +1662,7 @@ export function VaultView(props: {
 
   const closeDialog = () => {
     setDialog(undefined);
-    setAddingConnection(false);
+    setAddingConnection(undefined);
   };
   /** The settings' tabs: the app's own, Plugins, then each plugin's on that has settings. */
   const settingsTabs = (open: Vault): SettingsTab[] => [

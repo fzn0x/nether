@@ -437,6 +437,25 @@ export const messages = {
   connectionCheckNotCalendar: "That address gives no calendar in iCal format.",
   connectionCheckUnauthorized: "The server refused the user name or password.",
   connectionCheckUnreachable: "The feed could not be read: {reason}",
+  caldavAdd: "Add a CalDAV account",
+  caldavAddress: "Server address",
+  caldavAddressHint:
+    "The CalDAV server's address, as https://caldav.fastmail.com, or where your calendars are on it, as https://cloud.example.org/remote.php/dav. A server on your own network may start with http://.",
+  caldavNameHint: "What the account is called here, as Home. The server's host if left empty.",
+  caldavPassword: "App password",
+  caldavPasswordHint:
+    "Most servers ask for a password made for one app, in your account's security settings, in place of your own.",
+  caldavCredentialsEmpty: "Type the user name and the app password.",
+  caldavChecking: "Checking the server",
+  caldavAt: "CalDAV at {address}.",
+  caldavAlsoReaches: "Also reaches {hosts}.",
+  caldavAddressEmpty: "Type the server's address.",
+  caldavAddressScheme: "A server's address starts with https://, or http:// on your own network.",
+  caldavAddressHost: "That is not an address, as https://caldav.example.org.",
+  caldavAddressCredentials:
+    "Leave the user name and password out of the address, and type them below.",
+  caldavCheckStatus: "The server answered {status}, not as a CalDAV server does.",
+  caldavCheckUnreachable: "The server could not be reached: {reason}",
   allowOriginTitle: "Let {name} reach {host}?",
   allowOriginBody:
     "The CalDAV server at {address} keeps {name}'s calendars at {origin}. Allowing it sends your user name and password there too, as to the server you added.",

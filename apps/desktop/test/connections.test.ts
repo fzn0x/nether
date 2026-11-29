@@ -16,6 +16,7 @@ import { MemoryFiles, MemoryStore, Vault } from "@nether/storage";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConnectionStore } from "../src/backend.ts";
 import { ConnectionsHub, originLimit } from "../src/connections.ts";
+import { checkText, connectionLine, hasForm } from "../src/ConnectionsSettings.tsx";
 import { dayOfName, dayOfNote } from "../src/noteDay.ts";
 import { BlockRegistry } from "../src/plugins/blocks.ts";
 import { CodeBlockRegistry } from "../src/plugins/codeBlocks.ts";
@@ -226,6 +227,41 @@ describe("ConnectionsHub", () => {
     await expect(
       hub.allow(account.id, "http://dav.example.org", () => Promise.resolve(true)),
     ).rejects.toThrow("is not an origin the app reaches.");
+  });
+});
+
+describe("the Connections tab's words", () => {
+  it("say what each connection is, and why one did not check, a feed's or a server's", () => {
+    expect(connectionLine({ ...feed(), account: "" })).toBe("ICS feed at calendar.example.org.");
+    expect(
+      connectionLine({
+        ...caldav(),
+        origins: ["https://dav.example.org", "https://p1.example.org", "https://p2.example.org"],
+      }),
+    ).toBe(
+      "CalDAV at https://dav.example.org/dav/. Also reaches p1.example.org and p2.example.org. As ada.",
+    );
+    expect(checkText({ problem: "status", status: 404 })).toBe(
+      "The feed answered 404, not a calendar.",
+    );
+    expect(checkText({ problem: "status", status: 405 }, "caldav")).toBe(
+      "The server answered 405, not as a CalDAV server does.",
+    );
+    expect(checkText({ problem: "unauthorized" }, "caldav")).toBe(
+      "The server refused the user name or password.",
+    );
+    expect(checkText({ problem: "unreachable", message: "No." }, "caldav")).toBe(
+      "The server could not be reached: No.",
+    );
+    expect(checkText({ problem: "notCalendar" })).toBe(
+      "That address gives no calendar in iCal format.",
+    );
+    expect([hasForm("ics"), hasForm("caldav"), hasForm("github"), hasForm(undefined)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 
