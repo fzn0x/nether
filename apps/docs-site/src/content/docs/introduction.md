@@ -50,7 +50,7 @@ importers from Obsidian, Notion, Logseq, HTML and CSV. A server you
 end-to-end encryption, spaces and sharing, co-editing, comments and
 mentions, history and backups, and serves the web app.
 
-Version 0.2.0, with the phone apps, is ready to
+Version 0.2.1, with desktop builds for x64 and Arm64, is ready to
 [install](../install/). The fifth phase, the platform,
 is done: the [plugin API](../plugins/) is done, and Nether's own
 diagrams, panels, canvas, graph and database layouts are built-in plugins
