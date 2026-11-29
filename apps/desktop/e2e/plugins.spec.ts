@@ -60,6 +60,7 @@ test("the settings turn a built-in plugin off and on again, and the vault keeps 
       layouts: true,
       // Nether's integrations start off (ADR 0090).
       calendar: false,
+      github: false,
     });
 
   await openSettings(page, /^Plugins/);
