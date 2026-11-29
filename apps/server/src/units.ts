@@ -103,8 +103,9 @@ export async function accessible(
   const granted = new Map(
     rows.flatMap((row) => (isLevel(row.level) ? [[readText(row, "id"), row.level] as const] : [])),
   );
-  // What its groups are granted, the higher of theirs and its own.
-  if (await permissions.on(db)) {
+  // What its groups are granted, the higher of theirs and its own, while
+  // its address is at the workspace's domains.
+  if (place.atDomains && (await permissions.on(db))) {
     for (const [id, level] of await groupLevels(db, userId, workspaceId)) {
       const own = granted.get(id);
       granted.set(id, higher(own, level) ?? level);

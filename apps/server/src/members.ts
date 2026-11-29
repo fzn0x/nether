@@ -28,6 +28,7 @@ import {
   readTime,
 } from "./db.ts";
 import { fail, uuidField } from "./http.ts";
+import { atDomainsSql } from "./sharing.ts";
 import { accountOf, signedIn } from "./sessions.ts";
 import {
   type Permissions,
@@ -172,21 +173,24 @@ export interface GroupPlace {
 /**
  * The place an account's groups give it in a workspace, by the group that
  * gives the highest role, the first by name among equals; none when no
- * group of theirs is mapped to it.
+ * group of theirs is mapped to it, or while the workspace has `domains`
+ * and its address is outside them (ADR 0089).
  */
 export async function groupPlace(
   db: Queryable,
   workspace: string,
   user: string,
+  domains: readonly string[] | null = null,
 ): Promise<GroupPlace | undefined> {
   const { rows } = await db.query(
     `SELECT g.id, g.name, gw.role FROM group_workspaces gw
        JOIN group_members gm ON gm.group_id = gw.group_id
        JOIN groups g ON g.id = gw.group_id
-      WHERE gw.workspace_id = $1 AND gm.user_id = $2
+       JOIN users u ON u.id = gm.user_id
+      WHERE gw.workspace_id = $1 AND gm.user_id = $2 AND ${atDomainsSql("u", "$3")}
       ORDER BY array_position(ARRAY['member', 'admin', 'owner'], gw.role) DESC, lower(g.name), g.id
       LIMIT 1`,
-    [workspace, user],
+    [workspace, user, domains],
   );
   const row = rows[0];
   if (row === undefined) return undefined;
@@ -340,7 +344,12 @@ export async function setRole(
       }
       if (takesLastOwner(locked, role)) return [409, lastOwner] as const;
       if (current === role && locked.customRole === customRole) return "same";
-      const given = await groupPlace(tx, workspace, user);
+      const given = await groupPlace(
+        tx,
+        workspace,
+        user,
+        on ? await permissions.domainsOf(tx, workspace) : null,
+      );
       if (given !== undefined && ranks[role] < ranks[given.role]) {
         return [
           409,
@@ -448,6 +457,8 @@ export interface Settler {
   readonly origin: EventOrigin;
   /** The group whose change this settles, which its events name; else the group that gives the most. */
   readonly group?: GroupName;
+  /** Advanced permissions, whose sharing domains a group's place reaches only within (ADR 0089). */
+  readonly permissions?: Permissions;
 }
 
 /** What settling a membership came to: the account joined, its role changed, it was removed, or none of these. */
@@ -478,7 +489,8 @@ export async function settleMembership(
   );
   const row = rows[0];
   const own = row === undefined ? null : ownRole(row);
-  const given = await groupPlace(tx, workspace, user);
+  const domains = (await by.permissions?.domainsOf(tx, workspace)) ?? null;
+  const given = await groupPlace(tx, workspace, user, domains);
   const settled = higherRole(own, given?.role ?? null);
   const group = by.group ?? given?.group;
   const via: EventDetails = {
