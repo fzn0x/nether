@@ -159,6 +159,9 @@ importers:
       '@sqlite.org/sqlite-wasm':
         specifier: 3.54.1-build1
         version: 3.54.1-build1
+      '@xmldom/xmldom':
+        specifier: 0.9.12
+        version: 0.9.12
       dompurify:
         specifier: ^3.4.17
         version: 3.4.17

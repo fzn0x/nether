@@ -48,6 +48,7 @@
     "@nether/vault-generator": "workspace:*",
     "@remote-dom/polyfill": "^1.7.0",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@xmldom/xmldom": "0.9.12",
     "dompurify": "^3.4.17",
     "graphology": "^0.26.0",
     "graphology-layout-forceatlas2": "^0.10.1",
