@@ -449,10 +449,18 @@ describe("the relay", () => {
     const secret = await encryptedWorkspace(custom, custom.token);
     const vic = await member(custom, secret);
     const role = randomUUID();
+    // A Viewer: General and every level at view, and nothing that takes full access.
+    const readOnly = {
+      general: "view",
+      atMost: "view",
+      guests: false,
+      shareLinks: false,
+      publishing: false,
+    };
     await custom.db.query(
       `INSERT INTO custom_roles (id, workspace_id, name, base, settings)
        VALUES ($1, $2, 'Viewer', 'member', $3::jsonb)`,
-      [role, secret, JSON.stringify({ general: "view", atMost: "view" })],
+      [role, secret, JSON.stringify(readOnly)],
     );
     const given = await custom.server.inject({
       method: "PATCH",

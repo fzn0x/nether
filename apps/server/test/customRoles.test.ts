@@ -96,7 +96,15 @@ async function role(
 }
 
 /** A Viewer: a member who reads General and what they are given, and writes nothing. */
-const viewer = { general: "view", atMost: "view", teamspaces: "join" } as const;
+// What takes full access somewhere, a role cut below full has not.
+const viewer = {
+  general: "view",
+  atMost: "view",
+  teamspaces: "join",
+  guests: false,
+  shareLinks: false,
+  publishing: false,
+} as const;
 
 function give(test: Test, by: Person, user: Person, body: object) {
   return call(test, by, "PATCH", `/members/${user.id}`, body);
