@@ -16,6 +16,9 @@ fetch; the server's relay will keep the same rules.
   `checkConnection(...)` checks one before the app keeps it: a feed
   gives a calendar; a CalDAV server answers who the credential is, from
   its `/.well-known/caldav` when the address is its host alone.
+- `githubConnection(input)` makes a GitHub connection from a personal
+  access token, at github.com or an Enterprise Server, and `identify(...)`
+  checks one and learns whom it acts as, by `GET /user`.
 - `readPluginRequest(value)` checks a request as a plugin sent it: a
   method of the API's, no header only the app sets, a body of 1 MB at
   most. `sendRequest(options)` sends it with the connection's credential,

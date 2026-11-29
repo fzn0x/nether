@@ -1,6 +1,7 @@
 // The services connections reach, as far as these parts of ADR 0090 build
-// them: ICS feeds and CalDAV. Each says how a connection to it is made from
-// what the person types, and how the app checks one before keeping it.
+// them: ICS feeds, CalDAV and GitHub. Each says how a connection to it is
+// made from what the person types, and how the app checks one before
+// keeping it, and learns whom it acts as.
 import type { ConnectionSecret, KeptConnection } from "./connections.ts";
 import { type Answer, RequestRefused, sendRequest } from "./requests.ts";
 
@@ -77,6 +78,79 @@ export function caldavConnection(input: AccountInput): {
   };
 }
 
+/** GitHub's own API, for a connection to github.com. */
+export const githubApi = "https://api.github.com/";
+
+/** The headers GitHub's REST API asks for, which plugins and the server send alike. */
+export const githubHeaders: Readonly<Record<string, string>> = {
+  accept: "application/vnd.github+json",
+  "x-github-api-version": "2022-11-28",
+  "user-agent": "Nether",
+};
+
+/**
+ * Where a GitHub connection reaches: github.com's API, or an Enterprise
+ * Server's under `/api/v3/`; and the web host its links are at.
+ */
+export function githubPlace(server: URL | undefined): {
+  readonly api: string;
+  readonly web: string;
+} {
+  if (server === undefined) return { api: githubApi, web: "github.com" };
+  return { api: new URL("/api/v3/", server.origin).href, web: server.host };
+}
+
+/** What the person gives for GitHub on a device with no server: a token, and an Enterprise Server's address if they use one. */
+export interface TokenInput {
+  readonly id: string;
+  readonly name: string;
+  /** A personal access token, fine-grained with Issues, Pull requests and Metadata read only. */
+  readonly token: string;
+  /** A GitHub Enterprise Server's address, as `https://github.example.org`; none for github.com. */
+  readonly server?: URL;
+  /** Who the token acts as, once the check has said. */
+  readonly account?: string;
+}
+
+/**
+ * A GitHub connection: shown by its account once known, reaching the API's
+ * origin, its links at the web host, and its token kept as its secret.
+ */
+export function githubConnection(input: TokenInput): {
+  readonly connection: KeptConnection;
+  readonly secret: ConnectionSecret;
+} {
+  const { api, web } = githubPlace(input.server);
+  const account = input.account ?? "";
+  const named = input.name.trim();
+  return {
+    connection: {
+      id: input.id,
+      service: "github",
+      name: named !== "" ? named : account !== "" ? `GitHub (${account})` : web,
+      account,
+      address: api,
+      web,
+      origins: [new URL(api).origin],
+    },
+    secret: { token: input.token.trim() },
+  };
+}
+
+/** Who a GitHub connection acts as, as its `GET /user` answers: its login. */
+export function loginOf(text: string | undefined): string | undefined {
+  try {
+    const value: unknown = JSON.parse(text ?? "");
+    const login =
+      typeof value === "object" && value !== null
+        ? (value as { login?: unknown }).login
+        : undefined;
+    return typeof login === "string" && login !== "" ? login : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Why a connection did not check: an answer that is not a success, one
  * that is not a calendar, credentials the server refused, or a request
@@ -109,6 +183,11 @@ export function caldavStarts(address: string): readonly string[] {
   return pathname === "/" && search === "" ? ["/.well-known/caldav", ""] : [""];
 }
 
+/** What a check found: why the connection does not work, or whom it acts as when the service says. */
+export type Checked =
+  | { readonly problem: CheckProblem; readonly account?: undefined }
+  | { readonly problem?: undefined; readonly account?: string };
+
 /** Checks a connection before the app keeps it; undefined when it works. */
 export async function checkConnection(
   connection: KeptConnection,
@@ -116,6 +195,31 @@ export async function checkConnection(
   fetch: typeof globalThis.fetch,
   http: boolean,
 ): Promise<CheckProblem | undefined> {
+  return (await identify(connection, secret, fetch, http)).problem;
+}
+
+/** Checks a connection, and learns whom it acts as where the service says, as GitHub's login. */
+export async function identify(
+  connection: KeptConnection,
+  secret: ConnectionSecret,
+  fetch: typeof globalThis.fetch,
+  http: boolean,
+): Promise<Checked> {
+  const found = await checked(connection, secret, fetch, http);
+  return typeof found === "string"
+    ? { account: found }
+    : found === undefined
+      ? {}
+      : { problem: found };
+}
+
+/** A check's problem, or the account a service named, or nothing to say when it works. */
+async function checked(
+  connection: KeptConnection,
+  secret: ConnectionSecret,
+  fetch: typeof globalThis.fetch,
+  http: boolean,
+): Promise<CheckProblem | string | undefined> {
   const send = (url: string, method: "GET" | "PROPFIND", body?: string): Promise<Answer> =>
     sendRequest({
       connection,
@@ -135,6 +239,25 @@ export async function checkConnection(
       http,
     });
   try {
+    if (connection.service === "github") {
+      // A token answers who it is at GET /user.
+      const answer = await sendRequest({
+        connection,
+        secret,
+        request: {
+          connection: connection.id,
+          url: "user",
+          method: "GET",
+          headers: githubHeaders,
+          as: "text",
+        },
+        fetch,
+        http,
+      });
+      if (answer.status === 401 || answer.status === 403) return { problem: "unauthorized" };
+      if (answer.status !== 200) return { problem: "status", status: answer.status };
+      return loginOf(answer.text) ?? { problem: "status", status: answer.status };
+    }
     if (connection.service === "caldav") {
       // A CalDAV server answers who the credential is with a multistatus, 207.
       let last: Answer | undefined;
