@@ -1,6 +1,6 @@
 ---
 title: Integrations
-description: How to connect Nether to your other services, starting with calendars from ICS feeds and CalDAV accounts, whose events show in your daily notes, with every secret kept in your system's keychain.
+description: How to connect Nether to your other services, starting with calendars from ICS feeds and CalDAV accounts, whose events show in your daily notes, with every secret kept in your system's keychain or sealed on your server.
 ---
 
 Nether's integrations bring what you keep at other services into your
@@ -19,14 +19,27 @@ sees a connection's password, token or secret address.
 ## Connections
 
 Open the settings from the **Settings** menu and choose
-**Connections**. The tab lists the connections kept on this computer.
-Each vault on it can use them; a vault's integrations are its own to
-turn on.
+**Connections**. A connection is kept in one of two places:
 
-A connection's secret is kept in your system's keychain: the Keychain on
-macOS, the Credential Manager on Windows, the Secret Service on Linux.
-It is never written to a file or a vault, and never syncs. **Remove**
-forgets a connection, and its secret leaves the keychain.
+- **On this device**, in the desktop app: each vault on this computer
+  can use it; a vault's integrations are its own to turn on. Its secret
+  is kept in your system's keychain: the Keychain on macOS, the
+  Credential Manager on Windows, the Secret Service on Linux. It is never
+  written to a file or a vault, and never syncs. **Remove** forgets a
+  connection, and its secret leaves the keychain.
+- **On your server**, as **On nether.example.org**: in the web app, and
+  in the desktop app for a vault of a workspace there. It goes with your
+  account to every device you sign in on. Its secret is sealed on the
+  server, which alone uses it: a plugin's request goes to the server,
+  which adds the secret and sends it on, so not even the app holds it.
+  **Remove** forgets it there.
+
+Both lists show in the desktop app for a vault of a workspace, and both
+add the same kinds of connection. On a server, **Check and add** is the
+server's: it reads the feed or asks the CalDAV server from where it is,
+and an address on your own network works only where its admin allows it.
+A server whose admin turned integrations off, or that keeps no secrets
+without its key, says so.
 
 ### An ICS feed
 
@@ -46,7 +59,7 @@ a public calendar's link. Click **Add an ICS feed**:
 
 **Check and add** reads the feed first, and adds it only if it gives a
 calendar. In the desktop app, an address on your own network may start
-with `http://`.
+with `http://`; on a server, where its admin allows such addresses.
 
 ### A CalDAV account
 
@@ -148,8 +161,9 @@ your computer's time zone.
 Integrations run in the [sandbox](../plugins/#the-sandbox), apart from
 the app, as a plugin from a vault does: what a feed or a server says
 cannot reach the app, and what the plugin draws is cleaned before it
-shows. Each one on
-costs a few megabytes while you use it, and nothing while it is off.
+shows. Each one on costs a few megabytes while you use it, and nothing
+while it is off.
 
-The web app and the mobile apps have no integrations yet: the web app's
-connections will be kept on its server, sealed, in a later part.
+In the web app, integrations use the connections kept on its server,
+and a plugin that runs apart starts only while the server answers. The
+mobile apps have no integrations yet.

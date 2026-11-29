@@ -38,11 +38,15 @@ COPY apps/server/package.json apps/server/
 # The workspace packages the server runs: @nether/search, the editor's
 # document code with @nether/core and @nether/markdown for the public API
 # (ADR 0059), @nether/ai's paths and headers for the AI relay (ADR 0070),
-# and @nether/storage's link reading for published sites (ADR 0076).
+# @nether/storage's link reading for published sites (ADR 0076), and
+# @nether/integrations' rules of requests for the integrations' relay, with
+# the plugin API's names they read (ADR 0090).
 COPY packages/ai/package.json packages/ai/
 COPY packages/core/package.json packages/core/
 COPY packages/editor/package.json packages/editor/
+COPY packages/integrations/package.json packages/integrations/
 COPY packages/markdown/package.json packages/markdown/
+COPY packages/plugin-api/package.json packages/plugin-api/
 COPY packages/search/package.json packages/search/
 COPY packages/storage/package.json packages/storage/
 # The image's entry, which starts the server with every enterprise
@@ -73,7 +77,9 @@ COPY --from=dependencies /app/ ./
 COPY --from=build /src/packages/ai/src/ packages/ai/src/
 COPY --from=build /src/packages/core/src/ packages/core/src/
 COPY --from=build /src/packages/editor/src/ packages/editor/src/
+COPY --from=build /src/packages/integrations/src/ packages/integrations/src/
 COPY --from=build /src/packages/markdown/src/ packages/markdown/src/
+COPY --from=build /src/packages/plugin-api/src/ packages/plugin-api/src/
 COPY --from=build /src/packages/search/src/ packages/search/src/
 COPY --from=build /src/packages/storage/src/ packages/storage/src/
 COPY --from=build /src/apps/server/dist/ apps/server/dist/

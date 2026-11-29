@@ -321,6 +321,9 @@ importers:
       '@nether/editor':
         specifier: workspace:*
         version: link:../../packages/editor
+      '@nether/integrations':
+        specifier: workspace:*
+        version: link:../../packages/integrations
       '@nether/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown

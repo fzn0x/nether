@@ -55,6 +55,7 @@ import { PaneViewOutput } from "./PaneViewOutput.tsx";
 import { SidebarPanel } from "./PanelOutput.tsx";
 import { PluginHost } from "./plugins/host.ts";
 import { ConnectionsHub } from "./connections.ts";
+import { ServerConnections } from "./serverConnections.ts";
 import { NoteDayContext, dayOfNote } from "./noteDay.ts";
 import { type VaultAccess, vaultAccess } from "./plugins/vault.ts";
 import { isFolderOn, isOn, readBuiltins, usePluginState } from "./plugins/state.ts";
@@ -316,17 +317,16 @@ function IndexStatus(props: { readonly indexer: Indexer }) {
 }
 
 /**
- * The built-in plugins, their manifests read once. The integrations come
- * only where the app keeps connections (ADR 0090): not yet in the web app,
- * whose come from its server in a later part, nor the mobile apps.
+ * The person's connections, which every vault's plugins share (ADR 0090):
+ * on the desktop the device's and the vault's server's, in the web app its
+ * server's alone; none in the mobile apps, which have no integrations yet.
  */
-const builtins = readBuiltins(
-  builtinPlugins.filter((each) => each.apart === undefined || backend.connections !== undefined),
-);
+const connectionsHub = build.mobile === true ? undefined : new ConnectionsHub(backend.connections);
 
-/** The person's connections, which every vault's plugins share; none where the app keeps none. */
-const connectionsHub =
-  backend.connections === undefined ? undefined : new ConnectionsHub(backend.connections);
+/** The built-in plugins, their manifests read once; the integrations only where connections are kept. */
+const builtins = readBuiltins(
+  builtinPlugins.filter((each) => each.apart === undefined || connectionsHub !== undefined),
+);
 
 /** A plugin's question whether a connection may reach another origin, and where its answer goes. */
 interface Allowing {
@@ -376,6 +376,26 @@ export function VaultView(props: {
   const state = useVault(info);
   const vault = state.status === "open" ? state.vault : undefined;
   const sync = useSync(vault);
+  // The connections of the vault's server show beside the device's, for its account there (ADR 0090).
+  const linkedServer = sync.link?.server;
+  useEffect(() => {
+    if (connectionsHub === undefined) return;
+    if (linkedServer === undefined) {
+      connectionsHub.useServer(undefined);
+      return;
+    }
+    connectionsHub.useServer(
+      new ServerConnections(backend.serverFetch, linkedServer, async () => {
+        const token = await backend.serverToken(linkedServer);
+        if (token === undefined)
+          throw new Error(t("syncSignedOut", { server: hostOf(linkedServer) }));
+        return token;
+      }),
+    );
+    return () => {
+      connectionsHub.useServer(undefined);
+    };
+  }, [linkedServer]);
   // The AI provider the vault uses, if any: with none, nothing of AI shows (ADR 0068).
   const ai = useAi(vault, sync.link);
   // Whether the workspace's data policy lets its notes be exported (ADR 0088).

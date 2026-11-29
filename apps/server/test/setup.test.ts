@@ -62,6 +62,7 @@ describe("migrate", () => {
       "groups",
       "identities",
       "instance_settings",
+      "integration_connections",
       "invitations",
       "link_visits",
       "memberships",
@@ -157,6 +158,41 @@ describe("migrate", () => {
         [user, workspace],
       ),
     ).rejects.toThrow();
+  });
+
+  it("keeps an account's connections to services, each secret sealed, of the services it knows", async () => {
+    const db = await database();
+    await migrate(db);
+    const { rows } = await db.query(
+      `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'integration_connections'
+        ORDER BY column_name`,
+    );
+    expect(rows).toEqual([
+      { column_name: "account", data_type: "text", is_nullable: "NO" },
+      { column_name: "address", data_type: "text", is_nullable: "NO" },
+      { column_name: "created_at", data_type: "timestamp with time zone", is_nullable: "NO" },
+      { column_name: "id", data_type: "uuid", is_nullable: "NO" },
+      { column_name: "name", data_type: "text", is_nullable: "NO" },
+      { column_name: "origins", data_type: "ARRAY", is_nullable: "NO" },
+      { column_name: "secret_box", data_type: "bytea", is_nullable: "NO" },
+      { column_name: "service", data_type: "text", is_nullable: "NO" },
+      { column_name: "user_id", data_type: "uuid", is_nullable: "NO" },
+      { column_name: "web", data_type: "text", is_nullable: "NO" },
+    ]);
+    const user = "00000000-0000-4000-8000-000000000003";
+    await db.query("INSERT INTO users (id, email, email_key, name) VALUES ($1, $2, $2, 'B')", [
+      user,
+      "b@example.org",
+    ]);
+    const insert = (service: string) =>
+      db.query(
+        `INSERT INTO integration_connections (id, user_id, service, name, address, origins, secret_box)
+         VALUES (gen_random_uuid(), $1, $2, 'Work', 'calendar.example.org', '{}', '\\x00')`,
+        [user, service],
+      );
+    await insert("ics");
+    await expect(insert("dropbox")).rejects.toThrow();
   });
 
   it("runs on a database a newer server migrated, unless a step since needs a newer server", async () => {

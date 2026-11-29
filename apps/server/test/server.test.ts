@@ -48,6 +48,8 @@ describe("readConfig", () => {
       aiPrivate: false,
       ssoPrivate: false,
       ldapPrivate: false,
+      integrations: true,
+      integrationsPrivate: false,
       ssoEnforce: true,
       secretKey: null,
       setupCode: null,
@@ -106,6 +108,15 @@ describe("readConfig", () => {
     expect(readConfig({ ...database, NETHER_WEBHOOK_PRIVATE: value }).webhookPrivate).toEqual(
       allowed,
     );
+  });
+
+  it("reads whether connections are kept here, and where the relay may reach", () => {
+    expect(readConfig({ ...database, NETHER_INTEGRATIONS: "off" }).integrations).toBe(false);
+    expect(readConfig({ ...database, NETHER_INTEGRATIONS: " On " }).integrations).toBe(true);
+    expect(
+      readConfig({ ...database, NETHER_INTEGRATIONS_PRIVATE: "loopback, 10.0.0.0/8" })
+        .integrationsPrivate,
+    ).toEqual(["loopback", "10.0.0.0/8"]);
   });
 
   it("reads the Redis or Valkey server the limits count in", () => {
@@ -214,6 +225,11 @@ describe("readConfig", () => {
     [{ NETHER_TRUST_PROXY: "10.0.0.0/33" }, "NETHER_TRUST_PROXY must be on, off"],
     [{ NETHER_TRUST_PROXY: "10.0.0.1," }, "NETHER_TRUST_PROXY must be on, off"],
     [{ NETHER_WEBHOOK_PRIVATE: "hooks.internal" }, "NETHER_WEBHOOK_PRIVATE must be on, off"],
+    [{ NETHER_INTEGRATIONS: "maybe" }, 'NETHER_INTEGRATIONS must be on or off, not "maybe"'],
+    [
+      { NETHER_INTEGRATIONS_PRIVATE: "nextcloud.internal" },
+      "NETHER_INTEGRATIONS_PRIVATE must be on, off",
+    ],
     [
       { NETHER_REDIS_URL: "valkey:6379" },
       "NETHER_REDIS_URL must be a redis:// or rediss:// address, as redis://valkey:6379",

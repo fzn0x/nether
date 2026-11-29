@@ -962,6 +962,33 @@ export const migrations: readonly Migration[] = [
         REFERENCES custom_roles (workspace_id, id);
     `,
   },
+  {
+    version: 30,
+    name: "connections to other services",
+    sql: `
+      -- An account's connection to a service kept on the server (ADR 0090),
+      -- for its integrations in the web app and in the desktop app's vaults
+      -- of a workspace here: its fields in the open, and its secret, a
+      -- feed's whole address, a password or a token, sealed with the
+      -- server's NETHER_SECRET_KEY, bound to the connection's ID.
+      CREATE TABLE integration_connections (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        service text NOT NULL CHECK (service IN
+          ('ics', 'caldav', 'google-calendar', 'google-drive', 'github', 'slack')),
+        name text NOT NULL,
+        account text NOT NULL DEFAULT '',
+        address text NOT NULL,
+        web text NOT NULL DEFAULT '',
+        origins text[] NOT NULL,
+        secret_box bytea NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX integration_connections_by_user
+        ON integration_connections (user_id, created_at);
+    `,
+  },
 ];
 
 /** The schema version this server writes and reads. */

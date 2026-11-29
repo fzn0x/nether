@@ -79,6 +79,7 @@ export async function startServer(
     redis?: Redis;
     webhookWorker?: boolean;
     aiResolve?: Resolver;
+    integrationsResolve?: Resolver;
     resolveTxt?: TxtResolver;
     enterpriseModules?: readonly EnterpriseModule[];
     /** What the server queries instead of the test's database, as one that delays answers. */
@@ -104,6 +105,9 @@ export async function startServer(
     ...(redis === undefined ? {} : { redis }),
     ...(options.webhookWorker === undefined ? {} : { webhookWorker: options.webhookWorker }),
     ...(options.aiResolve === undefined ? {} : { aiResolve: options.aiResolve }),
+    ...(options.integrationsResolve === undefined
+      ? {}
+      : { integrationsResolve: options.integrationsResolve }),
     ...(options.resolveTxt === undefined ? {} : { resolveTxt: options.resolveTxt }),
     ...(options.bus === undefined ? {} : { bus: options.bus }),
     ...(options.readiness === undefined ? {} : { readiness: options.readiness }),

@@ -245,9 +245,11 @@ export async function sendRequest(options: SendOptions): Promise<Answer> {
         cache: "no-store",
         signal,
       });
-    } catch {
+    } catch (error) {
       if (timeout.aborted) throw new RequestRefused("The request took longer than a minute.");
       if (signal.aborted) throw new RequestRefused("The request was stopped.");
+      // A fetch that keeps these rules too, as the server's relay, says why in words of its own.
+      if (error instanceof RequestRefused) throw error;
       // Not the error's own words: they name the address, which may be a feed's secret.
       throw new RequestRefused(`${url.origin} could not be reached.`);
     }

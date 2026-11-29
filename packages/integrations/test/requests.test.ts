@@ -485,6 +485,12 @@ describe("sendRequest", () => {
         http: false,
       }),
     ).rejects.toThrow("sent the request on, which this app cannot follow.");
+    // A fetch that keeps these rules too, as the server's relay, says why in its own words.
+    const refusing: typeof fetch = () =>
+      Promise.reject(new RequestRefused("calendar.example.org resolves to 10.0.0.1."));
+    await expect(
+      sendRequest({ connection, secret, request: request(), fetch: refusing, http: false }),
+    ).rejects.toThrow("calendar.example.org resolves to 10.0.0.1.");
   });
 
   it("says when the request was stopped, and refuses a scheme the device does not allow", async () => {

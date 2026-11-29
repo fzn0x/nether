@@ -428,6 +428,15 @@ export const messages = {
   connectionRenamed: "Renamed to {name}.",
   connectionRemove: "Remove",
   connectionRemoved: "{name} is removed, and its secret left the keychain.",
+  connectionRemovedServer: "{name} is removed, and its secret is gone from the server.",
+  connectionsOnServer: "On {server}",
+  connectionsServerIntro:
+    "Kept with your account at {server}, each secret sealed there, and reached through it: the web app has these, and so do the desktop app's vaults of a workspace there.",
+  connectionsServerOff:
+    "This server's admin has turned integrations off. You may still remove what it keeps.",
+  connectionsServerNoKey:
+    "This server keeps no connections: its admin sets NETHER_SECRET_KEY first, since even a feed's address is a secret.",
+  connectionsServerUnreachable: "The server could not be reached: {reason}",
   connectionAddressEmpty: "Type the feed's address.",
   connectionAddressScheme: "A feed's address starts with https:// or webcal://.",
   connectionAddressHost: "That is not an address, as https://calendar.example.org/basic.ics.",
@@ -1303,6 +1312,8 @@ export const messages = {
   adminAuditActionWebhookChanged: "Webhook changed",
   adminAuditActionWebhookDeleted: "Webhook removed",
   adminAuditActionWebhookSecretChanged: "Webhook's secret changed",
+  adminAuditActionIntegrationConnected: "Service connected",
+  adminAuditActionIntegrationDisconnected: "Service disconnected",
   adminAuditActionNoteReadByApi: "Note read through the API",
   adminAuditActionDatabaseReadByApi: "Database read through the API",
   adminAuditActionSearchReadByApi: "Searched through the API",
