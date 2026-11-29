@@ -2,7 +2,7 @@
 // manifest names it by.
 
 /** The version of the API this SDK speaks. */
-export const apiVersion = "0.1.3";
+export const apiVersion = "0.1.4";
 
 interface Version {
   readonly major: number;

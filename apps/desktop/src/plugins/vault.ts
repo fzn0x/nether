@@ -1,6 +1,8 @@
 // What a plugin reaches of the vault (ADR 0064), as the app does it for
 // it: notes read as they are now, written through their documents as the
-// editor's source mode is, and moved to the trash as the app moves them.
+// editor's source mode is, and moved to the trash as the app moves them;
+// and files that are not notes added as the app adds a file pasted into a
+// note, never over one.
 // Paths in hidden folders, `.nether` and other tools' among them, are not
 // reached at all.
 import type { NoteId } from "@nether/core";
@@ -21,13 +23,15 @@ export interface VaultAccess {
   files(): readonly string[];
   readFile(path: string): Promise<Uint8Array>;
   write(path: string, text: string): Promise<void>;
+  /** Adds a file that is not a note at `path`, or the first free name like it; gives where it went. */
+  writeFile(path: string, bytes: Uint8Array): Promise<string>;
   /** Moves a note to the trash for `plugin`, which the app says. */
   remove(path: string, plugin: string): Promise<void>;
   /** Calls `listener` with the paths of notes as they change; gives the way to stop. */
   subscribe(listener: (paths: readonly string[]) => void): () => void;
 }
 
-/** The most a plugin reads of a file at once. */
+/** The most a plugin reads or writes of a file at once. */
 export const fileLimit = 20 * 1024 * 1024;
 
 /** Whether a path is one a plugin may reach: in the vault, and in no hidden folder. */
@@ -47,6 +51,24 @@ export function pluginPath(value: unknown, note: boolean): string {
   if (note && !isNotePath(value))
     throw new Error(`${value} is not a note: a note's path ends in .md.`);
   return value;
+}
+
+/** Bytes a plugin sent as Base64; what does not read is refused. */
+export function fromBase64(value: unknown): Uint8Array {
+  if (typeof value !== "string") throw new Error("A file's bytes are Base64.");
+  // Base64 of 20 MB, and no more.
+  if (value.length > Math.ceil(fileLimit / 3) * 4) {
+    throw new Error("A file a plugin writes is 20 MB at most.");
+  }
+  let binary: string;
+  try {
+    binary = atob(value);
+  } catch {
+    throw new Error("A file's bytes are Base64.");
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let at = 0; at < binary.length; at++) bytes[at] = binary.charCodeAt(at);
+  return bytes;
 }
 
 /** Bytes as Base64, as they cross to a plugin. */
@@ -127,6 +149,11 @@ export function vaultAccess(
         note.editText(text);
         await note.refresh();
       });
+    },
+    async writeFile(path, bytes) {
+      if (isNotePath(path)) throw new Error(`${path} is a note: a plugin writes it as one.`);
+      if (bytes.length > fileLimit) throw new Error("A file a plugin writes is 20 MB at most.");
+      return vault.attach(path, bytes);
     },
     async remove(path, plugin) {
       const entry = noteAt(path);

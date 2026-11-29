@@ -57,7 +57,7 @@ import { type LinkPreviewRegistry, readCard } from "./previews.ts";
 import type { PropertyChange, PropertyChangeRegistry, PropertyWatcher } from "./propertyChanges.ts";
 import type { CommandRegistry } from "./registry.ts";
 import type { ViewRenderer } from "./render.ts";
-import { type VaultAccess, pluginPath, toBase64 } from "./vault.ts";
+import { type VaultAccess, fromBase64, pluginPath, toBase64 } from "./vault.ts";
 
 /**
  * What only built-in plugins get, as `context.host`: what cannot cross to a
@@ -1059,6 +1059,10 @@ export class PluginHost {
       if (typeof text !== "string") throw new Error("A note's text is text.");
       await vault.write(pluginPath(path, true), text);
       return null;
+    });
+    app.handle("vault.writeFile", async (path, data) => {
+      const vault = reach("vault:write");
+      return vault.writeFile(pluginPath(path, false), fromBase64(data));
     });
     app.handle("vault.remove", async (path) => {
       await reach("vault:write").remove(pluginPath(path, true), id);

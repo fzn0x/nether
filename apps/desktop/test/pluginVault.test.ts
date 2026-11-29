@@ -133,6 +133,13 @@ describe("vaultAccess", () => {
       "The vault has no file Ideas.md that is not a note.",
     );
     await expect(access.read("Gone.md")).rejects.toThrow("The vault has no note Gone.md.");
+    // A file added never goes over another: it takes the first free name like it.
+    const png = new TextEncoder().encode("png2");
+    expect(await access.writeFile("pic.png", png)).toBe("pic 1.png");
+    expect(new TextDecoder().decode(await access.readFile("pic 1.png"))).toBe("png2");
+    await expect(access.writeFile("Ideas.md", png)).rejects.toThrow(
+      "Ideas.md is a note: a plugin writes it as one.",
+    );
     await access.remove("Projects/New.md", "tidy");
     expect(vault.noteAt("Projects/New.md")).toBeUndefined();
     expect(removed).toEqual([expect.stringMatching(/^tidy New \S+/)]);
@@ -219,6 +226,13 @@ describe("a plugin reaching the vault, through the host", () => {
     await until(() => heard.includes("Ideas.md"));
     await listening.dispose();
     await expect(reached.read(".nether/plugins.json")).rejects.toThrow("A plugin reaches no");
+    // A file that is not a note, added as a pasted one is, Base64 across.
+    const added = await reached.writeFile("attachments/Report.pdf", new Uint8Array([37, 80, 68]));
+    expect(added).toBe("attachments/Report.pdf");
+    expect([...(await reached.readFile(added))]).toEqual([37, 80, 68]);
+    await expect(reached.writeFile(".nether/x.bin", new Uint8Array([1]))).rejects.toThrow(
+      "A plugin reaches no",
+    );
     host.close();
   });
 
@@ -229,6 +243,9 @@ describe("a plugin reaching the vault, through the host", () => {
       "The plugin did not ask for vault:write.",
     );
     await expect(reached.remove("Ideas.md")).rejects.toThrow(
+      "The plugin did not ask for vault:write.",
+    );
+    await expect(reached.writeFile("pic.png", new Uint8Array([1]))).rejects.toThrow(
       "The plugin did not ask for vault:write.",
     );
     host.close();
