@@ -645,6 +645,52 @@ test("the admin's provider for everyone, kept on the server, and writing assist 
   expect(problems).toEqual([]);
 });
 
+// Connections kept on the server (ADR 0090): an ICS feed added in the
+// Connections tab, which the server checks and keeps sealed, and the
+// Calendar showing its events beside a note, read through the server's
+// relay; the page never holds the feed's address, nor reaches it.
+test("a feed kept on the server shows its events beside a note, read through its relay", async ({
+  page,
+}) => {
+  const problems = problemsOf(page);
+  const bea = await person("Bea");
+  await signIn(page, bea);
+  await openTeam(page);
+  await newNote(page, "Agenda", "Today.");
+  await page.keyboard.press("Control+p");
+  await page.keyboard.type("Connections");
+  await page.keyboard.press("Enter");
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const tab = settings.getByRole("tabpanel", { name: "Connections" });
+  await expect(tab.getByRole("heading", { name: "On 127.0.0.1:4175" })).toBeVisible();
+  // The web app keeps none on the device.
+  await expect(tab.getByRole("heading", { name: "On this device" })).toHaveCount(0);
+  await tab.getByRole("button", { name: "Add an ICS feed" }).click();
+  await tab.getByLabel("Feed address").fill("http://127.0.0.1:4176/calendar/private-abc/basic.ics");
+  await tab.getByRole("textbox", { name: "Name", exact: true }).fill("Work");
+  expect(await violations(page)).toEqual([]);
+  await tab.getByRole("button", { name: "Check and add" }).click();
+  await expect(tab.getByRole("status")).toHaveText("Work is added.");
+  await expect(tab.getByText("ICS feed at 127.0.0.1:4176.")).toBeVisible();
+  await expect(tab).not.toContainText("private-abc");
+  expect(await violations(page)).toEqual([]);
+
+  await settings.getByRole("tab", { name: "Plugins" }).click();
+  const plugins = settings.getByRole("tabpanel", { name: "Plugins" });
+  await plugins.getByRole("checkbox", { name: "Calendar" }).check();
+  await plugins.getByRole("button", { name: "Save" }).click();
+  await expect(settings).toBeHidden();
+
+  const about = page.getByRole("complementary", { name: "About this note" });
+  const events = about.getByRole("region", { name: "Events" });
+  await expect(events.getByText("10:00-10:30 Standup")).toBeVisible({ timeout: 20_000 });
+  // Read by the server, with no credential, a feed's address being its secret.
+  const readers = await ask<(string | null)[]>("/feed");
+  expect(readers.length).toBeGreaterThanOrEqual(2);
+  expect(readers.every((each) => each === null)).toBe(true);
+  expect(problems).toEqual([]);
+});
+
 test("a member's own provider is reached at public addresses only", async ({ page }) => {
   const problems = problemsOf(page);
   const mia = await person("Mia");
