@@ -446,6 +446,7 @@ export const messages = {
   connectionCheckNotCalendar: "That address gives no calendar in iCal format.",
   connectionCheckUnauthorized: "The server refused the user name or password.",
   connectionCheckUnreachable: "The feed could not be read: {reason}",
+  previewNoPlugin: "No plugin here previews this link any longer.",
   caldavAdd: "Add a CalDAV account",
   caldavAddress: "Server address",
   caldavAddressHint:

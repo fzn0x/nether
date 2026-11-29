@@ -3448,6 +3448,36 @@ kbd {
   font-size: 0.875rem;
 }
 
+/* A plugin's card (ADR 0090): its state, then its facts, each a name and a value. */
+.bookmark-state {
+  justify-self: start;
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.bookmark-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.bookmark-facts div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.bookmark-facts dt {
+  color: var(--muted);
+}
+
+.bookmark-facts dd {
+  margin: 0;
+}
+
 .bookmark-actions {
   display: flex;
   gap: 0.25rem;

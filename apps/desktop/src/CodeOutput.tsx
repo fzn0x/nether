@@ -15,7 +15,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { VaultMedia } from "./backend.ts";
+import { type VaultMedia, backend } from "./backend.ts";
 import { t } from "./messages.ts";
 import { NoteDayContext } from "./noteDay.ts";
 import type {
@@ -177,6 +177,14 @@ function Rendered(props: {
       className="code-output"
       data-language={language}
       contentEditable={false}
+      // A link the cleaning kept, to a connection's service (ADR 0090), opens in the system's browser.
+      onClick={(event) => {
+        const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+        const href = link?.getAttribute("href") ?? "";
+        if (!href.startsWith("https:")) return;
+        event.preventDefault();
+        void backend.openUrl(href);
+      }}
       // A built-in plugin's HTML, such as Mermaid's SVG, which its "strict"
       // security level cleans. The sandbox's record decides how HTML from
       // a plugin's folder is cleaned.
