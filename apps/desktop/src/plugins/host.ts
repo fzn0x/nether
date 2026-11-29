@@ -1056,6 +1056,15 @@ export class PluginHost {
       unwatchConnections = undefined;
       return null;
     });
+    app.handle("connections.allow", async (connection, origin) => {
+      if (typeof connection !== "string" || typeof origin !== "string") {
+        throw new Error("A connection is allowed an origin by their texts.");
+      }
+      if (!(await listed()).some((each) => each.id === connection)) {
+        throw new Error("The plugin has no such connection.");
+      }
+      return connections().allow(connection, origin);
+    });
     // What the plugin asked for is stopped with it.
     const requests = new AbortController();
     app.handle("http.fetch", async (value): Promise<Json> => {

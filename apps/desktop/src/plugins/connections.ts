@@ -25,6 +25,8 @@ export interface HostConnections {
   fetch(request: PluginRequest, signal: AbortSignal): Promise<Answer>;
   /** Shows the person how to add a connection to a service, in the app's settings. */
   add(service: Service): void;
+  /** Asks the person whether a connection may reach another origin; true once it may. */
+  allow(connection: string, origin: string): Promise<boolean>;
 }
 
 /**

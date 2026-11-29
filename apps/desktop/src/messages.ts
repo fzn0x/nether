@@ -437,6 +437,11 @@ export const messages = {
   connectionCheckNotCalendar: "That address gives no calendar in iCal format.",
   connectionCheckUnauthorized: "The server refused the user name or password.",
   connectionCheckUnreachable: "The feed could not be read: {reason}",
+  allowOriginTitle: "Let {name} reach {host}?",
+  allowOriginBody:
+    "The CalDAV server at {address} keeps {name}'s calendars at {origin}. Allowing it sends your user name and password there too, as to the server you added.",
+  allowOriginNo: "Don't allow",
+  allowOriginYes: "Allow",
   notANumber: "{name} needs a number.",
   pluginBlockMissing: "No plugin here shows this block:",
   noViewFor: "No plugin here opens .{extension} files.",
