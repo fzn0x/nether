@@ -5,7 +5,13 @@
 // request's one transaction, and gives the accounts whose place changed,
 // whose connections the caller closes once it commits.
 import { randomUUID } from "node:crypto";
-import { type Queryable, readText, readTextOrNull, readTime } from "@nether/server/src/db.ts";
+import {
+  type Queryable,
+  readBoolean,
+  readText,
+  readTextOrNull,
+  readTime,
+} from "@nether/server/src/db.ts";
 import type { EventActor, EventOrigin, ServerEvents } from "@nether/server/src/events.ts";
 import { type GroupName, type Role, settleMemberships } from "@nether/server/src/members.ts";
 import { ScimError } from "./errors.ts";
@@ -377,14 +383,22 @@ export interface Place {
  * caller's transaction, as an LDAP run reads them, telling of each it
  * joins and leaves. Gives how many, and the places to settle: each
  * workspace a group it joined or left is mapped to. The caller settles
- * them, a batch at once, in the order `settleMemberships` keeps.
+ * them, a batch at once, in the order `settleMemberships` keeps. Gives
+ * too whether one of those groups gives a custom role there (ADR 0089),
+ * which changes what the account may do though its role stays: the
+ * caller then closes the account's connections.
  */
 export async function setAccountGroups(
   tx: Queryable,
   changer: GroupChanger,
   user: string,
   groups: ReadonlyMap<string, string>,
-): Promise<{ readonly added: number; readonly removed: number; readonly places: Place[] }> {
+): Promise<{
+  readonly added: number;
+  readonly removed: number;
+  readonly places: Place[];
+  readonly customRole: boolean;
+}> {
   const { directory, actor, origin, events } = changer;
   const { rows } = await tx.query(
     `SELECT g.id, g.name FROM group_members gm JOIN groups g ON g.id = gm.group_id
@@ -421,15 +435,17 @@ export async function setAccountGroups(
     }
   }
   const changed = [...added, ...removed];
-  if (changed.length === 0) return { added: 0, removed: 0, places: [] };
+  if (changed.length === 0) return { added: 0, removed: 0, places: [], customRole: false };
   const mapped = await tx.query(
-    "SELECT DISTINCT workspace_id FROM group_workspaces WHERE group_id = ANY($1::uuid[])",
+    `SELECT workspace_id, bool_or(custom_role IS NOT NULL) AS custom_role FROM group_workspaces
+      WHERE group_id = ANY($1::uuid[]) GROUP BY workspace_id ORDER BY workspace_id`,
     [changed],
   );
   return {
     added: added.length,
     removed: removed.length,
     places: mapped.rows.map((row) => ({ workspace: readText(row, "workspace_id"), user })),
+    customRole: mapped.rows.some((row) => readBoolean(row, "custom_role")),
   };
 }
 
