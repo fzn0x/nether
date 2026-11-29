@@ -183,3 +183,38 @@ describe("a group mapped at a custom role", () => {
     expect(rows).toEqual([{ role: "member", own_role: null, custom_role: id }]);
   });
 });
+
+describe("a group granted a teamspace (ADR 0089)", () => {
+  it("closes its members' connections as an LDAP run moves them, and loses its grants with its place", async () => {
+    const test = await start({ NETHER_ENTERPRISE_PERMISSIONS: "on" });
+    const okta = await addDirectory(test, { id: "okta", domains: ["corp.example"] });
+    const ada = await user(test, okta, "ada@corp.example");
+    const readers = await group(test, okta, "Readers", [ada]);
+    await map(test, readers, { role: "member" });
+    const unit = randomUUID();
+    await test.db.query(
+      "INSERT INTO units (id, workspace_id, kind, name) VALUES ($1, $2, 'team', 'Design')",
+      [unit, test.workspaceId],
+    );
+    await test.db.query(
+      "INSERT INTO unit_group_grants (unit_id, group_id, level) VALUES ($1, $2, 'edit')",
+      [unit, readers],
+    );
+    const left = await test.db.transaction((tx) => setAccountGroups(tx, changer, ada, new Map()));
+    expect(left).toMatchObject({ removed: 1, access: true });
+    await test.db.transaction((tx) =>
+      setAccountGroups(tx, changer, ada, new Map([[readers, "Readers"]])),
+    );
+    // Its place taken away, with no offer there, its grants go.
+    expect(
+      (
+        await admin(
+          test,
+          "DELETE",
+          `/api/admin/directories/okta/groups/${readers}/workspaces/${test.workspaceId}`,
+        )
+      ).statusCode,
+    ).toBe(204);
+    expect((await test.db.query("SELECT 1 FROM unit_group_grants")).rows).toEqual([]);
+  });
+});
