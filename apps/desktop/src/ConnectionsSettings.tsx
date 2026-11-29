@@ -29,6 +29,8 @@ export function checkText(problem: CheckProblem): string {
       return t("connectionCheckStatus", { status: String(problem.status) });
     case "notCalendar":
       return t("connectionCheckNotCalendar");
+    case "unauthorized":
+      return t("connectionCheckUnauthorized");
     case "unreachable":
       return t("connectionCheckUnreachable", { reason: problem.message });
   }

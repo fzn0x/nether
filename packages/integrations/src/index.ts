@@ -23,9 +23,13 @@ export {
   sendRequest,
 } from "./requests.ts";
 export {
+  type AccountInput,
   type CheckProblem,
   type FeedInput,
+  caldavConnection,
+  caldavStarts,
   checkConnection,
   feedConnection,
   isCalendar,
+  principalQuery,
 } from "./services.ts";

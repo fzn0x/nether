@@ -435,6 +435,7 @@ export const messages = {
     "Leave the user name and password out of the address, and tick the box below for them.",
   connectionCheckStatus: "The feed answered {status}, not a calendar.",
   connectionCheckNotCalendar: "That address gives no calendar in iCal format.",
+  connectionCheckUnauthorized: "The server refused the user name or password.",
   connectionCheckUnreachable: "The feed could not be read: {reason}",
   notANumber: "{name} needs a number.",
   pluginBlockMissing: "No plugin here shows this block:",
