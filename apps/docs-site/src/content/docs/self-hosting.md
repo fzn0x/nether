@@ -180,6 +180,18 @@ from the same file, such as:
   as Ollama beside the server; accounts' own providers reach public
   addresses only. `NETHER_AI=admin` leaves only your providers, and
   `NETHER_AI=off` turns AI through the server off. See [AI](../ai/).
+- **Integrations' connections**, kept on the server for each account,
+  as the web app's calendar uses them: `NETHER_SECRET_KEY` seals their
+  secrets, a feed's address, a password or a token, and without it the
+  server keeps none. The server's relay sends a plugin's requests with
+  them, to public addresses only: `NETHER_INTEGRATIONS_PRIVATE=loopback`,
+  or an address or range such as `192.168.1.20` or `10.0.0.0/8`, lets
+  them reach a service on your own network, as a Nextcloud, over
+  `http://` too. What the relay reaches it reads back to the account
+  that asked, so allow only what your members may read.
+  `NETHER_INTEGRATIONS=off` keeps no connection and relays nothing; what
+  was kept stays, for each account to remove. See
+  [Integrations](../integrations/).
 - **AI locked to your own endpoints**: with **Data policies** on,
   `NETHER_AI_ENDPOINTS=https://llm.example.com/v1` keeps every Nether app
   to that address for your server's workspaces, or the admin console sets
