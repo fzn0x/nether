@@ -6,7 +6,16 @@ import {
   type LoopbackWait,
   ServerError,
   account,
+  changeRole,
+  customRoles,
+  deleteRole,
   findProvider,
+  invite,
+  invitations,
+  lookUpInvitation,
+  makeRole,
+  members,
+  setMemberRole,
   invitationLink,
   pkce,
   readInvitationLink,
@@ -21,6 +30,7 @@ import {
   signInWithProvider,
   ssoProviders,
 } from "../src/server.ts";
+import { builtInMay } from "../src/roles.ts";
 
 interface Sent {
   readonly url: string;
@@ -163,6 +173,8 @@ describe("request", () => {
           exportAllowed: true,
           trashDays: null,
           legalHold: false,
+          may: builtInMay.owner,
+          customRoles: [],
         },
         {
           id: "w2",
@@ -173,9 +185,12 @@ describe("request", () => {
           exportAllowed: true,
           trashDays: null,
           legalHold: false,
+          may: builtInMay.member,
+          customRoles: [],
         },
       ],
       aiEndpoints: null,
+      permissions: false,
     });
     const policed = fakeFetch({
       "GET /api/me": () =>
@@ -211,6 +226,159 @@ describe("request", () => {
     await expect(account(odd.fetcher, base, "t0k")).rejects.toThrow(
       "https://nether.example.org gave an answer Nether cannot read.",
     );
+  });
+});
+
+describe("custom roles (ADR 0089)", () => {
+  const viewer = {
+    ...builtInMay.member,
+    general: "view",
+    atMost: "view",
+    guests: false,
+    shareLinks: false,
+    publishing: false,
+  } as const;
+
+  it("reads what each workspace's roles may do, and the custom roles that hold there", async () => {
+    const { fetcher } = fakeFetch({
+      "GET /api/me": () =>
+        json(200, {
+          user,
+          permissions: true,
+          workspaces: [
+            {
+              id: "w1",
+              name: "Team",
+              role: "member",
+              // A setting the app does not know is its role's.
+              may: { ...viewer, members: "everyone" },
+              customRoles: [
+                { id: "r1", name: "Viewer", group: null },
+                { id: "r2", name: "Writer", group: { id: "g1", name: "Writers" } },
+                { name: "No ID" },
+              ],
+            },
+          ],
+        }),
+    });
+    const found = await account(fetcher, base, "t0k");
+    expect(found.permissions).toBe(true);
+    expect(found.workspaces[0]).toMatchObject({
+      may: viewer,
+      customRoles: [
+        { id: "r1", name: "Viewer", group: null },
+        { id: "r2", name: "Writer", group: { id: "g1", name: "Writers" } },
+      ],
+    });
+  });
+
+  it("lists, makes, changes and deletes a workspace's roles, none while the feature is off", async () => {
+    const role = {
+      id: "r1",
+      name: "Viewer",
+      base: "member",
+      settings: viewer,
+      members: 2,
+      groups: 1,
+    };
+    const { fetcher, sent } = fakeFetch({
+      "GET /api/workspaces/w1/roles": () => json(200, { roles: [role], builtIn: {} }),
+      "POST /api/workspaces/w1/roles": () => json(201, { ...role, members: 0, groups: 0 }),
+      "PATCH /api/workspaces/w1/roles/r1": () => json(200, { ...role, name: "Reader" }),
+      "DELETE /api/workspaces/w1/roles/r1": () => new Response(null, { status: 204 }),
+      "GET /api/workspaces/w2/roles": () => json(404, { message: "Route GET:/x not found" }),
+      "GET /api/workspaces/w3/roles": () => json(403, { message: "Your role sees no one." }),
+    });
+    await expect(customRoles(fetcher, base, "t0k", "w1")).resolves.toEqual([role]);
+    await expect(customRoles(fetcher, base, "t0k", "w2")).resolves.toBeUndefined();
+    await expect(customRoles(fetcher, base, "t0k", "w3")).rejects.toThrow("Your role sees no one.");
+    await expect(
+      makeRole(fetcher, base, "t0k", "w1", { name: "Viewer", base: "member", settings: viewer }),
+    ).resolves.toMatchObject({ id: "r1", members: 0 });
+    await expect(
+      changeRole(fetcher, base, "t0k", "w1", "r1", { name: "Reader" }),
+    ).resolves.toMatchObject({ name: "Reader", settings: viewer });
+    await deleteRole(fetcher, base, "t0k", "w1", "r1");
+    expect(sent.map((each) => [each.method, each.body])).toEqual([
+      ["GET", undefined],
+      ["GET", undefined],
+      ["GET", undefined],
+      ["POST", { name: "Viewer", base: "member", settings: viewer }],
+      ["PATCH", { name: "Reader" }],
+      ["DELETE", undefined],
+    ]);
+  });
+
+  it("gives and reads custom roles of members, groups and invitations", async () => {
+    const { fetcher, sent } = fakeFetch({
+      "GET /api/workspaces/w1/members": () =>
+        json(200, {
+          members: [
+            {
+              id: "u2",
+              name: "Bea",
+              email: "bea@example.org",
+              role: "member",
+              customRole: { id: "r1", name: "Viewer" },
+              groups: [
+                {
+                  id: "g1",
+                  name: "Writers",
+                  role: "member",
+                  customRole: { id: "r2", name: "Writer" },
+                },
+              ],
+            },
+            { id: "u3", name: "Cal", email: "cal@example.org", role: "member" },
+          ],
+        }),
+      "PATCH /api/workspaces/w1/members/u2": () => json(200, {}),
+      "POST /api/workspaces/w1/invitations": () =>
+        json(201, {
+          id: "i1",
+          role: "member",
+          customRole: { id: "r1", name: "Viewer" },
+          email: null,
+          expiresAt: "2026-12-06T09:00:00.000Z",
+          token: "invitation-token",
+        }),
+      "GET /api/workspaces/w1/invitations": () =>
+        json(200, {
+          invitations: [
+            { id: "i2", role: "admin", email: null, expiresAt: "2026-12-06T09:00:00.000Z" },
+          ],
+        }),
+      "POST /api/invitations/lookup": () =>
+        json(200, {
+          workspace: { id: "w1", name: "Team" },
+          role: "member",
+          customRole: { id: "r1", name: "Viewer" },
+        }),
+    });
+    const [bea, cal] = await members(fetcher, base, "t0k", "w1");
+    expect(bea).toMatchObject({
+      customRole: { id: "r1", name: "Viewer" },
+      groups: [{ name: "Writers", customRole: { id: "r2", name: "Writer" } }],
+    });
+    expect(cal?.customRole).toBeNull();
+    await setMemberRole(fetcher, base, "t0k", "w1", "u2", "member", "r1");
+    await setMemberRole(fetcher, base, "t0k", "w1", "u2", "member");
+    await expect(invite(fetcher, base, "t0k", "w1", "member", " ", "r1")).resolves.toMatchObject({
+      customRole: { id: "r1", name: "Viewer" },
+      token: "invitation-token",
+    });
+    await expect(invitations(fetcher, base, "t0k", "w1")).resolves.toMatchObject([
+      { id: "i2", customRole: null },
+    ]);
+    await expect(lookUpInvitation(fetcher, base, "invitation-token")).resolves.toMatchObject({
+      customRole: { id: "r1", name: "Viewer" },
+    });
+    expect(sent.filter((each) => each.method !== "GET").map((each) => each.body)).toEqual([
+      { role: "member", customRole: "r1" },
+      { role: "member" },
+      { role: "member", customRole: "r1" },
+      { token: "invitation-token" },
+    ]);
   });
 });
 
