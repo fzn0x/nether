@@ -8,13 +8,18 @@ import {
   account,
   changeRole,
   customRoles,
+  deleteGroup,
   deleteRole,
   findProvider,
   invite,
   invitations,
   lookUpInvitation,
+  makeGroup,
   makeRole,
   members,
+  renameGroup,
+  setGroupGrant,
+  setGroupMember,
   setMemberRole,
   invitationLink,
   pkce,
@@ -29,6 +34,8 @@ import {
   signInMethods,
   signInWithProvider,
   ssoProviders,
+  unitGroups,
+  workspaceGroups,
 } from "../src/server.ts";
 import { builtInMay } from "../src/roles.ts";
 
@@ -226,6 +233,104 @@ describe("request", () => {
     await expect(account(odd.fetcher, base, "t0k")).rejects.toThrow(
       "https://nether.example.org gave an answer Nether cannot read.",
     );
+  });
+});
+
+describe("groups (ADR 0089)", () => {
+  it("lists a workspace's groups and a unit's, and none while advanced permissions are off", async () => {
+    const { fetcher } = fakeFetch({
+      "GET /api/workspaces/w1/groups": () =>
+        json(200, {
+          groups: [
+            {
+              id: "g1",
+              name: "Engineering",
+              kind: "directory",
+              directory: { id: "okta", name: "Okta" },
+              role: "member",
+              members: 3,
+            },
+            {
+              id: "g2",
+              name: "Design",
+              kind: "workspace",
+              directory: null,
+              role: null,
+              members: 1,
+              people: ["u2"],
+            },
+          ],
+        }),
+      "GET /api/workspaces/w1/units/t1/groups": () =>
+        json(200, {
+          groups: [
+            {
+              id: "g2",
+              name: "Design",
+              kind: "workspace",
+              level: "edit",
+              members: 1,
+              people: ["u2"],
+            },
+          ],
+        }),
+      "GET /api/workspaces/w2/groups": () => json(404, { message: "Route GET:/x not found" }),
+      "GET /api/workspaces/w2/units/t1/groups": () =>
+        json(404, { message: "Route GET:/x not found" }),
+    });
+    await expect(workspaceGroups(fetcher, base, "t0k", "w1")).resolves.toEqual([
+      {
+        id: "g1",
+        name: "Engineering",
+        kind: "directory",
+        directory: { id: "okta", name: "Okta" },
+        role: "member",
+        members: 3,
+        people: undefined,
+      },
+      {
+        id: "g2",
+        name: "Design",
+        kind: "workspace",
+        directory: null,
+        role: null,
+        members: 1,
+        people: ["u2"],
+      },
+    ]);
+    await expect(unitGroups(fetcher, base, "t0k", "w1", "t1")).resolves.toMatchObject([
+      { id: "g2", level: "edit", members: 1, people: ["u2"] },
+    ]);
+    await expect(workspaceGroups(fetcher, base, "t0k", "w2")).resolves.toBeUndefined();
+    await expect(unitGroups(fetcher, base, "t0k", "w2", "t1")).resolves.toBeUndefined();
+  });
+
+  it("makes, renames and deletes a group, changes its members and its grants", async () => {
+    const { fetcher, sent } = fakeFetch({
+      "POST /api/workspaces/w1/groups": () => json(201, { id: "g2", name: "Design" }),
+      "PATCH /api/workspaces/w1/groups/g2": () => json(200, { id: "g2", name: "Designers" }),
+      "PUT /api/workspaces/w1/groups/g2/members/u3": () => json(200, {}),
+      "DELETE /api/workspaces/w1/groups/g2/members/u3": () => new Response(null, { status: 204 }),
+      "PUT /api/workspaces/w1/units/t1/groups/g2": () => json(200, {}),
+      "DELETE /api/workspaces/w1/units/t1/groups/g2": () => new Response(null, { status: 204 }),
+      "DELETE /api/workspaces/w1/groups/g2": () => new Response(null, { status: 204 }),
+    });
+    await expect(makeGroup(fetcher, base, "t0k", "w1", " Design ", ["u2"])).resolves.toBe("g2");
+    await renameGroup(fetcher, base, "t0k", "w1", "g2", "Designers");
+    await setGroupMember(fetcher, base, "t0k", "w1", "g2", "u3", true);
+    await setGroupMember(fetcher, base, "t0k", "w1", "g2", "u3", false);
+    await setGroupGrant(fetcher, base, "t0k", "w1", "t1", "g2", "edit");
+    await setGroupGrant(fetcher, base, "t0k", "w1", "t1", "g2", null);
+    await deleteGroup(fetcher, base, "t0k", "w1", "g2");
+    expect(sent.map((each) => [each.method, new URL(each.url).pathname, each.body])).toEqual([
+      ["POST", "/api/workspaces/w1/groups", { name: "Design", members: ["u2"] }],
+      ["PATCH", "/api/workspaces/w1/groups/g2", { name: "Designers" }],
+      ["PUT", "/api/workspaces/w1/groups/g2/members/u3", undefined],
+      ["DELETE", "/api/workspaces/w1/groups/g2/members/u3", undefined],
+      ["PUT", "/api/workspaces/w1/units/t1/groups/g2", { level: "edit" }],
+      ["DELETE", "/api/workspaces/w1/units/t1/groups/g2", undefined],
+      ["DELETE", "/api/workspaces/w1/groups/g2", undefined],
+    ]);
   });
 });
 
