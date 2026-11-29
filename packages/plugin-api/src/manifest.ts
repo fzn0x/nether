@@ -139,6 +139,19 @@ export interface SettingField {
   readonly choices?: readonly SettingChoice[];
 }
 
+/**
+ * Links a plugin previews (ADR 0090, API 0.1.3): a web link alone on its
+ * line, at one of its hosts, shows as a card of the plain fields it
+ * answers, which the app draws.
+ */
+export interface LinkPreviewContribution {
+  readonly id: string;
+  /** Hosts, lowercase, as `github.com`; `*.example.org` for every host below one. */
+  readonly hosts: readonly string[];
+  /** Whether its connections' web hosts count too, as a GitHub Enterprise Server's. */
+  readonly connections: boolean;
+}
+
 /** What a plugin adds. */
 export interface Contributions {
   readonly commands: readonly CommandContribution[];
@@ -149,6 +162,7 @@ export interface Contributions {
   readonly layouts: readonly LayoutContribution[];
   readonly propertyTypes: readonly PropertyTypeContribution[];
   readonly settings: readonly SettingField[];
+  readonly linkPreviews: readonly LinkPreviewContribution[];
 }
 
 export interface Manifest {
@@ -238,6 +252,8 @@ const commandIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const languagePattern = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 /** A fence's language, as `mermaid`, `c++` or `objective-c`. */
 const codeLanguagePattern = /^[a-z0-9][a-z0-9_+#.-]*$/;
+/** A host a link preview names, lowercase, with `*.` before it for every host below. */
+const previewHostPattern = /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 /** The second half of a plugin block's type, as `@nether/core` reads it. */
 const blockTypePattern = /^[a-z][a-zA-Z0-9-]*$/;
 
@@ -326,6 +342,34 @@ function readSlash(
     return undefined;
   }
   return isLocalized(keywords) ? { name, keywords } : { name };
+}
+
+function readLinkPreviews(value: unknown, problems: string[]): LinkPreviewContribution[] {
+  const seen = new Set<string>();
+  return readList(value, "linkPreviews", problems, (item, where) => {
+    const { id, hosts, connections } = item;
+    if (typeof id !== "string" || !commandIdPattern.test(id)) {
+      problems.push(`${where}.id is not letters, digits, hyphens and underscores.`);
+      return undefined;
+    }
+    if (seen.has(id)) problems.push(`${where}.id "${id}" is there twice.`);
+    seen.add(id);
+    const listed: unknown = hosts ?? [];
+    if (
+      !Array.isArray(listed) ||
+      !listed.every((host) => typeof host === "string" && previewHostPattern.test(host))
+    ) {
+      problems.push(`${where}.hosts is not a list of hosts in lowercase, as github.com.`);
+      return undefined;
+    }
+    if (connections !== undefined && typeof connections !== "boolean") {
+      problems.push(`${where}.connections is not true or false.`);
+    }
+    if (listed.length === 0 && connections !== true) {
+      problems.push(`${where} names no host, and not its connections' either.`);
+    }
+    return { id, hosts: listed as string[], connections: connections === true };
+  });
 }
 
 function readCodeBlocks(value: unknown, problems: string[]): CodeBlockContribution[] {
@@ -607,6 +651,10 @@ export function readManifest(value: unknown): ManifestResult {
     problems,
   );
   const settings = readSettings(isObject(contributes) ? contributes.settings : undefined, problems);
+  const linkPreviews = readLinkPreviews(
+    isObject(contributes) ? contributes.linkPreviews : undefined,
+    problems,
+  );
   // A plugin block's type and a layout's name start with its plugin's ID, which must then start with a letter.
   if (blocks.length > 0 && typeof id === "string" && !/^[a-z]/.test(id)) {
     problems.push("id starts with a digit, which a plugin that adds blocks cannot.");
@@ -638,9 +686,18 @@ export function readManifest(value: unknown): ManifestResult {
         layouts,
         propertyTypes,
         settings,
+        linkPreviews,
       },
     },
   };
+}
+
+/** Whether a link preview names a host, as `github.com` or `*.example.org` names it. */
+export function previewsHost(hosts: readonly string[], host: string): boolean {
+  const lower = host.toLowerCase();
+  return hosts.some((each) =>
+    each.startsWith("*.") ? lower.endsWith(each.slice(1)) : lower === each,
+  );
 }
 
 /**

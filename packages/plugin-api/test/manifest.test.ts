@@ -4,6 +4,7 @@ import {
   isService,
   localize,
   permissions,
+  previewsHost,
   readManifest,
   serviceOf,
   settingValues,
@@ -70,6 +71,7 @@ describe("readManifest", () => {
       layouts: [],
       propertyTypes: [],
       settings: [],
+      linkPreviews: [],
     });
     expect(manifest).not.toHaveProperty("description");
     expect(manifest?.permissions).toEqual([]);
@@ -408,6 +410,39 @@ describe("readManifest", () => {
       "contributes.settings[4].default does not suit a choice field.",
       'contributes.settings[5].id "d" is there twice.',
     ]);
+  });
+
+  it("reads the links a plugin previews, by host or by its connections' hosts", () => {
+    const { manifest } = readManifest({
+      ...good,
+      contributes: {
+        linkPreviews: [
+          { id: "issues", hosts: ["github.com", "*.github.com"], connections: true },
+          { id: "own", connections: true },
+        ],
+      },
+    });
+    expect(manifest?.contributes.linkPreviews).toEqual([
+      { id: "issues", hosts: ["github.com", "*.github.com"], connections: true },
+      { id: "own", hosts: [], connections: true },
+    ]);
+    expect(previewsHost(["github.com", "*.example.org"], "GitHub.com")).toBe(true);
+    expect(previewsHost(["*.example.org"], "git.example.org")).toBe(true);
+    expect(previewsHost(["*.example.org"], "example.org")).toBe(false);
+    expect(previewsHost(["github.com"], "gist.github.com")).toBe(false);
+    for (const [entry, problem] of [
+      [{ id: "a b", hosts: ["github.com"] }, "contributes.linkPreviews[0].id is not letters"],
+      [{ id: "a", hosts: ["GitHub.com"] }, "contributes.linkPreviews[0].hosts is not a list"],
+      [
+        { id: "a", hosts: ["https://github.com"] },
+        "contributes.linkPreviews[0].hosts is not a list",
+      ],
+      [{ id: "a", hosts: [] }, "contributes.linkPreviews[0] names no host"],
+      [{ id: "a", hosts: ["github.com"], connections: "yes" }, "is not true or false"],
+    ] as const) {
+      const read = readManifest({ ...good, contributes: { linkPreviews: [entry] } });
+      expect(read.problems?.join(" ")).toContain(problem);
+    }
   });
 
   it("refuses what is not an object", () => {
