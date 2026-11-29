@@ -25,8 +25,9 @@ if [ "$arch" != "$machine" ]; then
 fi
 
 echo "Depends: $(dpkg-deb -f "$deb" Depends)"
-sudo apt-get update -qq
-sudo apt-get install -y --no-install-recommends "$deb"
+# The archive fails a download now and then: apt tries each one again.
+sudo apt-get -o Acquire::Retries=5 update -qq
+sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends "$deb"
 dpkg -s nether | grep -E '^(Status|Version|Architecture):'
 sudo apt-get check
 

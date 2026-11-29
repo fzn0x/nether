@@ -6,6 +6,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- CI and releases try a download from another server again before a job
+  fails: apt up to five times, Gradle up to six, waiting longer each time,
+  and the kubeconform download with curl's retries. The Android job keeps
+  Gradle's downloads between runs, so most fetch nothing from Maven
+  Central. A missing file still fails at once (#281).
+
 ## [0.2.1] - 2026-11-29
 
 ### Added
