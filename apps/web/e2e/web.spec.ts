@@ -239,6 +239,22 @@ test("an owner makes a Viewer and gives it, and the Viewer's notes in General on
     await viewer.keyboard.type("Workspace webhooks");
     await expect(viewer.getByRole("option", { name: /Workspace webhooks/ })).toHaveCount(0);
     await viewer.keyboard.press("Escape");
+
+    // The console's Workspaces page shows the custom role, among those it gives.
+    await owner.goto("/admin");
+    const pages = owner.getByRole("checkbox", {
+      name: "The console's usage, workspaces and security pages",
+    });
+    await pages.check();
+    try {
+      const workspaces = owner.getByRole("region", { name: "Workspaces" });
+      await workspaces.getByRole("button", { name: "Team" }).first().click();
+      const role = workspaces.getByRole("combobox", { name: `Role of ${vic.name}` });
+      await expect(role).toHaveValue(/^member:/);
+      await expect(role.getByRole("option", { name: `${named} (Member)` })).toHaveCount(1);
+    } finally {
+      await pages.uncheck();
+    }
     expect(problems).toEqual([]);
   } finally {
     await owner.goto("/admin");
