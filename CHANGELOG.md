@@ -35,6 +35,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a Fedora container, apt installs the Debian package, each resolving all
   they need, and the AppImage unpacks with the app of its architecture
   (#264).
+- Homebrew and Scoop: `brew install --cask fzn0x/tap/nether` installs the
+  macOS app, and `scoop install fzn0x/nether`, after
+  `scoop bucket add fzn0x https://github.com/fzn0x/scoop-bucket`, the
+  Windows app for x64 or Arm64. Each release writes the cask and the
+  manifest with the SHA-256 of its downloads and puts them in the tap and
+  the bucket. Nether installed either way updates itself, and `brew
+  upgrade` and `scoop update` update it too (#267).
 - The Flatpak for Arm64 too: `nether-<version>-linux-<arch>.flatpak`, for
   x64 and Arm64. Each packs the release's Linux archive of its
   architecture, on the GNOME 51 runtime in place of GNOME 48. CI and each

@@ -36,6 +36,8 @@ and the server.
 | Linux, any (Arm64) | [nether-{version}-linux-arm64.AppImage]({url}/nether-{version}-linux-arm64.AppImage) |
 | Linux, sandboxed (x64) | [nether-{version}-linux-amd64.flatpak]({url}/nether-{version}-linux-amd64.flatpak): `flatpak install ./nether-{version}-linux-amd64.flatpak`, which fetches the GNOME runtime from Flathub the first time |
 | Linux, sandboxed (Arm64) | [nether-{version}-linux-arm64.flatpak]({url}/nether-{version}-linux-arm64.flatpak): `flatpak install ./nether-{version}-linux-arm64.flatpak`, which fetches the GNOME runtime from Flathub the first time |
+| macOS, with Homebrew | `brew install --cask fzn0x/tap/nether` |
+| Windows, with Scoop | `scoop bucket add fzn0x https://github.com/fzn0x/scoop-bucket`, then `scoop install fzn0x/nether` |
 | The server (amd64 and arm64) | `ghcr.io/fzn0x/nether-server:{version}`, started with PostgreSQL and Valkey by the [`docker-compose.yml`](https://github.com/fzn0x/nether/blob/v{version}/deploy/docker/docker-compose.yml): see [Run a server](https://fzn0x.github.io/nether/self-hosting/) |
 | The server on Kubernetes | `helm install nether oci://ghcr.io/fzn0x/charts/nether --version {version}`: see [Kubernetes](https://fzn0x.github.io/nether/kubernetes/) |
 | Android 7 or later | [nether-{version}-android.apk]({url}/nether-{version}-android.apk), installed over the last one; see [On Android](https://fzn0x.github.io/nether/install/#on-android) |
