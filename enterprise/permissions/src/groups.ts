@@ -456,7 +456,9 @@ export function registerGroups(app: FastifyInstance, context: EnterpriseContext)
     },
   );
 
-  // Groups' grants on a unit, for anyone who opens it.
+  // Groups' grants on a unit, for anyone who opens it, each with how many of
+  // its members are here; and to those with full access, which of them, so
+  // the Share dialog marks a person who also has access through a group.
   app.get<{ Params: UnitParams }>(
     "/api/workspaces/:workspace/units/:unit/groups",
     { schema: { params: unitParams }, preHandler },
@@ -464,21 +466,31 @@ export function registerGroups(app: FastifyInstance, context: EnterpriseContext)
       const workspace = request.params.workspace.toLowerCase();
       const unit = request.params.unit.toLowerCase();
       const { levels: found } = await accessible(db, permissions, accountOf(request).id, workspace);
-      if (!found.has(unit)) return fail(reply, 404, "This account opens no such unit here.");
+      const level = found.get(unit);
+      if (level === undefined) return fail(reply, 404, "This account opens no such unit here.");
       const { rows } = await db.query(
-        `SELECT g.id, g.name, g.workspace_id, gg.level FROM unit_group_grants gg
+        `SELECT g.id, g.name, g.workspace_id, gg.level,
+                coalesce((SELECT array_agg(gm.user_id::text ORDER BY gm.user_id) FROM group_members gm
+                            JOIN memberships m ON m.user_id = gm.user_id AND m.workspace_id = $2
+                           WHERE gm.group_id = g.id), '{}') AS people
+           FROM unit_group_grants gg
            JOIN groups g ON g.id = gg.group_id
           WHERE gg.unit_id = $1
           ORDER BY lower(g.name), g.id`,
-        [unit],
+        [unit, workspace],
       );
       return {
-        groups: rows.map((row) => ({
-          id: readText(row, "id"),
-          name: readText(row, "name"),
-          kind: readTextOrNull(row, "workspace_id") === null ? "directory" : "workspace",
-          level: readText(row, "level"),
-        })),
+        groups: rows.map((row) => {
+          const people = Array.isArray(row.people) ? row.people.map(String) : [];
+          return {
+            id: readText(row, "id"),
+            name: readText(row, "name"),
+            kind: readTextOrNull(row, "workspace_id") === null ? "directory" : "workspace",
+            level: readText(row, "level"),
+            members: people.length,
+            ...(level === "full" ? { people } : {}),
+          };
+        }),
       };
     },
   );
