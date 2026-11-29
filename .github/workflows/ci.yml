@@ -6,7 +6,9 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A pull request's newer push cancels its older run. On main each commit is
+  # a group of its own, so every run there finishes and none shows cancelled.
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -58,6 +60,41 @@ jobs:
         run: pnpm format:check
       - name: Types
         run: pnpm typecheck
+      # The LDAP pull's tests read a real OpenLDAP (ADR 0085), built from
+      # Alpine's packages beside them. A service container cannot be built
+      # here, so it starts here; it writes its test authority to a folder
+      # the tests read, and answers on 1389 and 1636.
+      - name: Start the test LDAP directory
+        run: |
+          docker build -t nether-ldap-test enterprise/scim/test/ldap
+          mkdir -p "$RUNNER_TEMP/ldap"
+          docker run -d --name ldap -p 1389:389 -p 1636:636 -v "$RUNNER_TEMP/ldap:/out" nether-ldap-test
+          for i in $(seq 1 60); do
+            if test -s "$RUNNER_TEMP/ldap/fingerprint" && (exec 3<>/dev/tcp/127.0.0.1/1636) 2>/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs ldap
+          exit 1
+      # The Active Directory preset reads a Samba domain controller (#214),
+      # built the same way. Samba sets ACLs on its sysvol as it provisions,
+      # which needs SYS_ADMIN. It writes its authority once it answers on
+      # 2389 and 2636.
+      - name: Start the test Active Directory domain
+        run: |
+          docker build -t nether-ad-test enterprise/scim/test/ad
+          mkdir -p "$RUNNER_TEMP/ad"
+          docker run -d --name ad --hostname dc1 --cap-add SYS_ADMIN -p 2389:389 -p 2636:636 \
+            -v "$RUNNER_TEMP/ad:/out" nether-ad-test
+          for i in $(seq 1 120); do
+            if test -s "$RUNNER_TEMP/ad/ca.pem"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs ad
+          exit 1
       - name: Unit tests
         run: pnpm test
         env:
@@ -65,6 +102,8 @@ jobs:
           # and count their rate limits in this Valkey, each under a prefix of its own.
           NETHER_TEST_DATABASE_URL: postgres://nether:nether@localhost:5432/nether
           NETHER_TEST_REDIS_URL: redis://localhost:6379
+          NETHER_TEST_LDAP: ${{ runner.temp }}/ldap
+          NETHER_TEST_AD: ${{ runner.temp }}/ad
       - name: Build the server, the desktop page and the documentation site
         run: pnpm build
       # The Phase 0 gate: the server runs with every enterprise feature off.
@@ -165,7 +204,9 @@ jobs:
       matrix:
         include:
           - { name: linux-amd64, platform: linux/amd64 }
+          - { name: linux-arm64, platform: linux/arm64 }
           - { name: windows-amd64, platform: windows/amd64 }
+          - { name: windows-arm64, platform: windows/arm64 }
           - { name: darwin-universal, platform: darwin/universal }
     steps:
       - uses: actions/checkout@v7
@@ -180,63 +221,139 @@ jobs:
           cache-dependency-path: apps/desktop/go.sum
       - run: pnpm install --frozen-lockfile
       - name: Install NSIS, for the Windows installer
-        if: matrix.name == 'windows-amd64'
+        if: startsWith(matrix.name, 'windows-')
         run: sudo apt-get update && sudo apt-get install -y nsis
       # MyGO needs no cgo, so Linux builds every platform. These builds are
       # not signed; releases sign theirs.
       - name: Build
         working-directory: apps/desktop
         run: go tool mygo build -platform "${{ matrix.platform }}"
+      - name: Its programs are of its architecture
+        run: bash .github/scripts/check-arch.sh "apps/desktop/build/${{ matrix.name }}"
+      - name: The portable zip, as releases make it
+        if: startsWith(matrix.name, 'windows-')
+        run: sh apps/desktop/packaging/portable.sh "apps/desktop/build/${{ matrix.name }}"
       - uses: actions/upload-artifact@v7
         with:
           name: nether-desktop-${{ matrix.name }}
           path: apps/desktop/build/
           retention-days: 7
 
-  # The Linux build as an AppImage and a Flatpak, made from the files of the
-  # desktop job's build, as releases make them.
-  appimage:
-    name: AppImage
+  # Each Windows setup installs and uninstalls silently on a runner of its
+  # architecture, and the portable zip holds what it installs, as releases
+  # check theirs.
+  setup:
+    name: Windows setup (${{ matrix.arch }})
     needs: desktop
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: nether-desktop-linux-amd64
-          path: apps/desktop/build
-      - name: Fetch appimagetool 1.9.1
+          name: nether-desktop-windows-${{ matrix.arch }}
+          path: build
+      - name: Install it, then uninstall it
+        shell: pwsh
         run: |
-          curl -fsSLo /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /tmp/appimagetool" | sha256sum -c -
-          chmod +x /tmp/appimagetool
-      - name: Build the AppImage
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          $dir = "build/windows-${{ matrix.arch }}"
+          $setup = (Get-Item "$dir/*Setup*.exe").FullName
+          ./apps/desktop/packaging/check-setup.ps1 -Setup $setup -Version $version `
+            -Portable "$dir/nether-$version-windows-${{ matrix.arch }}-portable.zip"
+
+  # Each Linux build's rpm and AppImage, made on a runner of its
+  # architecture, and its packages checked there, as releases check theirs:
+  # apt installs the Debian package and dnf the rpm in a Fedora container,
+  # each resolving every package or library it needs, and the AppImage
+  # unpacks with the app of its architecture.
+  linux:
+    name: Linux packages (${{ matrix.arch }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: nether-desktop-linux-${{ matrix.arch }}
+          path: apps/desktop/build
+      - name: The rpm and the AppImage
         working-directory: apps/desktop
-        run: sh packaging/appimage.sh build/linux-amd64 /tmp/appimagetool
+        run: |
+          sh packaging/rpm.sh build/linux-${{ matrix.arch }}
+          sh packaging/appimage.sh build/linux-${{ matrix.arch }}
+      - name: apt installs the Debian package, then removes it
+        run: sh apps/desktop/packaging/check-deb.sh apps/desktop/build/linux-${{ matrix.arch }}/*.deb
+      - name: dnf installs the rpm in Fedora, then removes it
+        run: sh apps/desktop/packaging/check-rpm.sh apps/desktop/build/linux-${{ matrix.arch }}/*.rpm
+      - name: The AppImage holds the app of its architecture
+        run: sh apps/desktop/packaging/check-appimage.sh apps/desktop/build/linux-${{ matrix.arch }}/*.AppImage
       - uses: actions/upload-artifact@v7
         with:
-          name: nether-appimage
-          path: apps/desktop/build/linux-amd64/*.AppImage
+          name: nether-linux-${{ matrix.arch }}-packages
+          path: |
+            apps/desktop/build/linux-${{ matrix.arch }}/*.rpm
+            apps/desktop/build/linux-${{ matrix.arch }}/*.AppImage
           retention-days: 7
 
+  # Each Linux build's archive as a Flatpak, built and installed in
+  # Flathub's container on a runner of its architecture, as releases make
+  # it.
   flatpak:
-    name: Flatpak
+    name: Flatpak (${{ matrix.arch }})
     needs: desktop
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, flatpak: x86_64, runner: ubuntu-latest }
+          - { arch: arm64, flatpak: aarch64, runner: ubuntu-24.04-arm }
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     steps:
+      # flatpak-builder's update of the runtimes renames their old
+      # checkouts away, which the image's overlayfs layer refuses on some
+      # runners.
+      - name: The runtimes on the runner's disk
+        run: |
+          cp -a /var/lib/flatpak "$RUNNER_TEMP/flatpak"
+          echo "FLATPAK_SYSTEM_DIR=$RUNNER_TEMP/flatpak" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: nether-desktop-linux-amd64
-          path: apps/desktop/build
+          name: nether-desktop-linux-${{ matrix.arch }}
+          path: build
+      - name: The app's archive and its metadata
+        run: |
+          version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' apps/desktop/mygo.json)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p apps/desktop/packaging/flatpak/dist
+          cp "build/linux-${{ matrix.arch }}/nether-$version-linux-${{ matrix.arch }}.tar.gz" \
+            "apps/desktop/packaging/flatpak/dist/nether-linux-${{ matrix.arch }}.tar.gz"
+          appstreamcli validate --no-net --explain apps/desktop/packaging/io.github.fzn0x.Nether.metainfo.xml
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: nether.flatpak
+          bundle: nether-${{ env.VERSION }}-linux-${{ matrix.arch }}.flatpak
           manifest-path: apps/desktop/packaging/flatpak/io.github.fzn0x.Nether.yml
+          arch: ${{ matrix.flatpak }}
+          branch: stable
           cache: false
+          upload-artifact: false
+      - name: Install it, check it, uninstall it
+        run: bash apps/desktop/packaging/flatpak/check.sh "nether-$VERSION-linux-${{ matrix.arch }}.flatpak"
 
   e2e:
     name: End-to-end tests

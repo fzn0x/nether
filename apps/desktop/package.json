@@ -1,6 +1,6 @@
 {
   "name": "@nether/desktop",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "The Nether desktop app for Windows, macOS and Linux, built with MyGO.",
   "license": "AGPL-3.0-or-later",
@@ -20,9 +20,13 @@
     "perf:graph": "playwright test -c playwright.perf.config.ts graph.spec.ts"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
     "@capacitor-community/sqlite": "8.1.1",
     "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
     "@capacitor/core": "8.6.0",
+    "@capacitor/share": "8.0.3",
+    "@capawesome/capacitor-app-shortcuts": "8.0.3",
     "@capawesome/capacitor-background-task": "8.0.3",
     "@mygo-plugins/fetch": "0.6.2",
     "@mygo-plugins/sqlite": "0.6.2",

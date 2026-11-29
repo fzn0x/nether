@@ -50,8 +50,8 @@ importers from Obsidian, Notion, Logseq, HTML and CSV. A server you
 end-to-end encryption, spaces and sharing, co-editing, comments and
 mentions, history and backups, and serves the web app.
 
-Version 0.1.0, the first public release, with sync and the server, is
-ready to [install](../install/). The fifth phase, the platform,
+Version 0.2.0, with the phone apps, is ready to
+[install](../install/). The fifth phase, the platform,
 is done: the [plugin API](../plugins/) is done, and Nether's own
 diagrams, panels, canvas, graph and database layouts are built-in plugins
 on it. Plugins from a vault run in a sandbox, with only what each device
@@ -88,12 +88,18 @@ sessions last. AI keeps to the [endpoints](../admin/#ai-endpoints) an
 organization approves. [Single sign-on](../admin/#single-sign-on) goes
 through SAML and OpenID Connect providers, and can be required.
 [Data policies](../admin/#data-policies) set public sharing, export,
-retention and legal hold. [Audit logs](../admin/#audit-logs) record every
+retention and legal hold. [Provisioning](../admin/#provisioning) makes,
+changes and deactivates accounts and groups from Okta or Entra ID by
+SCIM, or by reading Active Directory or OpenLDAP.
+[Audit logs](../admin/#audit-logs) record every
 sign-in, permission change, share, export and deletion, chained so a
 change shows, and send them to a SIEM by syslog or a webhook. And
 [high availability](../high-availability/) runs several server nodes,
 upgraded one at a time, on Kubernetes with the
-[Helm chart](../kubernetes/).
+[Helm chart](../kubernetes/). The [Android and iOS apps](../install/#on-android)
+keep vaults on the phone, sync while they are open, and
+[capture](../writing/#quick-capture-on-a-phone) from their icon's
+shortcuts and the share sheet.
 
 The full requirements, the architecture and the decision records live in
 the [repository](https://github.com/fzn0x/nether/tree/main/docs).

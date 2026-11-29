@@ -3,9 +3,17 @@
 // NetherVaultsPlugin.java. It keeps the list of the phone's vaults, each a
 // folder in the app's Documents, which the Files app shows under On My
 // iPhone, Nether, and does to a vault's folder what needs the disk, through
-// `VaultFolder`, one call at a time on a queue of its own.
+// `VaultFolder`, one call at a time on a queue of its own. It keeps the list
+// of the servers signed in to, without their tokens, which the page keeps in
+// the Keychain, and opens a provider's sign-in in the system's sheet, which
+// takes the app's scheme back itself. It moves a capture's files in from the
+// App Group's inbox (NetherInboxPlugin), writes the vaults' names there for
+// the share extension to offer, and writes exports for the share sheet in
+// the app's caches, a ZIP from the vault's own files through `ZipExport`.
+import AuthenticationServices
 import Capacitor
 import Foundation
+import Shares
 import Vaults
 import os
 
@@ -28,7 +36,17 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "delete", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "makeFolder", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "removeFolder", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "mark", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "mark", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "servers", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveServer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forgetServer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "adopt", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "exportStart", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "exportAdd", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "exportFinish", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "exportCancel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "exportText", returnType: CAPPluginReturnPromise)
     ]
 
     /// The points the page reaches, for the smoke test and tools/perf.
@@ -91,6 +109,24 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
         if let last { kept["last"] = last }
         let data = try JSONSerialization.data(withJSONObject: kept, options: [.prettyPrinted, .sortedKeys])
         try VaultFolder.replaceFile(at: registryFile, with: data, disk: disk)
+        offer(vaults, last: last)
+    }
+
+    /// Writes the vaults' IDs and names to the App Group, for the share extension's sheet to offer.
+    private func offer(_ vaults: [[String: String]], last: String?) {
+        guard let group = SharedGroup.folder() else { return }
+        let offered = vaults.compactMap { entry -> OfferedVault? in
+            guard let id = entry["id"], let name = entry["name"] else { return nil }
+            return OfferedVault(id: id, name: name)
+        }
+        try? OfferedVaults(vaults: offered, last: last).write(to: group)
+    }
+
+    override public func load() {
+        // The list as it was before the share extension came, for it to offer.
+        queue.async { [self] in
+            if let registry = try? readRegistry() { offer(registry.vaults, last: registry.last) }
+        }
     }
 
     private func folderOf(_ id: String) throws -> VaultFolder {
@@ -120,12 +156,24 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func openVault(_ call: CAPPluginCall) {
         let id = call.getString("id")
         let name = call.getString("name")
+        let fresh = call.getBool("fresh", false)
         onDisk(call) { [self] in
             let registry = try readRegistry()
             let known = id.flatMap { id in registry.vaults.first { $0["id"] == id } }
             if let id, known == nil { throw VaultError("No vault \(id) is on this phone.") }
-            let shown = known?["name"] ?? VaultFolder.trim(name ?? "")
-            let folderName = known?["folder"] ?? VaultFolder.folderName(shown)
+            var shown = known?["name"] ?? VaultFolder.trim(name ?? "")
+            var folderName = known?["folder"] ?? VaultFolder.folderName(shown)
+            // A fresh vault, as a workspace opened on the phone, never takes a folder that is there.
+            if known == nil && fresh {
+                let base = folderName
+                let named = shown.isEmpty ? base : shown
+                var n = 2
+                while FileManager.default.fileExists(atPath: vaultsFolder.appendingPathComponent(folderName).path) {
+                    folderName = "\(base) \(n)"
+                    shown = "\(named) \(n)"
+                    n += 1
+                }
+            }
             let root = vaultsFolder.appendingPathComponent(folderName).path
             do {
                 try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
@@ -158,6 +206,96 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
         let id = call.getString("id", "")
         onDisk(call) { [self] in
             try ["path": folderOf(id).root]
+        }
+    }
+
+    // The servers signed in to, beside the list of vaults: their accounts,
+    // without their tokens, which the page keeps in the Keychain.
+
+    private var serversFile: String {
+        supportFolder.appendingPathComponent("servers.json").path
+    }
+
+    private func readServers() throws -> [[String: Any]] {
+        let file = serversFile
+        guard FileManager.default.fileExists(atPath: file) else { return [] }
+        let data = try Data(contentsOf: URL(fileURLWithPath: file))
+        guard let kept = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw VaultError("The list of servers could not be read.")
+        }
+        return kept["servers"] as? [[String: Any]] ?? []
+    }
+
+    /// The list without the server at an address, and with `first` at its head, if given.
+    private func saveServers(first: [String: Any]?, without url: String) throws {
+        try FileManager.default.createDirectory(at: supportFolder, withIntermediateDirectories: true)
+        let others = try readServers().filter { ($0["url"] as? String) != url }
+        let servers = (first.map { [$0] } ?? []) + others
+        let data = try JSONSerialization.data(
+            withJSONObject: ["servers": servers], options: [.prettyPrinted, .sortedKeys])
+        try VaultFolder.replaceFile(at: serversFile, with: data, disk: disk)
+    }
+
+    @objc func servers(_ call: CAPPluginCall) {
+        onDisk(call) { [self] in
+            try ["servers": readServers()]
+        }
+    }
+
+    @objc func saveServer(_ call: CAPPluginCall) {
+        let account = call.getObject("account").map { $0 as [String: Any] }
+        onDisk(call) { [self] in
+            guard let account, let url = account["url"] as? String, !url.isEmpty else {
+                throw VaultError("A server's account needs its address.")
+            }
+            try saveServers(first: account, without: url)
+            return nil
+        }
+    }
+
+    @objc func forgetServer(_ call: CAPPluginCall) {
+        let url = call.getString("url", "")
+        onDisk(call) { [self] in
+            try saveServers(first: nil, without: url)
+            return nil
+        }
+    }
+
+    // A provider's sign-in (ADR 0087).
+
+    /// The sign-in sheet open now, kept until it ends.
+    private var signingIn: ASWebAuthenticationSession?
+
+    /// Opens a provider's sign-in in the system's sheet, which takes the app's
+    /// scheme back itself, so no other app can; answers with the address it
+    /// came back to, or with none when the person cancelled it.
+    @objc func signIn(_ call: CAPPluginCall) {
+        guard let address = call.getString("url").flatMap({ URL(string: $0) }),
+            let scheme = call.getString("scheme")
+        else {
+            call.reject("A sign-in needs its address and the app's scheme.")
+            return
+        }
+        DispatchQueue.main.async { [self] in
+            let session = ASWebAuthenticationSession(url: address, callbackURLScheme: scheme) {
+                [weak self] url, error in
+                self?.signingIn = nil
+                if let url {
+                    call.resolve(["url": url.absoluteString])
+                } else if let error = error as? ASWebAuthenticationSessionError,
+                    error.code == .canceledLogin
+                {
+                    call.resolve()
+                } else {
+                    call.reject(error?.localizedDescription ?? "The sign-in sheet failed.", nil, error)
+                }
+            }
+            session.presentationContextProvider = self
+            signingIn = session
+            if !session.start() {
+                signingIn = nil
+                call.reject("The sign-in sheet could not open.")
+            }
         }
     }
 
@@ -289,6 +427,114 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Moves a file the App Group's inbox keeps for a capture into the vault at
+    /// a path, unless a file is there, so a shared photo never crosses the
+    /// bridge. Only the inbox's files move in.
+    @objc func adopt(_ call: CAPPluginCall) {
+        let id = call.getString("id", "")
+        let path = call.getString("path", "")
+        let from = call.getString("from", "")
+        onDisk(call) { [self] in
+            guard let inbox = CaptureInbox.shared(), inbox.holds(from),
+                FileManager.default.fileExists(atPath: from)
+            else { throw VaultError("\"\(from)\" is not a file the app keeps for a capture.") }
+            let data = try Data(contentsOf: URL(fileURLWithPath: from))
+            switch try folderOf(id).write(path, data, base: "") {
+            case .written(let file):
+                return ["result": "written", "file": NetherVaultsPlugin.infoOf(file)]
+            case .exists:
+                return ["result": "exists"]
+            case .changed:
+                return ["result": "changed"]
+            }
+        }
+    }
+
+    // Exports, in the app's caches, for the share sheet (mobileExports.ts).
+
+    private var exports: [String: ZipExport] = [:]
+    private var exportsSwept = false
+
+    /// A new folder in the exports' folder, which holds only this run's: older ones are gone.
+    private func exportFolder() throws -> URL {
+        let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("exports", isDirectory: true)
+        if !exportsSwept {
+            try? FileManager.default.removeItem(at: root)
+            exportsSwept = true
+        }
+        let folder = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    /// A file's name for the share sheet, without what a file system cannot hold.
+    private static func exportName(_ name: String) -> String {
+        let forbidden = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)
+        let clean = name.components(separatedBy: forbidden).joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return clean.isEmpty || clean.hasPrefix(".") ? "Nether" + clean : clean
+    }
+
+    @objc func exportStart(_ call: CAPPluginCall) {
+        let name = call.getString("name", "")
+        onDisk(call) { [self] in
+            let token = UUID().uuidString
+            let file = try exportFolder().appendingPathComponent(NetherVaultsPlugin.exportName(name) + ".zip")
+            exports[token] = try ZipExport(file: file)
+            return ["token": token]
+        }
+    }
+
+    @objc func exportAdd(_ call: CAPPluginCall) {
+        let token = call.getString("token", "")
+        let id = call.getString("id", "")
+        let entries = call.getArray("entries", JSObject.self) ?? []
+        onDisk(call) { [self] in
+            guard let zip = exports[token] else { throw VaultError("No export is open as \(token).") }
+            for entry in entries {
+                let path = entry["path"] as? String ?? ""
+                if let source = entry["source"] as? String {
+                    let file = try folderOf(id).resolve(source)
+                    try zip.addFile(path, from: URL(fileURLWithPath: file))
+                } else {
+                    try zip.addText(path, entry["text"] as? String ?? "")
+                }
+            }
+            return nil
+        }
+    }
+
+    @objc func exportFinish(_ call: CAPPluginCall) {
+        let token = call.getString("token", "")
+        onDisk(call) { [self] in
+            // Let go, the archive closes its file, complete.
+            guard let zip = exports.removeValue(forKey: token) else {
+                throw VaultError("No export is open as \(token).")
+            }
+            return ["path": zip.file.path]
+        }
+    }
+
+    @objc func exportCancel(_ call: CAPPluginCall) {
+        let token = call.getString("token", "")
+        onDisk(call) { [self] in
+            exports.removeValue(forKey: token)?.cancel()
+            return nil
+        }
+    }
+
+    /// Writes a text the page made, a database's CSV or a note's copy, as a file for the share sheet.
+    @objc func exportText(_ call: CAPPluginCall) {
+        let name = call.getString("name", "")
+        let text = call.getString("text", "")
+        onDisk(call) { [self] in
+            let file = try exportFolder().appendingPathComponent(NetherVaultsPlugin.exportName(name))
+            try Data(text.utf8).write(to: file, options: .atomic)
+            return ["path": file.path]
+        }
+    }
+
     /// Writes a point the page reached to the system's log, with the
     /// milliseconds since the app's process started, as Android's marks have it.
     @objc func mark(_ call: CAPPluginCall) {
@@ -307,5 +553,12 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
         let start = info.kp_proc.p_un.__p_starttime
         let started = Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000
         return Int64((Date().timeIntervalSince1970 - started) * 1000)
+    }
+}
+
+extension NetherVaultsPlugin: ASWebAuthenticationPresentationContextProviding {
+    /// The sign-in sheet shows over the app's own window.
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        bridge?.webView?.window ?? ASPresentationAnchor()
     }
 }
