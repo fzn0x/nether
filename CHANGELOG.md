@@ -42,6 +42,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   metadata, and install each bundle there, checking its permissions,
   files and architecture. A release whose Flatpak job fails goes out
   without that Flatpak, and the job can run again later to add it (#265).
+- One-line installers for every desktop system. On Windows,
+  `irm https://github.com/fzn0x/nether/releases/latest/download/install.ps1 | iex`
+  runs the setup for the machine, x64 or Arm64, silently, after closing a
+  running Nether. On Linux and macOS, `install.sh` installs Nether for the
+  user: on Linux where the earlier install script did, and on macOS into
+  Applications. Both check what they download against the release's
+  `SHA256SUMS`, take a version, a folder or address to install from, and
+  an uninstall option, and install the release they came with. Each
+  release installs and uninstalls them on x64 and Arm64 Linux, macOS, and
+  x64 and Arm64 Windows, in Windows PowerShell 5.1 and PowerShell 7 (#266).
 
 ### Changed
 

@@ -142,9 +142,9 @@ jobs:
               darwin-*)
                 for file in "$dir"*.dmg; do cp "$file" "$out/nether-$version-macos-$arch.dmg"; done ;;
               linux-*)
-                for file in "$dir"*.deb; do cp "$file" "$out/nether-$version-linux-$arch.deb"; done
-                # It downloads the archive by the name mygo build gives it.
-                cp "${dir}install.sh" "$out/" ;;
+                # Publish adds install.sh, packaging/install.sh, in place
+                # of the one mygo build writes.
+                for file in "$dir"*.deb; do cp "$file" "$out/nether-$version-linux-$arch.deb"; done ;;
             esac
           done
           ls -l "$out"
@@ -185,6 +185,57 @@ jobs:
           ./apps/desktop/packaging/check-setup.ps1 -Version $version `
             -Setup "release/nether-$version-windows-${{ matrix.arch }}-setup.exe" `
             -Portable "release/nether-$version-windows-${{ matrix.arch }}-portable.zip"
+
+  # install.sh and install.ps1 install the files the desktop job built, on
+  # each system, from a folder holding them and their SHA256SUMS, then
+  # uninstall them. Each also installs 0.2.0 from GitHub where it has a
+  # build, for the download path. Windows PowerShell 5.1 runs install.ps1
+  # on x64, and PowerShell 7 on Arm64.
+  installers:
+    name: Installers (${{ matrix.runner }})
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, files: release-linux-amd64 }
+          - { runner: ubuntu-24.04-arm, files: release-linux-arm64 }
+          - { runner: macos-latest, files: release-darwin-universal }
+          - { runner: windows-latest, files: release-windows-amd64, shell: powershell }
+          - { runner: windows-11-arm, files: release-windows-arm64, shell: pwsh }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ matrix.files }}
+          path: release
+      - name: SHA256SUMS, as the release has it
+        shell: bash
+        working-directory: release
+        run: |
+          if command -v sha256sum > /dev/null; then
+            sha256sum -- * > SHA256SUMS
+          else
+            shasum -a 256 -- * > SHA256SUMS
+          fi
+          cat SHA256SUMS
+      - name: install.sh installs and uninstalls
+        if: runner.os != 'Windows'
+        working-directory: apps/desktop
+        run: bash packaging/check-installers.sh "$(jq -r .version mygo.json)" "$GITHUB_WORKSPACE/release"
+      - name: install.ps1 installs and uninstalls, in Windows PowerShell 5.1
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/packaging/check-installers.ps1 -Version $version -From "$env:GITHUB_WORKSPACE\release"
+      - name: install.ps1 installs and uninstalls, in PowerShell 7
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/mygo.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/packaging/check-installers.ps1 -Version $version -From "$env:GITHUB_WORKSPACE\release"
 
   # Each Linux build's rpm and AppImage, made on a runner of its
   # architecture, and its packages checked there: apt installs the Debian
@@ -425,12 +476,12 @@ jobs:
   # download. Run the failed jobs again to add it to the release.
   publish:
     name: Publish
-    needs: [desktop, setup, linux, flatpak, server, chart, clipper, android]
+    needs: [desktop, setup, installers, linux, flatpak, server, chart, clipper, android]
     if: >-
       ${{ !cancelled() && needs.desktop.result == 'success' && needs.setup.result == 'success'
-      && needs.linux.result == 'success' && needs.server.result == 'success'
-      && needs.chart.result == 'success' && needs.clipper.result == 'success'
-      && needs.android.result == 'success' }}
+      && needs.installers.result == 'success' && needs.linux.result == 'success'
+      && needs.server.result == 'success' && needs.chart.result == 'success'
+      && needs.clipper.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -444,6 +495,11 @@ jobs:
       - name: Checksums and notes
         run: |
           version="$(jq -r .version apps/desktop/mygo.json)"
+          # The installers, which install this release unless told otherwise.
+          sed "s/@VERSION@/$version/" apps/desktop/packaging/install.sh > release/install.sh
+          sed "s/@VERSION@/$version/" apps/desktop/packaging/install.ps1 > release/install.ps1
+          grep -qxF "release_version=\"$version\"" release/install.sh
+          grep -qxF "    \$releaseVersion = '$version'" release/install.ps1
           cd release
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS

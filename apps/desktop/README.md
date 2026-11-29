@@ -60,6 +60,20 @@ folder can be written. `packaging/check-setup.ps1 -Setup <setup> -Version
 <version> -Portable <zip>` installs the setup silently, checks it and the
 zip, and uninstalls it, on a Windows machine without Nether.
 
+A release attaches its own install scripts, in place of the `install.sh`
+mygo build writes, with the release's version written into each:
+`packaging/install.sh` for Linux and macOS, and `packaging/install.ps1` for
+Windows. Each checks its download against the release's `SHA256SUMS`, and
+takes `--version`, `--from` and `--uninstall` (`-Version`, `-From` and
+`-Uninstall`). `install.sh` installs where mygo build's did,
+`~/.local/nether.app`, so the app's updates and earlier installs find it,
+and on macOS it installs the app of the release's archive into
+Applications. `install.ps1` runs the setup for the machine silently.
+`bash packaging/check-installers.sh <version> <folder>` and
+`packaging/check-installers.ps1 -Version <version> -From <folder>` install
+from a folder of a release's files, check the install and remove it, on a
+machine without Nether.
+
 On Linux, more packages are made from the Linux build's own files, as CI
 does for every change, each on a machine of the build's architecture:
 
