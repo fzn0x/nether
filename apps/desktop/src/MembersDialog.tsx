@@ -1,14 +1,21 @@
 // The members of the workspace the vault syncs with: who is in it, at which
-// role, and for its owners and admins, changing roles, removing members and
-// inviting people by a link. Anyone may leave, after which the vault keeps
-// its notes and syncs no more. An account a directory deactivated is
-// marked (ADR 0085).
+// role, and for those whose role manages them, changing roles, removing
+// members and inviting people by a link. Anyone may leave, after which the
+// vault keeps its notes and syncs no more. An account a directory
+// deactivated is marked (ADR 0085). While advanced permissions are on, the
+// role lists hold the workspace's custom roles, each with its base, and its
+// owners make, change and delete them under Roles (ADR 0089). What the
+// account's roles may do decides what is offered, as the server decides.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
+import { MemberRoles, customRoleLabel } from "./MemberRoles.tsx";
+import { type RoleMay, builtInMay, covers, invitesMembers, seesMembers } from "./roles.ts";
 import {
+  type CustomRole,
   type Invitation,
   type Member,
+  customRoles,
   invitationLink,
   invitations,
   invite,
@@ -20,43 +27,103 @@ import {
 } from "./server.ts";
 import { type VaultLink, hostOf } from "./sync.ts";
 import { useModal } from "./useModal.ts";
+import type { WorkspaceRoles } from "./workspaceRoles.ts";
 
 const roles = ["owner", "admin", "member", "guest"] as const;
+type Role = (typeof roles)[number];
+
+/** A role as a list offers it: built in, or a custom role on its base. */
+interface Choice {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** A list's value for a role, and the role it gives. */
+function valueOf(role: string, customRole: string | null): string {
+  return customRole === null ? role : `${role}:${customRole}`;
+}
+
+function readValue(value: string): { readonly role: string; readonly customRole: string | null } {
+  const [role = "member", customRole] = value.split(":");
+  return { role, customRole: customRole ?? null };
+}
+
+/** Whether one at `actor`, who may do `may`, gives the built-in role `role`: no more than they have. */
+function gives(actor: string, may: RoleMay, settings: RoleMay): boolean {
+  return actor === "owner" || covers(may, settings);
+}
 
 /**
  * The roles one at `actor` may give someone at `target`, none below what
  * the member's groups give, which is their directory's to change; none
- * when they may not change it.
+ * when they may not change it. Those whose role manages members, as an
+ * admin's does, move members and guests; owners anyone.
  */
-function rolesFor(actor: string, target: string, groupRole: string | undefined): readonly string[] {
-  const floor = groupRole === undefined ? roles.length : roles.indexOf(groupRole as never);
-  const atLeast = (choices: readonly string[]) =>
-    choices.filter((role) => roles.indexOf(role as never) <= floor);
-  if (actor === "owner") return atLeast(roles);
-  if (actor === "admin" && (target === "member" || target === "guest")) {
-    return atLeast(["member", "guest"]);
+function rolesFor(
+  actor: string,
+  may: RoleMay,
+  target: string,
+  groupRole: string | undefined,
+  custom: readonly CustomRole[],
+): Choice[] {
+  const floor = groupRole === undefined ? roles.length : roles.indexOf(groupRole as Role);
+  let allowed: readonly Role[] = [];
+  if (actor === "owner") allowed = roles;
+  else if (may.members === "manage" && (target === "member" || target === "guest")) {
+    allowed = ["member", "guest"];
   }
-  return [];
+  const kept = allowed.filter((role) => roles.indexOf(role) <= floor);
+  return [
+    ...kept
+      .filter((role) => gives(actor, may, builtInMay[role]))
+      .map((role) => ({ value: role, label: roleName(role) })),
+    ...custom
+      .filter((role) => kept.includes(role.base) && gives(actor, may, role.settings))
+      .map((role) => ({ value: valueOf(role.base, role.id), label: customRoleLabel(role) })),
+  ];
 }
 
 /** Whether one at `actor` may remove someone at `target`. */
-function removes(actor: string, target: string): boolean {
-  return actor === "owner" || (actor === "admin" && (target === "member" || target === "guest"));
+function removes(actor: string, may: RoleMay, target: string): boolean {
+  return (
+    actor === "owner" || (may.members === "manage" && (target === "member" || target === "guest"))
+  );
+}
+
+/** The roles one may invite to: members and admins, no more than their own. */
+function invitesTo(actor: string, may: RoleMay, custom: readonly CustomRole[]): Choice[] {
+  const built: readonly ("member" | "admin")[] = ["member", "admin"];
+  return [
+    ...built
+      .filter((role) => gives(actor, may, builtInMay[role]))
+      .map((role) => ({ value: role, label: roleName(role) })),
+    ...custom
+      .filter((role) => role.base !== "guest" && gives(actor, may, role.settings))
+      .map((role) => ({ value: valueOf(role.base, role.id), label: customRoleLabel(role) })),
+  ];
+}
+
+/** A group that gives a member a place, as the list names it: with its custom role, if one. */
+function groupLabel(group: Member["groups"][number]): string {
+  return group.customRole === null ? group.name : `${group.name} (${group.customRole.name})`;
 }
 
 const expiry = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 export function MembersDialog(props: {
   readonly link: VaultLink;
+  /** What the account's roles may do in the workspace, as its server last said. */
+  readonly roles: WorkspaceRoles;
   /** After the account leaves the workspace: the vault stops syncing. */
   readonly onLeft: () => void;
   readonly onClose: () => void;
 }) {
-  const { link, onLeft, onClose } = props;
+  const { link, roles: mine, onLeft, onClose } = props;
   const [me, setMe] = useState<string | undefined>();
   const [list, setList] = useState<readonly Member[] | undefined>();
   const [waiting, setWaiting] = useState<readonly Invitation[]>([]);
-  const [inviteRole, setInviteRole] = useState("member");
+  const [custom, setCustom] = useState<readonly CustomRole[] | undefined>();
+  const [inviteValue, setInviteValue] = useState("member");
   const [inviteEmail, setInviteEmail] = useState("");
   const [made, setMade] = useState<string | undefined>();
   const [leaving, setLeaving] = useState(false);
@@ -67,6 +134,10 @@ export function MembersDialog(props: {
   const linkField = useRef<HTMLInputElement>(null);
   useModal(dialog);
 
+  const { may } = mine;
+  const sees = seesMembers(may);
+  const invites = invitesMembers(may);
+  const customOn = mine.permissions;
   const server = link.server;
   const token = useCallback(async () => {
     const found = await backend.serverToken(server);
@@ -77,17 +148,22 @@ export function MembersDialog(props: {
   const load = useCallback(async () => {
     const session = await token();
     const accounts = await backend.servers();
-    const mine = accounts.find((account) => account.url === server)?.user.id;
-    setMe(mine);
-    const found = await members(backend.serverFetch, server, session, link.workspaceId);
-    setList(found);
-    const role = found.find((member) => member.id === mine)?.role;
-    setWaiting(
-      role === "owner" || role === "admin"
-        ? await invitations(backend.serverFetch, server, session, link.workspaceId)
+    setMe(accounts.find((account) => account.url === server)?.user.id);
+    // A role that sees no one is not refused a list it is not asked for.
+    if (!sees) {
+      setList([]);
+      return;
+    }
+    setList(await members(backend.serverFetch, server, session, link.workspaceId));
+    setCustom(
+      customOn
+        ? ((await customRoles(backend.serverFetch, server, session, link.workspaceId)) ?? [])
         : [],
     );
-  }, [token, server, link.workspaceId]);
+    setWaiting(
+      invites ? await invitations(backend.serverFetch, server, session, link.workspaceId) : [],
+    );
+  }, [token, server, link.workspaceId, sees, invites, customOn]);
 
   useEffect(() => {
     load().catch((reason: unknown) => {
@@ -110,7 +186,10 @@ export function MembersDialog(props: {
   };
 
   const myRole = list?.find((member) => member.id === me)?.role ?? "guest";
-  const manages = myRole === "owner" || myRole === "admin";
+  const known = custom ?? [];
+  const inviteChoices = invites ? invitesTo(myRole, may, known) : [];
+  const inviting =
+    inviteChoices.find((choice) => choice.value === inviteValue)?.value ?? inviteChoices[0]?.value;
 
   return (
     <div
@@ -133,11 +212,22 @@ export function MembersDialog(props: {
         }}
       >
         <h2 id="members-title">{t("membersTitle", { workspace: link.workspaceName })}</h2>
-        {list === undefined ? null : (
+        {sees ? null : <p>{t("membersSeesNone", { workspace: link.workspaceName })}</p>}
+        {list === undefined || !sees ? null : (
           <ul className="member-list" aria-label={t("membersList")}>
             {list.map((member) => {
               const placed = member.groups[0];
-              const choices = member.id === me ? [] : rolesFor(myRole, member.role, placed?.role);
+              const choices =
+                member.id === me ? [] : rolesFor(myRole, may, member.role, placed?.role, known);
+              const ownCustom =
+                member.customRole === null
+                  ? undefined
+                  : known.find((role) => role.id === member.customRole?.id);
+              const current = valueOf(ownCustom?.base ?? member.role, ownCustom?.id ?? null);
+              const shown = member.customRole?.name ?? roleName(member.role);
+              const options = choices.some((choice) => choice.value === current)
+                ? choices
+                : [{ value: current, label: shown }, ...choices];
               return (
                 <li key={member.id}>
                   <span className="member-name">
@@ -149,21 +239,24 @@ export function MembersDialog(props: {
                     {member.groups.length === 0 ? null : (
                       <span className="hint">
                         {t("membersThroughGroup", {
-                          group: member.groups.map((group) => group.name).join(", "),
+                          group: member.groups.map(groupLabel).join(", "),
                         })}
                       </span>
                     )}
                   </span>
                   <span className="hint">{member.email}</span>
                   {choices.length === 0 ? (
-                    <span className="member-role">{roleName(member.role)}</span>
+                    <span className="member-role">{shown}</span>
                   ) : (
                     <select
                       aria-label={t("membersRoleOf", { name: member.name })}
-                      value={member.role}
+                      value={current}
                       disabled={busy}
                       onChange={(event) => {
-                        const role = event.target.value;
+                        const label =
+                          options.find((choice) => choice.value === event.target.value)?.label ??
+                          "";
+                        const { role, customRole } = readValue(event.target.value);
                         act(async () => {
                           await setMemberRole(
                             backend.serverFetch,
@@ -172,22 +265,21 @@ export function MembersDialog(props: {
                             link.workspaceId,
                             member.id,
                             role,
+                            customRole,
                           );
                           await load();
-                          setStatus(
-                            t("membersRoleChanged", { name: member.name, role: roleName(role) }),
-                          );
+                          setStatus(t("membersRoleChanged", { name: member.name, role: label }));
                         });
                       }}
                     >
-                      {choices.map((role) => (
-                        <option key={role} value={role}>
-                          {roleName(role)}
+                      {options.map((choice) => (
+                        <option key={choice.value} value={choice.value}>
+                          {choice.label}
                         </option>
                       ))}
                     </select>
                   )}
-                  {member.id !== me && placed === undefined && removes(myRole, member.role) ? (
+                  {member.id !== me && placed === undefined && removes(myRole, may, member.role) ? (
                     <button
                       type="button"
                       className="quiet danger"
@@ -214,19 +306,21 @@ export function MembersDialog(props: {
             })}
           </ul>
         )}
-        {manages ? (
+        {inviting === undefined ? null : (
           <form
             className="member-invite"
             onSubmit={(event) => {
               event.preventDefault();
+              const { role, customRole } = readValue(inviting);
               act(async () => {
                 const created = await invite(
                   backend.serverFetch,
                   server,
                   await token(),
                   link.workspaceId,
-                  inviteRole,
+                  role,
                   inviteEmail,
+                  customRole,
                 );
                 setMade(invitationLink(server, created.token));
                 setInviteEmail("");
@@ -239,13 +333,16 @@ export function MembersDialog(props: {
               <label className="field">
                 {t("membersInviteRole")}
                 <select
-                  value={inviteRole}
+                  value={inviting}
                   onChange={(event) => {
-                    setInviteRole(event.target.value);
+                    setInviteValue(event.target.value);
                   }}
                 >
-                  <option value="member">{t("role_member")}</option>
-                  {myRole === "owner" ? <option value="admin">{t("role_admin")}</option> : null}
+                  {inviteChoices.map((choice) => (
+                    <option key={choice.value} value={choice.value}>
+                      {choice.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="field">
@@ -300,7 +397,7 @@ export function MembersDialog(props: {
               </div>
             )}
           </form>
-        ) : null}
+        )}
         {waiting.length === 0 ? null : (
           <section aria-labelledby="invitations-title">
             <h3 id="invitations-title">{t("membersWaiting")}</h3>
@@ -308,7 +405,9 @@ export function MembersDialog(props: {
               {waiting.map((item) => (
                 <li key={item.id}>
                   <span className="member-name">{item.email ?? t("membersAnyone")}</span>
-                  <span className="member-role">{roleName(item.role)}</span>
+                  <span className="member-role">
+                    {item.customRole?.name ?? roleName(item.role)}
+                  </span>
                   <span className="hint">
                     {t("membersExpires", { date: expiry.format(Date.parse(item.expiresAt)) })}
                   </span>
@@ -337,6 +436,21 @@ export function MembersDialog(props: {
             </ul>
           </section>
         )}
+        {customOn && myRole === "owner" && custom !== undefined ? (
+          <MemberRoles
+            link={link}
+            roles={custom}
+            busy={busy}
+            token={token}
+            act={(work) => {
+              act(async () => {
+                const said = await work();
+                await load();
+                setStatus(said);
+              });
+            }}
+          />
+        ) : null}
         {status === undefined ? null : <p role="status">{status}</p>}
         {error === undefined ? null : <p role="alert">{error}</p>}
         <div className="dialog-actions">
