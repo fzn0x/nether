@@ -17,7 +17,26 @@ export interface ServerState {
   /** Whether an address may be `http:`, where NETHER_INTEGRATIONS_PRIVATE allows some. */
   readonly http: boolean;
   readonly connections: readonly KeptConnection[];
+  /** The services the account connects to through the admin's app there, as `github` (ADR 0090). */
+  readonly apps: readonly string[];
 }
+
+/** How a start through the admin's app stands: waiting for the service, asking on its page, or done. */
+export interface StartState {
+  readonly status: "waiting" | "asking" | "connected" | "cancelled" | "failed" | "expired";
+  readonly message?: string;
+  /** The connection it made, once connected. */
+  readonly connection?: string;
+}
+
+const startStatuses: readonly StartState["status"][] = [
+  "waiting",
+  "asking",
+  "connected",
+  "cancelled",
+  "failed",
+  "expired",
+];
 
 /** A connection as the person types it, for the server to check and keep. */
 export interface ConnectionInput {
@@ -139,6 +158,33 @@ export class ServerConnections {
       keeps: answer.keepsConnections === true,
       http: answer.http === true,
       connections: readKeptConnections(answer.connections),
+      apps: Array.isArray(answer.apps)
+        ? (answer.apps as unknown[]).filter((each): each is string => typeof each === "string")
+        : [],
+    };
+  }
+
+  /** Begins connecting through the admin's app: the address at the service to open, and the start to wait on. */
+  async start(service: string): Promise<{ readonly id: string; readonly address: string }> {
+    const answer = record(
+      await this.#call(`/api/integrations/${encodeURIComponent(service)}/start`, {
+        method: "POST",
+      }),
+    );
+    if (typeof answer.id !== "string" || typeof answer.address !== "string") {
+      throw new Error(t("serverOddAnswer", { server: this.base }));
+    }
+    return { id: answer.id, address: answer.address };
+  }
+
+  /** How a start stands. */
+  async startState(id: string): Promise<StartState> {
+    const answer = record(await this.#call(`/api/integrations/starts/${encodeURIComponent(id)}`));
+    const status = startStatuses.find((each) => each === answer.status) ?? "failed";
+    return {
+      status,
+      ...(typeof answer.message === "string" ? { message: answer.message } : {}),
+      ...(typeof answer.connection === "string" ? { connection: answer.connection } : {}),
     };
   }
 

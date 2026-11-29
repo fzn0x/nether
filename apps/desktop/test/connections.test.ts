@@ -446,6 +446,38 @@ describe("ConnectionsHub, with the account's server", () => {
     );
   });
 
+  it("starts connecting through the admin's app, and reads how the start stands", async () => {
+    const asked: string[] = [];
+    const answers: unknown[] = [
+      { id: "st1", address: "https://github.com/login/oauth/authorize?state=x" },
+      { status: "asking" },
+      { status: "connected", connection: "s9" },
+      { status: "odd" },
+    ];
+    const server = new ServerConnections(
+      (input, init) => {
+        asked.push(
+          `${init?.method ?? "GET"} ${new URL(input instanceof Request ? input.url : input).pathname}`,
+        );
+        return Promise.resolve(Response.json(answers.shift() ?? {}));
+      },
+      "https://nether.example.org",
+      () => Promise.resolve("t1"),
+    );
+    expect(await server.start("github")).toEqual({
+      id: "st1",
+      address: "https://github.com/login/oauth/authorize?state=x",
+    });
+    expect(await server.startState("st1")).toEqual({ status: "asking" });
+    expect(await server.startState("st1")).toEqual({ status: "connected", connection: "s9" });
+    expect(await server.startState("st1")).toEqual({ status: "failed" });
+    await expect(server.start("github")).rejects.toThrow("nether.example.org");
+    expect(asked.slice(0, 2)).toEqual([
+      "POST /api/integrations/github/start",
+      "GET /api/integrations/starts/st1",
+    ]);
+  });
+
   it("says why the server would not, in its words or the app's", async () => {
     const gone = new ServerConnections(
       () => Promise.reject(new TypeError("offline")),

@@ -19,6 +19,7 @@ import {
 import type { Service } from "@nether/plugin-api";
 import { type SyntheticEvent, useCallback, useEffect, useId, useState } from "react";
 import type { ConnectionsHub, ListedConnection, Where } from "./connections.ts";
+import { backend } from "./backend.ts";
 import { type MessageKey, t } from "./messages.ts";
 import { CheckFailed, type ConnectionInput, type ServerState } from "./serverConnections.ts";
 
@@ -579,6 +580,71 @@ interface Adding {
   readonly service: FormService;
 }
 
+/** How often a start is asked about while the person connects in the browser, and for how long. */
+const startPoll = 2000;
+const startTries = 300;
+
+/**
+ * **Connect with GitHub through nether.example.org**: the server's start,
+ * the service's page opened in the system's browser, and the start asked
+ * about until the person answers on its page (ADR 0090).
+ */
+function ConnectThrough(props: {
+  readonly hub: ConnectionsHub;
+  readonly service: string;
+  readonly server: string;
+}) {
+  const { hub, service, server } = props;
+  const [status, setStatus] = useState<string | undefined>();
+  const [error, setError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  const connect = () => {
+    const through = hub.server;
+    if (through === undefined) return;
+    setBusy(true);
+    setError(undefined);
+    void (async () => {
+      try {
+        const started = await through.start(service);
+        void backend.openUrl(started.address);
+        setStatus(t("githubWaiting"));
+        for (let tried = 0; tried < startTries; tried++) {
+          await new Promise((resolve) => setTimeout(resolve, startPoll));
+          const state = await through.startState(started.id);
+          if (state.status === "connected") {
+            await hub.serverChanged();
+            const made = (await hub.list()).find((each) => each.id === state.connection);
+            setStatus(t("githubConnected", { account: made?.account ?? "" }));
+            return;
+          }
+          if (state.status !== "waiting" && state.status !== "asking") {
+            setStatus(undefined);
+            setError(t("githubNotConnected", { reason: state.message ?? state.status }));
+            return;
+          }
+        }
+        setStatus(undefined);
+      } catch (reason) {
+        setStatus(undefined);
+        setError(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+  return (
+    <>
+      <div className="ai-provider-actions">
+        <button type="button" disabled={busy} onClick={connect}>
+          {t("githubConnectThrough", { server })}
+        </button>
+      </div>
+      {status === undefined ? null : <p role="status">{status}</p>}
+      {error === undefined ? null : <p role="alert">{error}</p>}
+    </>
+  );
+}
+
 /** One place connections are kept: its connections, with what each may do, and its forms. */
 function Kept(props: {
   readonly hub: ConnectionsHub;
@@ -806,6 +872,9 @@ export function ConnectionsSettings(props: {
                   }))}
                   adds={state.on && state.keeps}
                 />
+                {state.on && state.apps.includes("github") ? (
+                  <ConnectThrough hub={hub} service="github" server={server.host} />
+                ) : null}
               </>
             )}
           </>

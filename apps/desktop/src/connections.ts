@@ -94,6 +94,11 @@ export class ConnectionsHub {
     for (const listener of this.#listeners) listener();
   }
 
+  /** Reads the server's connections again, as after a connection made in the browser, and tells of it. */
+  serverChanged(): Promise<void> {
+    return this.#changedOnServer();
+  }
+
   /** Tells of a change made on the server, once what it keeps is read again. */
   async #changedOnServer(): Promise<void> {
     await this.serverState().catch(() => undefined);
