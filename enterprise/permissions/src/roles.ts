@@ -26,6 +26,7 @@ import {
   unmanagedUnits,
 } from "@nether/server/src/places.ts";
 import { accountOf, signedIn } from "@nether/server/src/sessions.ts";
+import { Refused, hasControl, refusing } from "./refusals.ts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 /** The most custom roles a workspace has. */
@@ -101,24 +102,6 @@ interface RoleChange {
 const noWorkspace = "This account is in no such workspace.";
 const noRole = "This workspace has no such custom role.";
 const ownersOnly = "Only the workspace's owners make, change and remove its custom roles.";
-
-/** A refusal thrown inside a transaction, so it rolls back what it did. */
-class Refused extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-/** Whether a text has a control character, below the space. */
-function hasControl(text: string): boolean {
-  for (let at = 0; at < text.length; at++) {
-    if (text.charCodeAt(at) < 0x20) return true;
-  }
-  return false;
-}
 
 /** A name as kept: trimmed, and not one of the built-in roles'; or why not. */
 function nameOf(given: string): string | Refused {
@@ -401,17 +384,4 @@ async function listRoles(db: Database, workspace: string) {
       readNumber(row, "groups"),
     );
   });
-}
-
-/** Runs a route's work, answering a refusal it throws with its status and why. */
-async function refusing(
-  reply: FastifyReply,
-  work: () => Promise<FastifyReply | object>,
-): Promise<FastifyReply | object> {
-  try {
-    return await work();
-  } catch (error) {
-    if (error instanceof Refused) return fail(reply, error.status, error.message);
-    throw error;
-  }
 }
