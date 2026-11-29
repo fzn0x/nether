@@ -420,9 +420,17 @@ jobs:
           name: release-android
           path: ${{ runner.temp }}/android/
 
+  # Publish waits for the Flatpaks, but goes out without one whose job
+  # failed: an outage of Flathub's runtimes then holds back no other
+  # download. Run the failed jobs again to add it to the release.
   publish:
     name: Publish
     needs: [desktop, setup, linux, flatpak, server, chart, clipper, android]
+    if: >-
+      ${{ !cancelled() && needs.desktop.result == 'success' && needs.setup.result == 'success'
+      && needs.linux.result == 'success' && needs.server.result == 'success'
+      && needs.chart.result == 'success' && needs.clipper.result == 'success'
+      && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -441,8 +449,17 @@ jobs:
           cat SHA256SUMS
           cd ..
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
+          # The downloads, without the row of a Flatpak whose job failed.
+          downloads="$RUNNER_TEMP/downloads.md"
+          cp .github/release-notes.md "$downloads"
+          for arch in amd64 arm64; do
+            if [ ! -f "release/nether-$version-linux-$arch.flatpak" ]; then
+              echo "::warning::The release has no $arch Flatpak: its job failed. Run the failed jobs again to add it."
+              sed -i "/-linux-$arch\.flatpak/d" "$downloads"
+            fi
+          done
           {
-            cat .github/release-notes.md | sed "s|{version}|$version|g; s|{url}|$url|g"
+            sed "s|{version}|$version|g; s|{url}|$url|g" "$downloads"
             echo
             echo "## What's in $version"
             echo
@@ -465,6 +482,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s extglob
+          if have="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"; then
+            # A failed Flatpak job run again: the release is out, and gets
+            # the files it lacks, the checksums and the notes with them.
+            for path in release/*; do
+              file="$(basename "$path")"
+              grep -qxF -- "$file" <<<"$have" || gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "$path"
+            done
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber release/SHA256SUMS
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Nether $GITHUB_REF_NAME" --notes-file notes.md --latest \
             release/!(update-*.json)
