@@ -25,6 +25,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Start menu shortcut and its entry in Settings with the version, check
   that the portable zip holds the same files, and uninstall it again
   (#263).
+- An rpm for Fedora, openSUSE and other RPM systems, and the AppImage for
+  Arm64 too: `nether-<version>-linux-<arch>.rpm` and
+  `nether-<version>-linux-<arch>.AppImage`, for x64 and Arm64. The rpm
+  installs the Debian package's files and requires GTK 3 and WebKitGTK
+  4.1 by their libraries' names. CI and each release make both on a
+  runner of each architecture, with nfpm, appimagetool and the AppImage
+  runtime pinned by SHA-256, and check them there: dnf installs the rpm in
+  a Fedora container, apt installs the Debian package, each resolving all
+  they need, and the AppImage unpacks with the app of its architecture
+  (#264).
 
 ### Changed
 

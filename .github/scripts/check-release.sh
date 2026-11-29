@@ -30,7 +30,10 @@ downloads=(
   "nether-$version-macos-universal.dmg"
   "nether-$version-linux-amd64.deb"
   "nether-$version-linux-arm64.deb"
+  "nether-$version-linux-amd64.rpm"
+  "nether-$version-linux-arm64.rpm"
   "nether-$version-linux-amd64.AppImage"
+  "nether-$version-linux-arm64.AppImage"
   "nether-$version-linux-amd64.flatpak"
   install.sh
   "nether-$version-android.apk"

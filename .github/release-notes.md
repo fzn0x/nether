@@ -29,7 +29,10 @@ and the server.
 | Linux (x64 and Arm64), updating itself | `curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh \| sh` |
 | Debian and Ubuntu (x64) | [nether-{version}-linux-amd64.deb]({url}/nether-{version}-linux-amd64.deb) |
 | Debian and Ubuntu (Arm64) | [nether-{version}-linux-arm64.deb]({url}/nether-{version}-linux-arm64.deb) |
+| Fedora, openSUSE and other RPM systems (x64) | [nether-{version}-linux-amd64.rpm]({url}/nether-{version}-linux-amd64.rpm) |
+| Fedora, openSUSE and other RPM systems (Arm64) | [nether-{version}-linux-arm64.rpm]({url}/nether-{version}-linux-arm64.rpm) |
 | Linux, any (x64) | [nether-{version}-linux-amd64.AppImage]({url}/nether-{version}-linux-amd64.AppImage), or the [Flatpak bundle]({url}/nether-{version}-linux-amd64.flatpak) |
+| Linux, any (Arm64) | [nether-{version}-linux-arm64.AppImage]({url}/nether-{version}-linux-arm64.AppImage) |
 | The server (amd64 and arm64) | `ghcr.io/fzn0x/nether-server:{version}`, started with PostgreSQL and Valkey by the [`docker-compose.yml`](https://github.com/fzn0x/nether/blob/v{version}/deploy/docker/docker-compose.yml): see [Run a server](https://fzn0x.github.io/nether/self-hosting/) |
 | The server on Kubernetes | `helm install nether oci://ghcr.io/fzn0x/charts/nether --version {version}`: see [Kubernetes](https://fzn0x.github.io/nether/kubernetes/) |
 | Android 7 or later | [nether-{version}-android.apk]({url}/nether-{version}-android.apk), installed over the last one; see [On Android](https://fzn0x.github.io/nether/install/#on-android) |
@@ -39,9 +42,10 @@ and the server.
 Nether installed from the Windows installer, the macOS disk image or the
 Linux install script updates itself, asking first; it can be turned off.
 So does a portable copy from the zip, when its folder can be written.
-The Debian package, the AppImage and the Flatpak do not: download the
-next release when it comes. On Linux, Nether needs GTK 3 and WebKitGTK
-4.1 (`sudo apt install libwebkit2gtk-4.1-0` on Debian and Ubuntu); on
+The Debian package, the rpm, the AppImage and the Flatpak do not:
+download the next release when it comes. On Linux, Nether needs GTK 3 and
+WebKitGTK 4.1, which the Debian package and the rpm bring (`sudo apt
+install libwebkit2gtk-4.1-0` on Debian and Ubuntu for the others); on
 Windows 10, the WebView2 Runtime, which Windows 11 has. `SHA256SUMS`
 lists every file's checksum.
 
@@ -63,4 +67,4 @@ them the first time:
 - **macOS**: macOS says Nether cannot be opened. Open **System Settings**,
   **Privacy & Security**, and click **Open Anyway** beside Nether; or run
   `xattr -dr com.apple.quarantine /Applications/Nether.app`.
-- **Linux**: make the AppImage executable, `chmod +x nether-{version}-linux-amd64.AppImage`.
+- **Linux**: make the AppImage executable, `chmod +x nether-{version}-linux-*.AppImage`.

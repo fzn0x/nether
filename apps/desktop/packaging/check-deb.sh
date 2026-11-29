@@ -38,6 +38,11 @@ for path in /usr/bin/nether /opt/nether/nether /opt/nether/libmygo-sqlite3.so /u
     status=1
   fi
 done
+# A build made on Windows keeps no file modes, so its app would not start.
+if [ ! -x /opt/nether/nether ]; then
+  echo "/opt/nether/nether is not a program." >&2
+  status=1
+fi
 # The app and its SQLite library find what they link to, and the GTK and
 # WebKitGTK the app opens when it starts.
 for file in /opt/nether/nether /opt/nether/libmygo-sqlite3.so; do
