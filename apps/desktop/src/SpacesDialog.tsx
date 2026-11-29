@@ -27,11 +27,13 @@ export function SpacesDialog(props: {
   readonly link: VaultLink;
   /** What the account's roles may do in the workspace. */
   readonly may: RoleMay;
+  /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
+  readonly groups: boolean;
   /** The vault's top-level folders, which a new teamspace may take. */
   readonly folders: readonly string[];
   readonly onClose: () => void;
 }) {
-  const { link, may, folders, onClose } = props;
+  const { link, may, groups, folders, onClose } = props;
   const [list, setList] = useState<readonly ServerUnit[] | undefined>();
   const [name, setName] = useState("");
   const [managing, setManaging] = useState<string | undefined>();
@@ -146,6 +148,7 @@ export function SpacesDialog(props: {
               unit={managed.id}
               kind="team"
               may={may}
+              groups={groups}
               onStatus={setStatus}
               onError={setError}
             />

@@ -683,8 +683,12 @@ access alone, which places no one.
 - Taking a directory's group out of a workspace, or its offer back, takes
   its grants there with it. Turned off, groups' grants open nothing.
 
-The apps' Share and Members dialogs and the console's offers come in a
-later release; the server's routes have them now.
+Groups are made and given access in the apps' **Workspace members** and
+**Share this page** dialogs, and in **Spaces**. On the console's
+**Permissions** page, **Groups offered to workspaces** offers one of your
+directories' groups to a workspace for access alone: choose the group and
+the workspace, then **Offer the group**. **Take back** ends an offer, and
+its grants there go with it unless the group is placed there too.
 
 ## Audit logs
 

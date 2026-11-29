@@ -862,6 +862,178 @@ export async function deleteRole(
   });
 }
 
+/** A group a workspace may grant teamspaces and pages to (ADR 0089). */
+export interface WorkspaceGroup {
+  readonly id: string;
+  readonly name: string;
+  /** The workspace's own group, or a directory's. */
+  readonly kind: "workspace" | "directory";
+  /** A directory's group's directory. */
+  readonly directory: { readonly id: string; readonly name: string } | null;
+  /** The role a directory's group gives here, mapped; null when it is offered for access alone. */
+  readonly role: string | null;
+  /** How many of its members are in the workspace. */
+  readonly members: number;
+  /** An own group's members, to a role that manages them; none otherwise. */
+  readonly people: readonly string[] | undefined;
+}
+
+function groupOf(value: unknown, base: string): WorkspaceGroup {
+  const group = record(value);
+  const directory = record(group.directory);
+  return {
+    id: text(group.id, base),
+    name: text(group.name, base),
+    kind: group.kind === "workspace" ? "workspace" : "directory",
+    directory:
+      typeof directory.id === "string" && typeof directory.name === "string"
+        ? { id: directory.id, name: directory.name }
+        : null,
+    role: typeof group.role === "string" ? group.role : null,
+    members: typeof group.members === "number" ? group.members : 0,
+    people: Array.isArray(group.people)
+      ? (group.people as unknown[]).filter((each): each is string => typeof each === "string")
+      : undefined,
+  };
+}
+
+/** Sends a request to a workspace's advanced permissions; undefined while they are off, or for an older server. */
+async function whilePermissions(work: () => Promise<unknown>): Promise<unknown> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof ServerError && error.status === 404) return undefined;
+    throw error;
+  }
+}
+
+/** The groups a workspace may grant to, by name; undefined while advanced permissions are off. */
+export async function workspaceGroups(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+): Promise<WorkspaceGroup[] | undefined> {
+  const answer = await whilePermissions(() =>
+    request(fetcher, base, `/api/workspaces/${workspaceId}/groups`, { token }),
+  );
+  if (answer === undefined) return undefined;
+  const list = record(answer).groups;
+  return Array.isArray(list) ? list.map((each: unknown) => groupOf(each, base)) : [];
+}
+
+/** Makes one of the workspace's own groups, with its members. */
+export async function makeGroup(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  name: string,
+  members: readonly string[] = [],
+): Promise<string> {
+  const answer = record(
+    await request(fetcher, base, `/api/workspaces/${workspaceId}/groups`, {
+      token,
+      body: { name: name.trim(), members },
+    }),
+  );
+  return text(answer.id, base);
+}
+
+export async function renameGroup(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  groupId: string,
+  name: string,
+): Promise<void> {
+  await request(fetcher, base, `/api/workspaces/${workspaceId}/groups/${groupId}`, {
+    method: "PATCH",
+    token,
+    body: { name: name.trim() },
+  });
+}
+
+export async function deleteGroup(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  groupId: string,
+): Promise<void> {
+  await request(fetcher, base, `/api/workspaces/${workspaceId}/groups/${groupId}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
+/** Adds a member to one of the workspace's own groups, or takes them out. */
+export async function setGroupMember(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  groupId: string,
+  userId: string,
+  member: boolean,
+): Promise<void> {
+  await request(
+    fetcher,
+    base,
+    `/api/workspaces/${workspaceId}/groups/${groupId}/members/${userId}`,
+    { method: member ? "PUT" : "DELETE", token },
+  );
+}
+
+/** A group granted a unit, with how many of its members are here; whom, to those with full access. */
+export interface UnitGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: "workspace" | "directory";
+  readonly level: string;
+  readonly members: number;
+  readonly people: readonly string[] | undefined;
+}
+
+/** The groups granted a teamspace or a shared page; undefined while advanced permissions are off. */
+export async function unitGroups(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  unit: string,
+): Promise<UnitGroup[] | undefined> {
+  const answer = await whilePermissions(() =>
+    request(fetcher, base, `/api/workspaces/${workspaceId}/units/${unit}/groups`, { token }),
+  );
+  if (answer === undefined) return undefined;
+  const list = record(answer).groups;
+  return Array.isArray(list)
+    ? list.map((each: unknown) => {
+        const group = groupOf(each, base);
+        return { ...group, level: text(record(each).level, base) };
+      })
+    : [];
+}
+
+/** Grants a group a level in a unit, or a new one; or, with none, takes its grant away. */
+export async function setGroupGrant(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  unit: string,
+  groupId: string,
+  level: string | null,
+): Promise<void> {
+  await request(fetcher, base, `/api/workspaces/${workspaceId}/units/${unit}/groups/${groupId}`, {
+    method: level === null ? "DELETE" : "PUT",
+    token,
+    ...(level === null ? {} : { body: { level } }),
+  });
+}
+
 /** An invitation waiting to be accepted. */
 export interface Invitation {
   readonly id: string;

@@ -1710,6 +1710,69 @@ test("the admin console adds a directory, whose token, shown once, opens its SCI
   expect(problems).toEqual([]);
 });
 
+test("the admin console offers a directory's group to a workspace, and takes the offer back", async ({
+  page,
+}) => {
+  const problems = problemsOf(page);
+  await signIn(page, { email: "ada@example.org", password: "a long password" });
+  await page.goto("/admin");
+  const provisioning = page.getByRole("checkbox", { name: "Provisioning, by SCIM and LDAP" });
+  const advanced = page.getByRole("checkbox", { name: "Advanced permissions" });
+  await provisioning.check();
+  await advanced.check();
+  const directories = page.getByRole("region", { name: "Directories" });
+  try {
+    await directories.getByRole("button", { name: "Add a directory" }).click();
+    await directories.getByRole("textbox", { name: "Short name" }).fill("offers");
+    await directories.getByRole("textbox", { name: "Name", exact: true }).fill("Offers");
+    await directories.getByRole("textbox", { name: "Email domains" }).fill("offers.example");
+    await directories.getByRole("button", { name: "Add", exact: true }).click();
+    const offers = directories.getByRole("listitem").filter({ hasText: "Offers" });
+    await offers.getByRole("button", { name: "Make a token" }).click();
+    const token = await offers.getByRole("textbox", { name: "The new token" }).inputValue();
+    const pushed = await page.request.post("/api/scim/offers/v2/Groups", {
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/scim+json" },
+      data: { displayName: "Readers", members: [] },
+    });
+    expect(pushed.status()).toBe(201);
+    // The page lists the group once it loads again.
+    await page.reload();
+    const permissions = page.getByRole("region", { name: "Permissions" });
+    await permissions
+      .getByRole("combobox", { name: "Group" })
+      .selectOption({ label: "Readers (Offers)" });
+    await permissions.getByRole("combobox", { name: "Workspace" }).selectOption({ label: "Team" });
+    await permissions.getByRole("button", { name: "Offer the group" }).click();
+    await expect(permissions.getByRole("status")).toHaveText("Readers is offered to Team.");
+    await expect(permissions.getByRole("listitem")).toContainText([
+      "Readers, from Offers, to Team",
+    ]);
+    expect(await violations(page)).toEqual([]);
+    await permissions
+      .getByRole("button", { name: "Take back the offer of Readers to Team" })
+      .click();
+    await expect(permissions.getByRole("status")).toHaveText(
+      "Readers is no longer offered to Team.",
+    );
+    await expect(permissions).toContainText("No group is offered to a workspace.");
+  } finally {
+    const offers = directories.getByRole("listitem").filter({ hasText: "Offers" });
+    if ((await offers.count()) > 0) {
+      await offers.getByRole("button", { name: "Remove" }).click();
+      await offers.getByRole("button", { name: "Remove" }).click();
+      await expect(directories.getByRole("status")).toHaveText("Offers was removed.");
+    }
+    await provisioning.uncheck();
+    // Off, the confirmation answered if it asks.
+    await advanced.click();
+    await page
+      .getByRole("button", { name: "Turn advanced permissions off" })
+      .click({ timeout: 5000 })
+      .catch(() => undefined);
+  }
+  expect(problems).toEqual([]);
+});
+
 test("the admin console adds an LDAP directory from a preset, and says why it cannot reach it", async ({
   page,
 }) => {

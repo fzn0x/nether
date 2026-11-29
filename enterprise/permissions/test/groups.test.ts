@@ -156,7 +156,20 @@ describe("a workspace's own group", () => {
     expect(await levels(test, bea)).toMatchObject({ [design]: "edit" });
     expect(await levels(test, cal)).not.toHaveProperty(design);
     expect((await call(test, bea, "GET", `/units/${design}/groups`)).json()).toEqual({
-      groups: [{ id: writers, name: "Writers", kind: "workspace", level: "edit" }],
+      groups: [{ id: writers, name: "Writers", kind: "workspace", level: "edit", members: 1 }],
+    });
+    // Those with full access learn which members it reaches.
+    expect((await call(test, owner(test), "GET", `/units/${design}/groups`)).json()).toEqual({
+      groups: [
+        {
+          id: writers,
+          name: "Writers",
+          kind: "workspace",
+          level: "edit",
+          members: 1,
+          people: [bea.id],
+        },
+      ],
     });
 
     // Joining the group opens it; leaving closes it.

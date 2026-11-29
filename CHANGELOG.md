@@ -89,6 +89,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   takes the group's grants. The Features page says how many custom roles
   and groups' grants turning the feature off changes, and asks first
   (#221, part 4).
+- Advanced permissions, fifth part: groups in the apps. The Share dialog
+  and Spaces give a teamspace or a page to groups beside people, each
+  with how many of its members are here, and mark a person a group reaches
+  too. The Members dialog lists the workspace's groups, its own and a
+  directory's placed or offered, and roles that manage members make,
+  rename and delete its own and change their members. The console's
+  Permissions page offers a directory's group to a workspace for access
+  alone, and takes the offer back (#221, part 5).
 
 - GitHub, and OAuth with the admin's own apps (ADR 0090, part 4). A link
   to a GitHub issue or pull request alone on its line previews as a card:
