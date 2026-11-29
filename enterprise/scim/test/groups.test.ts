@@ -293,7 +293,7 @@ describe("a group's places", () => {
           workspaces: [{ id: test.workspaceId, name: "Team", role: "member", customRole: null }],
         },
       ],
-      workspaces: [{ id: test.workspaceId, name: "Team" }],
+      workspaces: [{ id: test.workspaceId, name: "Team", customRoles: [] }],
     });
     expect((await admin(test, "GET", "/api/admin/directories/none/groups")).statusCode).toBe(404);
   });
