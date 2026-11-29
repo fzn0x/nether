@@ -66,16 +66,23 @@ does for every change, each on a machine of the build's architecture:
 ```sh
 sh packaging/rpm.sh build/linux-<arch>        # nether-<version>-linux-<arch>.rpm
 sh packaging/appimage.sh build/linux-<arch>   # nether-<version>-linux-<arch>.AppImage
+# The Flatpak packs the build's archive, from packaging/flatpak/dist/.
+mkdir -p packaging/flatpak/dist
+cp build/linux-<arch>/nether-<version>-linux-<arch>.tar.gz packaging/flatpak/dist/nether-linux-<arch>.tar.gz
 flatpak-builder --user --install out packaging/flatpak/io.github.fzn0x.Nether.yml
 ```
 
 The rpm holds the Debian package's files, packed again with nfpm, and the
 AppImage the app with its SQLite library; both scripts download their
-tools, pinned by SHA-256. All of them use the system's, or the Flatpak
-runtime's, GTK and WebKitGTK. `sh packaging/check-rpm.sh <rpm>` installs
-the rpm with dnf in a Fedora container (it needs Docker), checks it, and
-removes it, and `sh packaging/check-appimage.sh <AppImage>` unpacks an
-AppImage and checks that it holds the app of its architecture.
+tools, pinned by SHA-256. The Flatpak runs on the GNOME 51 runtime. All of
+them use the system's, or the Flatpak runtime's, GTK and WebKitGTK.
+`sh packaging/check-rpm.sh <rpm>` installs the rpm with dnf in a Fedora
+container (it needs Docker), checks it, and removes it;
+`sh packaging/check-appimage.sh <AppImage>` unpacks an AppImage and checks
+that it holds the app of its architecture; and
+`bash packaging/flatpak/check.sh <bundle>` installs a Flatpak bundle,
+checks its permissions, its files and its architecture, loads its
+libraries in the sandbox, and uninstalls it.
 
 A release names each download `nether-<version>-<os>-<arch>[-kind].<ext>`
 from its build folder, `build/<target>/`:
@@ -88,7 +95,7 @@ from its build folder, `build/<target>/`:
 | The Debian package | `nether-<version>-linux-amd64.deb`, `nether-<version>-linux-arm64.deb` |
 | The rpm | `nether-<version>-linux-amd64.rpm`, `nether-<version>-linux-arm64.rpm` |
 | The AppImage | `nether-<version>-linux-amd64.AppImage`, `nether-<version>-linux-arm64.AppImage` |
-| The Flatpak bundle | `nether-<version>-linux-amd64.flatpak` |
+| The Flatpak bundle | `nether-<version>-linux-amd64.flatpak`, `nether-<version>-linux-arm64.flatpak` |
 
 The files installed apps update from keep the names `mygo build` gives
 them, since each manifest names its own archive and deltas:
