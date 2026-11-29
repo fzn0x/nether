@@ -75,6 +75,8 @@ export function isComments(document: string): boolean {
 /** What a sync connection knows of who opened it. */
 interface SyncContext {
   readonly userId: string;
+  /** The account a share link's visit is, for a link for a workspace's domains (ADR 0089). */
+  readonly account?: string;
   /** Where its connection came from, for what it changes to be told of (ADR 0081). */
   readonly address?: string | null;
   readonly userAgent?: string | null;
@@ -515,6 +517,7 @@ export async function registerSync(
       const visit = await visitOf(
         db,
         policies,
+        permissions,
         token === ""
           ? socketVisitToken(requestHeaders)
           : token.startsWith(visitPrefix)
@@ -530,7 +533,12 @@ export async function registerSync(
           !name.document.startsWith("vault") &&
           (visit.level === "edit" || (visit.level === "comment" && isComments(name.document)));
         if (!writes) connectionConfig.readOnly = true;
-        return { userId: visitor(visit.link), via: "sync" };
+        // A visit of a link for the domains is its account's too, closed with its other connections.
+        return {
+          userId: visitor(visit.link),
+          via: "sync",
+          ...(visit.account === null ? {} : { account: visit.account }),
+        };
       }
       // A document of a unit the account may not open is refused as one not there.
       throw new Error(refused);
@@ -777,7 +785,9 @@ export async function registerSync(
         for (const connection of document.getConnections()) {
           const context = connection.context as Partial<SyncContext> | undefined;
           // The socket, with every document on it: the app connects again.
-          if (context?.userId === userId) connection.webSocket.close(4403, "Access changed");
+          if (context?.userId === userId || context?.account === userId) {
+            connection.webSocket.close(4403, "Access changed");
+          }
         }
       }
     },

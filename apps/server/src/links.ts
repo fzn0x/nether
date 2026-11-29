@@ -5,6 +5,9 @@
 // as its hash, which the sync server takes for that page's unit alone, and
 // the attachments route for its workspace's files, by their hash. A data
 // policy (ADR 0088) may let a workspace's links only view, or open nothing.
+// While a workspace shares within its domains (ADR 0089), its new links are
+// for them: one opens only for someone signed in with a proved address at
+// them, whose visit is theirs; and its links for anyone are paused.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { readCookies } from "./cookies.ts";
@@ -12,7 +15,15 @@ import { type DataPolicy, linksOff, linksViewOnly } from "./dataPolicies.ts";
 import { type Database, type Queryable, readText, readTextOrNull, readTime } from "./db.ts";
 import { fail, limitByAddress, passwordField, tokenField, uuidField } from "./http.ts";
 import { hashPassword, verifyPassword } from "./passwords.ts";
-import { accountOf, newToken, signedIn, tokenHash } from "./sessions.ts";
+import {
+  accountOf,
+  newToken,
+  requestToken,
+  sessionAccount,
+  signedIn,
+  tokenHash,
+} from "./sessions.ts";
+import { outsideDomains, withinDomains } from "./sharing.ts";
 import { accessible, vaultDocument } from "./units.ts";
 import { membership } from "./workspaces.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
@@ -31,9 +42,14 @@ export const maxLinks = 20;
 /** The longest a visit lasts, in days, when its link lasts longer. */
 const visitDays = 30;
 
+/** Whom a link opens for: anyone with it, or someone at its workspace's domains (ADR 0089). */
+export type LinkAudience = "anyone" | "domains";
+
 /** What a visit opens: a page's unit in a workspace, at its link's level. */
 export interface Visit {
   readonly link: string;
+  /** The account whose visit it is, for a link for the domains; none for anyone's. */
+  readonly account: string | null;
   readonly workspace: string;
   readonly unit: string;
   readonly level: LinkLevel;
@@ -50,6 +66,9 @@ export interface LinkInfo {
   readonly expiresAt: string | null;
   readonly createdAt: string;
   readonly createdBy: string | null;
+  readonly audience: LinkAudience;
+  /** A link for anyone while its workspace shares within its domains: kept, opening nothing. */
+  readonly paused: boolean;
 }
 
 function isLinkLevel(value: unknown): value is LinkLevel {
@@ -67,23 +86,52 @@ export function levelAllowed(level: LinkLevel, policy: DataPolicy): LinkLevel | 
   return policy.shareLinks === "view" ? "view" : level;
 }
 
-/** The visit a cookie's token gives, while its link lasts and its workspace's policy lets it open. */
+/**
+ * The visit a cookie's token gives, while its link lasts, its workspace's
+ * policy lets it open, and its workspace's domains let it (ADR 0089): a
+ * link for anyone opens nothing while it has domains, and a visit of a link
+ * for them is its account's, while it is active with a proved address at them.
+ */
 export async function visitOf(
   db: Queryable,
   policies: LinkPolicies,
+  permissions: Permissions,
   token: string | undefined,
 ): Promise<Visit | undefined> {
   const visit = await storedVisit(db, token);
   if (visit === undefined) return undefined;
   const level = levelAllowed(visit.level, await policies.of(visit.workspace));
-  return level === undefined ? undefined : { ...visit, level };
+  if (level === undefined) return undefined;
+  if (!(await visitHolds(db, permissions, visit))) return undefined;
+  return { ...visit, level };
+}
+
+/** Whether a stored visit opens while its workspace's domains hold. */
+async function visitHolds(db: Queryable, permissions: Permissions, visit: StoredVisit) {
+  const domains = await permissions.domainsOf(db, visit.workspace);
+  if (domains === null) return true;
+  if (visit.audience === "anyone" || visit.account === null) return false;
+  const { rows } = await db.query(
+    `SELECT email FROM users
+      WHERE id = $1 AND deactivated_at IS NULL AND email_proved_at IS NOT NULL`,
+    [visit.account],
+  );
+  return rows[0] !== undefined && withinDomains(readText(rows[0], "email"), domains);
+}
+
+/** A visit as stored, with whom its link opens for. */
+interface StoredVisit extends Visit {
+  readonly audience: LinkAudience;
 }
 
 /** The visit a cookie's token gives, while its link lasts, at the level the link was made with. */
-async function storedVisit(db: Queryable, token: string | undefined): Promise<Visit | undefined> {
+async function storedVisit(
+  db: Queryable,
+  token: string | undefined,
+): Promise<StoredVisit | undefined> {
   if (token?.startsWith(visitPrefix) !== true) return undefined;
   const { rows } = await db.query(
-    `SELECT l.id, l.workspace_id, l.unit_id, l.level, u.root_note
+    `SELECT l.id, l.workspace_id, l.unit_id, l.level, l.audience, v.user_id, u.root_note
        FROM link_visits v
        JOIN share_links l ON l.id = v.link_id
        JOIN units u ON u.id = l.unit_id
@@ -100,10 +148,12 @@ async function storedVisit(db: Queryable, token: string | undefined): Promise<Vi
   if (!isLinkLevel(level) || page === null) return undefined;
   return {
     link: readText(row, "id"),
+    account: readTextOrNull(row, "user_id"),
     workspace: readText(row, "workspace_id"),
     unit: readText(row, "unit_id"),
     level,
     page,
+    audience: row.audience === "domains" ? "domains" : "anyone",
   };
 }
 
@@ -177,6 +227,19 @@ const openBody = {
 } as const;
 
 export const noPage = "This link opens nothing: it was revoked, or it expired.";
+/** Why a link for anyone opens nothing while its workspace shares within domains (ADR 0089). */
+export const linkPaused =
+  "This link is paused: its workspace now shares only within its domains. Ask for a new link.";
+
+/** Why a link for a workspace's domains asks its visitor to sign in first. */
+export function signInFor(domains: readonly string[]): string {
+  return `Sign in with your address at ${domains.join(", ")} to open this link.`;
+}
+
+/** Why a link for a workspace's domains takes an address the server saw proved. */
+export function proveFor(domains: readonly string[]): string {
+  return `This link opens for addresses at ${domains.join(", ")} that this server has seen proved: sign in with a code sent to yours, then open it again.`;
+}
 export const needsPassword = "This link takes a password.";
 export const wrongLinkPassword = "That password is not this link's.";
 
@@ -262,10 +325,15 @@ export function registerLinks(
     return { workspace, unit, makes: placed?.settings.shareLinks === true };
   }
 
-  const listed = (request: FastifyRequest, rows: readonly Record<string, unknown>[]): LinkInfo[] =>
+  const listed = (
+    request: FastifyRequest,
+    rows: readonly Record<string, unknown>[],
+    domains: readonly string[] | null,
+  ): LinkInfo[] =>
     rows.map((row) => {
       const level = row.level;
       const expires = row.expires_at;
+      const audience: LinkAudience = row.audience === "domains" ? "domains" : "anyone";
       return {
         id: readText(row, "id"),
         url: linkUrl(baseOf(request, options.publicUrl), readText(row, "token")),
@@ -274,11 +342,13 @@ export function registerLinks(
         expiresAt: expires === null ? null : readTime(row, "expires_at").toISOString(),
         createdAt: readTime(row, "created_at").toISOString(),
         createdBy: readTextOrNull(row, "created_by_name"),
+        audience,
+        paused: audience === "anyone" && domains !== null,
       };
     });
 
   const linkColumns = `l.id, l.token, l.level, l.password_hash, l.expires_at, l.created_at,
-    u.name AS created_by_name`;
+    l.audience, u.name AS created_by_name`;
 
   app.get<{ Params: { workspace: string; unit: string } }>(
     "/api/workspaces/:workspace/units/:unit/links",
@@ -291,10 +361,12 @@ export function registerLinks(
           WHERE l.unit_id = $1 ORDER BY l.created_at, l.id`,
         [found.unit],
       );
-      // What the workspace's data policy lets its links do, for the page to say.
+      // What the workspace's data policy lets its links do, and its domains, for the page to say.
+      const domains = await permissions.domainsOf(db, found.workspace);
       return {
-        links: listed(request, rows),
+        links: listed(request, rows, domains),
         policy: (await policies.of(found.workspace)).shareLinks,
+        domains,
       };
     },
   );
@@ -320,6 +392,9 @@ export function registerLinks(
       }
       const password =
         request.body.password === undefined ? null : await hashPassword(request.body.password);
+      // While the workspace has domains, every new link is for them (ADR 0089).
+      const domains = await permissions.domainsOf(db, found.workspace);
+      const audience: LinkAudience = domains === null ? "anyone" : "domains";
       const id = randomUUID();
       const token = `${linkPrefix}${newToken()}`;
       const made = await db.transaction(async (tx) => {
@@ -331,8 +406,9 @@ export function registerLinks(
         );
         if (Number(counted[0]?.count ?? 0) >= maxLinks) return false;
         await tx.query(
-          `INSERT INTO share_links (id, workspace_id, unit_id, token, level, password_hash, expires_at, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          `INSERT INTO share_links
+             (id, workspace_id, unit_id, token, level, password_hash, expires_at, created_by, audience)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
           [
             id,
             found.workspace,
@@ -342,6 +418,7 @@ export function registerLinks(
             password,
             expires,
             accountOf(request).id,
+            audience,
           ],
         );
         await events.emit(
@@ -356,6 +433,7 @@ export function registerLinks(
               level: request.body.level,
               password: password !== null,
               expiresAt: expires === null ? null : expires.toISOString(),
+              audience,
             },
           },
           originOf(request),
@@ -370,7 +448,7 @@ export function registerLinks(
           WHERE l.id = $1`,
         [id],
       );
-      return reply.code(201).send(listed(request, rows)[0]);
+      return reply.code(201).send(listed(request, rows, domains)[0]);
     },
   );
 
@@ -418,8 +496,13 @@ export function registerLinks(
     },
     async (request, reply) => {
       const { token, password } = request.body;
-      /** A link that would not open, told as a visit refused. */
-      const refused = async (reason: string, link?: string, workspace?: string) => {
+      /** A link that would not open, told as a visit refused, an account's when one asked. */
+      const refused = async (
+        reason: string,
+        link?: string,
+        workspace?: string,
+        asking?: string,
+      ) => {
         await events.attempt(
           db,
           {
@@ -427,7 +510,11 @@ export function registerLinks(
             outcome: "failure",
             reason,
             actor:
-              link === undefined ? { kind: "anonymous" } : { kind: "visitor", link, name: null },
+              asking !== undefined
+                ? accountActor(asking)
+                : link === undefined
+                  ? { kind: "anonymous" }
+                  : { kind: "visitor", link, name: null },
             ...(workspace === undefined ? {} : { workspace }),
             ...(link === undefined ? {} : { target: { type: "share_link", id: link } }),
           },
@@ -440,7 +527,8 @@ export function registerLinks(
         return fail(reply, 404, noPage);
       }
       const { rows } = await db.query(
-        `SELECT l.id, l.workspace_id, l.unit_id, l.level, l.password_hash, l.expires_at, u.root_note
+        `SELECT l.id, l.workspace_id, l.unit_id, l.level, l.password_hash, l.expires_at,
+                l.audience, u.root_note
            FROM share_links l
            JOIN units u ON u.id = l.unit_id
            JOIN workspaces w ON w.id = l.workspace_id
@@ -464,6 +552,40 @@ export function registerLinks(
         await refused("the server's data policy allows no links", readText(row, "id"), workspace);
         return fail(reply, 403, linksOff);
       }
+      // While its workspace has domains, a link for anyone is paused, and one
+      // for them opens only for an account signed in with a proved address
+      // at them, whose visit it is (ADR 0089).
+      const domains = await permissions.domainsOf(db, workspace);
+      let visitorAccount: string | null = null;
+      if (domains !== null) {
+        const id = readText(row, "id");
+        if (row.audience !== "domains") {
+          await refused("paused", id, workspace);
+          return fail(reply, 403, linkPaused);
+        }
+        const session = requestToken(request);
+        const signed =
+          session === undefined || session === "csrf"
+            ? undefined
+            : await sessionAccount(db, session.token);
+        if (signed === undefined) {
+          await refused("sign_in_needed", id, workspace);
+          return fail(reply, 401, signInFor(domains));
+        }
+        const { rows: proved } = await db.query(
+          "SELECT email_proved_at IS NOT NULL AS proved FROM users WHERE id = $1",
+          [signed.id],
+        );
+        if (!withinDomains(signed.email, domains)) {
+          await refused("outside_domains", id, workspace, signed.id);
+          return fail(reply, 403, outsideDomains(domains));
+        }
+        if (proved[0]?.proved !== true) {
+          await refused("address_not_proved", id, workspace, signed.id);
+          return fail(reply, 403, proveFor(domains));
+        }
+        visitorAccount = signed.id;
+      }
       const hash = readTextOrNull(row, "password_hash");
       if (hash !== null) {
         // Asked for the password first: not a refusal yet.
@@ -480,19 +602,24 @@ export function registerLinks(
       const visit = `${visitPrefix}${newToken()}`;
       await db.transaction(async (tx) => {
         await tx.query(
-          "INSERT INTO link_visits (token_hash, link_id, expires_at) VALUES ($1, $2, $3)",
-          [tokenHash(visit), link, ends],
+          "INSERT INTO link_visits (token_hash, link_id, expires_at, user_id) VALUES ($1, $2, $3, $4)",
+          [tokenHash(visit), link, ends, visitorAccount],
         );
         await events.emit(
           tx,
           {
             action: "share_link.opened",
-            actor: { kind: "visitor", link, name: null },
+            // A visit of a link for the domains is its account's.
+            actor:
+              visitorAccount === null
+                ? { kind: "visitor", link, name: null }
+                : accountActor(visitorAccount),
             workspace: readText(row, "workspace_id"),
             target: { type: "share_link", id: link },
             details: {
               unit: readText(row, "unit_id"),
               level: isLinkLevel(row.level) ? row.level : "view",
+              ...(visitorAccount === null ? {} : { link }),
             },
           },
           originOf(request),
@@ -517,6 +644,9 @@ export function registerLinks(
     if (visit === undefined) return fail(reply, 401, noPage);
     const level = levelAllowed(visit.level, await policies.of(visit.workspace));
     if (level === undefined) return fail(reply, 403, linksOff);
+    if (!(await visitHolds(db, permissions, visit))) {
+      return fail(reply, 403, visit.audience === "anyone" ? linkPaused : noPage);
+    }
     return {
       workspace: visit.workspace,
       unit: visit.unit,
