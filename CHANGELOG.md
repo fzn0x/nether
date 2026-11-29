@@ -79,6 +79,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   gets its own sheet on the screen. Before, the app went back to the app
   that shared as the first sheet ended, and left the second sheet behind
   it. Now it goes back only after the last sheet (#286).
+- In a comment, keys typed right after a person is picked to mention stay
+  in the order typed. Before, the caret moved after the name a frame
+  later, so on a busy machine the first letters typed could end up after
+  the rest (#289).
 
 ## [0.2.1] - 2026-11-29
 

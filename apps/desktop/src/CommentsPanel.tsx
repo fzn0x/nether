@@ -17,7 +17,7 @@ import {
   resolveThread,
   startThread,
 } from "@nether/editor";
-import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
+import { type SyntheticEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { t } from "./messages.ts";
 import type { OpenComments } from "./useComments.ts";
 
@@ -76,6 +76,15 @@ function CommentBox(props: {
   const [typing, setTyping] = useState<{ start: number; query: string } | undefined>();
   const [choice, setChoice] = useState(0);
   const area = useRef<HTMLTextAreaElement>(null);
+  // Where the caret goes after a name is picked. It is placed as the box
+  // takes the new text, before another key can land where the caret was (#289).
+  const caretAfter = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const caret = caretAfter.current;
+    if (caret === undefined) return;
+    caretAfter.current = undefined;
+    area.current?.setSelectionRange(caret, caret);
+  });
   const listId = useId();
   const matches = typing === undefined ? [] : matching(people, typing.query);
   const open = matches.length > 0;
@@ -95,13 +104,10 @@ function CommentBox(props: {
     const end = typing.start + 1 + typing.query.length;
     const inserted = `@${person.name} `;
     const next = body.slice(0, typing.start) + inserted + body.slice(end);
-    const caret = typing.start + inserted.length;
+    caretAfter.current = typing.start + inserted.length;
     setBody(next);
     setPicked([...picked, person]);
     setTyping(undefined);
-    requestAnimationFrame(() => {
-      area.current?.setSelectionRange(caret, caret);
-    });
   };
 
   const follow = (element: HTMLTextAreaElement) => {
