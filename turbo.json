@@ -13,7 +13,8 @@
         "NETHER_TEST_DATABASE_URL",
         "NETHER_TEST_REDIS_URL",
         "NETHER_TEST_LDAP",
-        "NETHER_TEST_AD"
+        "NETHER_TEST_AD",
+        "NETHER_TEST_RADICALE"
       ],
       "outputs": ["coverage/**"]
     },
