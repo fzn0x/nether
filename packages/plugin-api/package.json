@@ -1,6 +1,6 @@
 {
   "name": "@nether/plugin-api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "What Nether's plugins import: their manifest, definePlugin, and their side of the messages to the app.",
   "license": "MIT",
