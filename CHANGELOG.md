@@ -35,6 +35,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a Fedora container, apt installs the Debian package, each resolving all
   they need, and the AppImage unpacks with the app of its architecture
   (#264).
+- The Flatpak for Arm64 too: `nether-<version>-linux-<arch>.flatpak`, for
+  x64 and Arm64. Each packs the release's Linux archive of its
+  architecture, on the GNOME 51 runtime in place of GNOME 48. CI and each
+  release build both on a runner of each architecture, validate the app's
+  metadata, and install each bundle there, checking its permissions,
+  files and architecture. A release whose Flatpak job fails goes out
+  without that Flatpak, and the job can run again later to add it (#265).
 
 ### Changed
 
