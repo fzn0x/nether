@@ -62,7 +62,9 @@ describe("migrate", () => {
       "groups",
       "identities",
       "instance_settings",
+      "integration_apps",
       "integration_connections",
+      "integration_starts",
       "invitations",
       "link_visits",
       "memberships",
@@ -193,6 +195,47 @@ describe("migrate", () => {
       );
     await insert("ics");
     await expect(insert("dropbox")).rejects.toThrow();
+  });
+
+  it("keeps the admin's OAuth apps, their secrets sealed, and connections begun through them", async () => {
+    const db = await database();
+    await migrate(db);
+    const { rows } = await db.query(
+      `SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name IN ('integration_apps', 'integration_starts')
+        ORDER BY table_name, column_name`,
+    );
+    expect(
+      rows.map(
+        (row) =>
+          `${String(row.table_name)}.${String(row.column_name)} ${String(row.data_type)} ${String(row.is_nullable)}`,
+      ),
+    ).toEqual([
+      "integration_apps.client_id text NO",
+      "integration_apps.secret_box bytea NO",
+      "integration_apps.service text NO",
+      "integration_apps.updated_at timestamp with time zone NO",
+      "integration_apps.url text NO",
+      "integration_starts.account text YES",
+      "integration_starts.answer_hash text YES",
+      "integration_starts.connection_id uuid YES",
+      "integration_starts.created_at timestamp with time zone NO",
+      "integration_starts.expires_at timestamp with time zone NO",
+      "integration_starts.id uuid NO",
+      "integration_starts.message text YES",
+      "integration_starts.outcome text YES",
+      "integration_starts.service text NO",
+      "integration_starts.state_hash text NO",
+      "integration_starts.tokens_box bytea YES",
+      "integration_starts.user_id uuid NO",
+      "integration_starts.verifier_box bytea NO",
+    ]);
+    await expect(
+      db.query(
+        "INSERT INTO integration_apps (service, client_id, secret_box) VALUES ('dropbox', 'a', '\\x00')",
+      ),
+    ).rejects.toThrow();
   });
 
   it("runs on a database a newer server migrated, unless a step since needs a newer server", async () => {
