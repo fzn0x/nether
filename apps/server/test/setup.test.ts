@@ -94,6 +94,7 @@ describe("migrate", () => {
       "webhooks",
       "workspace_keys",
       "workspace_policies",
+      "workspace_sharing",
       "workspaces",
     ]);
   });
@@ -296,6 +297,76 @@ describe("migrate", () => {
         "INSERT INTO integration_apps (service, client_id, secret_box) VALUES ('dropbox', 'a', '\\x00')",
       ),
     ).rejects.toThrow();
+  });
+
+  it("keeps a workspace's sharing domains, proved addresses, and whom a link opens for", async () => {
+    const db = await database();
+    await migrate(db);
+    const { rows } = await db.query(
+      `SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND ((table_name = 'users' AND column_name = 'email_proved_at')
+            OR (table_name = 'share_links' AND column_name = 'audience')
+            OR (table_name = 'link_visits' AND column_name = 'user_id')
+            OR table_name = 'workspace_sharing')
+        ORDER BY table_name, column_name`,
+    );
+    expect(rows).toEqual([
+      { table_name: "link_visits", column_name: "user_id", data_type: "uuid", is_nullable: "YES" },
+      { table_name: "share_links", column_name: "audience", data_type: "text", is_nullable: "NO" },
+      {
+        table_name: "users",
+        column_name: "email_proved_at",
+        data_type: "timestamp with time zone",
+        is_nullable: "YES",
+      },
+      {
+        table_name: "workspace_sharing",
+        column_name: "admin_domains",
+        data_type: "ARRAY",
+        is_nullable: "YES",
+      },
+      {
+        table_name: "workspace_sharing",
+        column_name: "owner_domains",
+        data_type: "ARRAY",
+        is_nullable: "NO",
+      },
+      {
+        table_name: "workspace_sharing",
+        column_name: "updated_at",
+        data_type: "timestamp with time zone",
+        is_nullable: "NO",
+      },
+      {
+        table_name: "workspace_sharing",
+        column_name: "workspace_id",
+        data_type: "uuid",
+        is_nullable: "NO",
+      },
+    ]);
+    // A link made as before opens for anyone, and no other audience is taken.
+    const user = "00000000-0000-4000-8000-000000000001";
+    const workspace = "00000000-0000-4000-8000-000000000002";
+    const unit = "00000000-0000-4000-8000-000000000003";
+    await db.query("INSERT INTO users (id, email, email_key, name) VALUES ($1, $2, $2, 'A')", [
+      user,
+      "a@example.org",
+    ]);
+    await db.query("INSERT INTO workspaces (id, name) VALUES ($1, 'W')", [workspace]);
+    await db.query(
+      "INSERT INTO units (id, workspace_id, kind, root_note) VALUES ($1, $2, 'page', 'n')",
+      [unit, workspace],
+    );
+    await db.query(
+      `INSERT INTO share_links (id, workspace_id, unit_id, token, level)
+       VALUES ($1, $2, $3, 'nether_link_x', 'view')`,
+      [user, workspace, unit],
+    );
+    expect((await db.query("SELECT audience FROM share_links")).rows).toEqual([
+      { audience: "anyone" },
+    ]);
+    await expect(db.query("UPDATE share_links SET audience = 'friends'")).rejects.toThrow();
   });
 
   it("runs on a database a newer server migrated, unless a step since needs a newer server", async () => {
