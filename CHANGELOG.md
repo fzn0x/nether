@@ -33,6 +33,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Gradle's downloads between runs, so most fetch nothing from Maven
   Central. A missing file still fails at once (#281).
 
+### Fixed
+
+- On Android, a share that comes in while another share's sheet closes
+  gets its own sheet on the screen. Before, the app went back to the app
+  that shared as the first sheet ended, and left the second sheet behind
+  it. Now it goes back only after the last sheet (#286).
+
 ## [0.2.1] - 2026-11-29
 
 ### Added
