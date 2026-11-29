@@ -70,6 +70,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Publishing checks the exact list of the release's files, and stops on one
   missing, on one it does not know, or on a download the notes do not name
   (#261).
+- The release page shows each paragraph and bullet of its notes on one
+  line, where it broke them at the changelog's line ends, and ends with a
+  Full Changelog link to the changes since the release before. A dry run
+  keeps the notes and `SHA256SUMS` to read (#268).
 
 ### Fixed
 

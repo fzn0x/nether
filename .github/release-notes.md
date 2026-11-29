@@ -3,20 +3,15 @@ server that syncs it on a machine you control. Your notes stay plain
 Markdown files in a folder you choose, and the app works fully offline
 with no account.
 
-This release adds the phone apps. Android installs from this page, and
-iPhone builds from the source with a free Apple ID. Both keep a vault
-offline, sync it with your server, and save what you share to them.
+This release brings the desktop app to more machines, and more ways to
+install it. Windows 11 on Arm and Arm64 Linux have builds of their own.
+Windows has a portable zip, Fedora, openSUSE and other RPM systems have an
+rpm, and the AppImage and the Flatpak come for x64 and Arm64. One line in
+PowerShell or a terminal installs Nether, and so do Homebrew and Scoop.
 
-It also adds plugins, which run sandboxed and install from the directory;
-AI from your own provider; share links and published sites; buttons and
-database triggers; a REST API, webhooks and a web clipper; and PDF
-highlights. A server can now run on several nodes and on Kubernetes, with
-single sign-on, SCIM and LDAP, audit logs, data policies and an admin
-console, all free and off until an admin turns them on.
-
-It also fixes a bug that could move a page's notes to the trash on every
-device when the page stopped being shared on its own. Update every device
-and the server.
+It also fixes a bug that could lose one device's version of a file in a
+vault, when two devices changed it at nearly the same time: both versions
+are kept now. Update every device.
 
 ## Get it
 

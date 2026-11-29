@@ -487,6 +487,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the earlier tags, for the Full Changelog link
       - uses: actions/download-artifact@v7
         with:
           pattern: release-*
@@ -504,30 +506,18 @@ jobs:
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
           cd ..
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
-          # The downloads, without the row of a Flatpak whose job failed.
-          downloads="$RUNNER_TEMP/downloads.md"
-          cp .github/release-notes.md "$downloads"
-          for arch in amd64 arm64; do
-            if [ ! -f "release/nether-$version-linux-$arch.flatpak" ]; then
-              echo "::warning::The release has no $arch Flatpak: its job failed. Run the failed jobs again to add it."
-              sed -i "/-linux-$arch\.flatpak/d" "$downloads"
-            fi
-          done
-          {
-            sed "s|{version}|$version|g; s|{url}|$url|g" "$downloads"
-            echo
-            echo "## What's in $version"
-            echo
-            # The version's section of the changelog, without its heading.
-            awk -v head="## [$version]" '
-              index($0, head) == 1 { found = 1; next }
-              found && /^## \[/ { exit }
-              found && /^\[[^]]+\]: / { exit }
-              found { print }
-            ' CHANGELOG.md
-          } > notes.md
+          # The downloads, less a Flatpak whose job failed, and the
+          # version's changelog, each paragraph on one line.
+          bash .github/scripts/release-notes.sh "$version" release notes.md
           cat notes.md
+      # What the release page will show, which a dry run keeps.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: |
+            notes.md
+            release/SHA256SUMS
+          if-no-files-found: error
       # A download missing, or one the list does not know, stops the release,
       # and so does a download the notes do not name.
       - name: The release has its files and no others, and the notes name each download
