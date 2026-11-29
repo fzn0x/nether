@@ -13,6 +13,7 @@ import {
   type KeptConnection,
   caldavConnection,
   feedConnection,
+  githubConnection,
   readAddress,
 } from "@nether/integrations";
 import type { Service } from "@nether/plugin-api";
@@ -37,11 +38,11 @@ const accountProblems: Readonly<Record<AddressProblem, MessageKey>> = {
 };
 
 /** The services the tab adds connections to, each with a form of its own. */
-export type FormService = Extract<Service, "ics" | "caldav">;
+export type FormService = Extract<Service, "ics" | "caldav" | "github">;
 
 /** Whether the tab has a form for a service. */
 export function hasForm(service: Service | undefined): service is FormService {
-  return service === "ics" || service === "caldav";
+  return service === "ics" || service === "caldav" || service === "github";
 }
 
 /** Why a connection did not check, in the app's words, a feed's or a server's. */
@@ -73,7 +74,10 @@ interface Target {
 interface Made {
   readonly connection: KeptConnection;
   readonly secret: ConnectionSecret;
-  readonly input: ConnectionInput;
+  /** What the server checks and keeps; none for what only the device keeps, as a GitHub token. */
+  readonly input?: ConnectionInput;
+  /** The connection once the check named whom it acts as, as GitHub's login. */
+  readonly withAccount?: (account: string) => KeptConnection;
 }
 
 /**
@@ -89,25 +93,37 @@ function useCheckAndAdd(
   const [status, setStatus] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const run = (service: FormService, { connection, secret, input }: Made) => {
+  const run = (service: FormService, { connection, secret, input, withAccount }: Made) => {
     setBusy(true);
     setError(undefined);
-    setStatus(t(service === "caldav" ? "caldavChecking" : "connectionChecking"));
+    setStatus(
+      t(
+        service === "caldav"
+          ? "caldavChecking"
+          : service === "github"
+            ? "githubChecking"
+            : "connectionChecking",
+      ),
+    );
     void (async () => {
       try {
-        if (target.where === "server") {
+        if (target.where === "server" && input !== undefined) {
           const kept = await hub.addOnServer(input);
           setStatus(undefined);
           onAdded(kept);
           return;
         }
-        const problem = await hub.check(connection, secret);
-        if (problem !== undefined) {
+        const checked = await hub.identify(connection, secret);
+        if (checked.problem !== undefined) {
           setStatus(undefined);
-          setError(checkText(problem, service));
+          setError(checkText(checked.problem, service));
           return;
         }
-        const kept = await hub.add(connection, secret);
+        const named =
+          checked.account === undefined || withAccount === undefined
+            ? connection
+            : withAccount(checked.account);
+        const kept = await hub.add(named, secret);
         setStatus(undefined);
         onAdded(kept);
       } catch (reason) {
@@ -374,10 +390,137 @@ function AccountForm(props: FormProps) {
   );
 }
 
+interface TokenDraft {
+  readonly name: string;
+  readonly token: string;
+  readonly enterprise: boolean;
+  readonly server: string;
+}
+
+/** A GitHub token, on the device with no server: fine-grained, Issues, Pull requests and Metadata read only. */
+function TokenForm(props: FormProps) {
+  const { hub, target, onAdded, onCancel } = props;
+  const id = useId();
+  const field = (name: string) => `${id}-${name}`;
+  const [draft, setDraft] = useState<TokenDraft>({
+    name: "",
+    token: "",
+    enterprise: false,
+    server: "",
+  });
+  const { status, error, busy, setError, run } = useCheckAndAdd(hub, target, onAdded);
+  const change = (next: Partial<TokenDraft>) => {
+    setDraft((current) => ({ ...current, ...next }));
+  };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (draft.token.trim() === "") {
+      setError(t("githubTokenEmpty"));
+      return;
+    }
+    let server: URL | undefined;
+    if (draft.enterprise) {
+      const read = readAddress(draft.server, false);
+      if (read.url === undefined) {
+        setError(t("githubServerAddress"));
+        return;
+      }
+      server = read.url;
+    }
+    const given = {
+      id: "",
+      name: draft.name,
+      token: draft.token,
+      ...(server === undefined ? {} : { server }),
+    };
+    run("github", {
+      ...githubConnection(given),
+      withAccount: (account) => githubConnection({ ...given, account }).connection,
+    });
+  };
+
+  return (
+    <form className="ai-provider-form" onSubmit={submit}>
+      <fieldset>
+        <legend>{t("githubAdd")}</legend>
+        <div className="field">
+          <label htmlFor={field("token")}>{t("githubToken")}</label>
+          <input
+            id={field("token")}
+            type="password"
+            value={draft.token}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={field("token-hint")}
+            onChange={(event) => {
+              change({ token: event.target.value });
+            }}
+          />
+          <span className="hint" id={field("token-hint")}>
+            {t("githubTokenHint")}
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={field("name")}>{t("connectionName")}</label>
+          <input
+            id={field("name")}
+            value={draft.name}
+            aria-describedby={field("name-hint")}
+            onChange={(event) => {
+              change({ name: event.target.value });
+            }}
+          />
+          <span className="hint" id={field("name-hint")}>
+            {t("githubNameHint")}
+          </span>
+        </div>
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={draft.enterprise}
+            onChange={(event) => {
+              change({ enterprise: event.target.checked });
+            }}
+          />
+          {t("githubEnterprise")}
+        </label>
+        {draft.enterprise ? (
+          <div className="field">
+            <label htmlFor={field("server")}>{t("githubServer")}</label>
+            <input
+              id={field("server")}
+              value={draft.server}
+              spellCheck={false}
+              inputMode="url"
+              autoComplete="off"
+              onChange={(event) => {
+                change({ server: event.target.value });
+              }}
+            />
+          </div>
+        ) : null}
+        {status === undefined ? null : <p role="status">{status}</p>}
+        {error === undefined ? null : <p role="alert">{error}</p>}
+        <div className="dialog-actions">
+          <button type="button" className="quiet" onClick={onCancel}>
+            {t("cancel")}
+          </button>
+          <button type="submit" className="primary" disabled={busy}>
+            {t("connectionCheckAndAdd")}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
 /** What a connection is, in a line: its service, where it is, and who it acts as. */
 export function connectionLine(connection: KeptConnection): string {
   const parts: string[] = [];
-  if (connection.service === "caldav") {
+  if (connection.service === "github") {
+    parts.push(t("githubAt", { host: connection.web }));
+  } else if (connection.service === "caldav") {
     parts.push(t("caldavAt", { address: connection.address }));
     const others = connection.origins.slice(1).map((origin) => new URL(origin).host);
     if (others.length > 0) {
@@ -535,9 +678,21 @@ function Kept(props: {
           >
             {t("caldavAdd")}
           </button>
+          {target.where === "device" ? (
+            <button
+              type="button"
+              onClick={() => {
+                onAdding({ where: target.where, service: "github" });
+              }}
+            >
+              {t("githubAdd")}
+            </button>
+          ) : null}
         </div>
       ) : adding.service === "caldav" ? (
         <AccountForm {...form} />
+      ) : adding.service === "github" ? (
+        <TokenForm {...form} />
       ) : (
         <FeedForm {...form} />
       )}

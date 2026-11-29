@@ -8,10 +8,12 @@
 import {
   type Answer,
   type CheckProblem,
+  type Checked,
   type ConnectionSecret,
   type KeptConnection,
   type PluginRequest,
   checkConnection,
+  identify,
   isOrigin,
   readSecret,
   sendRequest,
@@ -149,6 +151,12 @@ export class ConnectionsHub {
   ): Promise<CheckProblem | undefined> {
     const store = this.#device();
     return await checkConnection(connection, secret, store.fetch, store.http);
+  }
+
+  /** Checks a connection before it is kept on the device, and learns whom it acts as, as GitHub's login. */
+  async identify(connection: KeptConnection, secret: ConnectionSecret): Promise<Checked> {
+    const store = this.#device();
+    return await identify(connection, secret, store.fetch, store.http);
   }
 
   /** Keeps a connection on the device with its secret, a new one when its ID is empty; gives it as kept. */

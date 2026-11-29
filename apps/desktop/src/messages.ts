@@ -447,6 +447,17 @@ export const messages = {
   connectionCheckUnauthorized: "The server refused the user name or password.",
   connectionCheckUnreachable: "The feed could not be read: {reason}",
   previewNoPlugin: "No plugin here previews this link any longer.",
+  githubAdd: "Add a GitHub token",
+  githubToken: "Token",
+  githubTokenHint:
+    "A fine-grained personal access token, made in GitHub's Settings, Developer settings, with read-only access to Issues, Pull requests and Metadata. Nether only reads.",
+  githubTokenEmpty: "Paste the token.",
+  githubNameHint: "What the account is called here. GitHub and its login if left empty.",
+  githubEnterprise: "On a GitHub Enterprise Server",
+  githubServer: "Server address",
+  githubServerAddress: "Type the server's address, as https://github.example.org.",
+  githubChecking: "Checking the token",
+  githubAt: "GitHub at {host}.",
   caldavAdd: "Add a CalDAV account",
   caldavAddress: "Server address",
   caldavAddressHint:
