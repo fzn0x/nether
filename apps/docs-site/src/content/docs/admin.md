@@ -95,8 +95,9 @@ each a new owner. The console never shows a note's title or text.
 Choose a workspace's name to see its members: each one's name, email,
 role and the day they joined, and **Deactivated** beside an account that
 signs in no way. Set a member's **Role** there, to owner,
-admin, member or guest. This is how a workspace whose owners have left
-gets a new one.
+admin, member or guest, or, with advanced permissions on, one of the
+workspace's [custom roles](../roles/). This is how a workspace whose
+owners have left gets a new one.
 
 - A workspace keeps at least one active owner: make someone else an owner
   first, then change the last one's role. An owner whose account is
@@ -369,8 +370,9 @@ same directory manages; a group is never a member of another. Open
 with how many members it has.
 
 - **Give a place**: choose a workspace and a role, owner, admin or
-  member, and the group's members have that place there at once. A
-  group never makes a guest.
+  member, or with advanced permissions on one of the workspace's custom
+  roles that starts from admin or member, and the group's members have
+  that place there at once. A group never makes a guest.
 - A member keeps the higher of its own role and the roles its groups
   give. When the group lets them go, or loses its place, they keep only
   their own role, or none: someone only a group placed leaves the
@@ -623,9 +625,9 @@ gives one.
   [Nodes](#nodes)). Turned off, each custom role acts as its base, and
   is kept for when it is on again.
 
-The apps' Members dialog and the console's pages give custom roles in a
-later release; until then, a workspace's owners make them through the
-server's routes, `/api/workspaces/<id>/roles`.
+A workspace's owners make them under **Roles** in **Workspace members**,
+and give them there; you give them on the **Workspaces** page, and to a
+directory's groups. [Roles](../roles/) has each setting and the form.
 
 ## Audit logs
 
