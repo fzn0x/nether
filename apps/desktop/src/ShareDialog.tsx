@@ -4,11 +4,13 @@
 // own. Those with full access to it give members a level, invite guests by
 // a link, make links anyone may open it with (ADR 0071), and stop sharing
 // it on its own, when it goes back where it sits. Publishing it, or its
-// folder, as a site for anyone is here too (ADR 0076).
+// folder, as a site for anyone is here too (ADR 0076). Guests, links and
+// publishing are offered only to a role that may give them (ADR 0089).
 import type { NoteEntry } from "@nether/storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
+import type { RoleMay } from "./roles.ts";
 import {
   type ServerUnit,
   levelName,
@@ -25,10 +27,12 @@ import { useModal } from "./useModal.ts";
 
 export function ShareDialog(props: {
   readonly link: VaultLink;
+  /** What the account's roles may do in the workspace. */
+  readonly may: RoleMay;
   readonly note: NoteEntry;
   readonly onClose: () => void;
 }) {
-  const { link, note, onClose } = props;
+  const { link, may, note, onClose } = props;
   const [page, setPage] = useState<ServerUnit | null | undefined>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | undefined>();
@@ -144,10 +148,13 @@ export function ShareDialog(props: {
                   link={link}
                   unit={page.id}
                   kind="page"
+                  may={may}
                   onStatus={setStatus}
                   onError={setError}
                 />
-                <ShareLinks link={link} unit={page.id} onStatus={setStatus} onError={setError} />
+                {may.shareLinks ? (
+                  <ShareLinks link={link} unit={page.id} onStatus={setStatus} onError={setError} />
+                ) : null}
                 <button
                   type="button"
                   className="quiet danger"
@@ -171,7 +178,9 @@ export function ShareDialog(props: {
             ) : null}
           </>
         )}
-        <SharePublish link={link} note={note} onStatus={setStatus} onError={setError} />
+        {may.publishing ? (
+          <SharePublish link={link} note={note} onStatus={setStatus} onError={setError} />
+        ) : null}
         {status === undefined ? null : <p role="status">{status}</p>}
         {error === undefined ? null : <p role="alert">{error}</p>}
         <div className="dialog-actions">

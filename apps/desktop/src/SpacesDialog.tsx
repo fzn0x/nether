@@ -3,10 +3,13 @@
 // open; and a private space, the `Private` folder its member alone opens.
 // Naming a teamspace as a folder here makes that folder the teamspace's,
 // and its notes leave General. Those with full access to a teamspace choose
-// who opens it, rename it, or delete it once it is empty.
+// who opens it, rename it, or delete it once it is empty. A new teamspace
+// and the private space are offered only to a role that may have them
+// (ADR 0089).
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
+import type { RoleMay } from "./roles.ts";
 import {
   type ServerUnit,
   deleteTeamspace,
@@ -22,11 +25,13 @@ import { useModal } from "./useModal.ts";
 
 export function SpacesDialog(props: {
   readonly link: VaultLink;
+  /** What the account's roles may do in the workspace. */
+  readonly may: RoleMay;
   /** The vault's top-level folders, which a new teamspace may take. */
   readonly folders: readonly string[];
   readonly onClose: () => void;
 }) {
-  const { link, folders, onClose } = props;
+  const { link, may, folders, onClose } = props;
   const [list, setList] = useState<readonly ServerUnit[] | undefined>();
   const [name, setName] = useState("");
   const [managing, setManaging] = useState<string | undefined>();
@@ -140,6 +145,7 @@ export function SpacesDialog(props: {
               link={link}
               unit={managed.id}
               kind="team"
+              may={may}
               onStatus={setStatus}
               onError={setError}
             />
@@ -197,44 +203,46 @@ export function SpacesDialog(props: {
             </button>
           </section>
         )}
-        <form
-          className="unit-add"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const chosen = name.trim();
-            act(async (session) => {
-              await makeTeamspace(backend.serverFetch, server, session, workspaceId, chosen);
-              setName("");
-              return t("spaceMade", { name: chosen });
-            });
-          }}
-        >
-          <label className="field">
-            {t("spaceNew")}
-            <input
-              type="text"
-              required
-              list="space-folders"
-              value={name}
-              aria-describedby="space-new-hint"
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-            <datalist id="space-folders">
-              {folders.map((folder) => (
-                <option key={folder} value={folder} />
-              ))}
-            </datalist>
-            <span id="space-new-hint" className="hint">
-              {t("spaceNewHint")}
-            </span>
-          </label>
-          <button type="submit" disabled={busy}>
-            {t("spaceMake")}
-          </button>
-        </form>
-        {hasPrivate || list === undefined ? null : (
+        {may.teamspaces !== "make" ? null : (
+          <form
+            className="unit-add"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const chosen = name.trim();
+              act(async (session) => {
+                await makeTeamspace(backend.serverFetch, server, session, workspaceId, chosen);
+                setName("");
+                return t("spaceMade", { name: chosen });
+              });
+            }}
+          >
+            <label className="field">
+              {t("spaceNew")}
+              <input
+                type="text"
+                required
+                list="space-folders"
+                value={name}
+                aria-describedby="space-new-hint"
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+              <datalist id="space-folders">
+                {folders.map((folder) => (
+                  <option key={folder} value={folder} />
+                ))}
+              </datalist>
+              <span id="space-new-hint" className="hint">
+                {t("spaceNewHint")}
+              </span>
+            </label>
+            <button type="submit" disabled={busy}>
+              {t("spaceMake")}
+            </button>
+          </form>
+        )}
+        {hasPrivate || list === undefined || !may.privateSpace ? null : (
           <button
             type="button"
             className="quiet"

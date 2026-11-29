@@ -64,6 +64,7 @@ import {
   usePurgeAsPolicySays,
   useTrashPolicy,
 } from "./workspacePolicy.ts";
+import { useWorkspaceRoles } from "./workspaceRoles.ts";
 import { MergeNoteDialog } from "./MergeNoteDialog.tsx";
 import { MoveNoteDialog } from "./MoveNoteDialog.tsx";
 import { NewNoteDialog } from "./NewNoteDialog.tsx";
@@ -369,6 +370,12 @@ export function VaultView(props: {
   const ai = useAi(vault, sync.link);
   // Whether the workspace's data policy lets its notes be exported (ADR 0088).
   const exportPolicy = useExportPolicy(vault, sync.link);
+  // What the account's roles may do in the workspace, for the app to offer only that (ADR 0089).
+  const roles = useWorkspaceRoles(
+    vault,
+    sync.link,
+    sync.status !== undefined && sync.status.state !== "offline",
+  );
   // In the mobile apps, every open note is saved as the app leaves the
   // screen, before the system may end it (ADR 0087).
   useEffect(() => {
@@ -1577,7 +1584,7 @@ export function VaultView(props: {
           : undefined,
       // The server cannot name an encrypted workspace's notes, so it has no webhooks.
       webhooks:
-        open && sync.link !== undefined && sync.link.encrypted !== true
+        open && sync.link !== undefined && sync.link.encrypted !== true && roles.may.workspace
           ? () => {
               setDialog("webhooks");
             }
@@ -1629,6 +1636,7 @@ export function VaultView(props: {
     allViews,
     canvasOpens,
     exportPolicy,
+    roles.may.workspace,
   ]);
 
   // A shortcut of the phone's app icon runs its command once the vault is
@@ -2478,6 +2486,7 @@ export function VaultView(props: {
             <Suspense fallback={null}>
               <SpacesDialog
                 link={sync.link}
+                may={roles.may}
                 folders={[
                   ...new Set(
                     state.vault
@@ -2505,6 +2514,7 @@ export function VaultView(props: {
                   <Suspense fallback={null}>
                     <ShareDialog
                       link={sync.link}
+                      may={roles.may}
                       note={note}
                       onClose={() => {
                         setDialog(undefined);
@@ -2540,6 +2550,7 @@ export function VaultView(props: {
             <Suspense fallback={null}>
               <MembersDialog
                 link={sync.link}
+                roles={roles}
                 onLeft={() => {
                   setDialog(undefined);
                   void sync.unlink();

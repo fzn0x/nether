@@ -320,7 +320,7 @@ export function AiSettings(props: {
   };
 
   const fallback = settings.providers.find((provider) => provider.id === settings.default);
-  const manages = workspace?.role === "owner" || workspace?.role === "admin";
+  const manages = workspace?.manages === true;
   const adds = relay === undefined || relay.manage.own || relay.manage.instance;
   const encryptedHere = resolution.reason === "encryptedRelay";
   // The endpoints the vault's server locks AI to, if any (ADR 0086).
