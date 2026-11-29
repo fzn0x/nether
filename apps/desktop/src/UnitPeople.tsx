@@ -2,6 +2,9 @@
 // at which level, for someone with full access to it: changing a level,
 // taking access back, giving it to another member, and for a page,
 // inviting a guest by a link, as the account's roles allow (ADR 0089).
+// While advanced permissions are on, groups beside people: each granted
+// with how many of its members are here, and a person a group reaches too
+// marked so.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
@@ -9,13 +12,18 @@ import { type RoleMay, seesMembers } from "./roles.ts";
 import {
   type Member,
   type UnitAccess,
+  type UnitGroup,
+  type WorkspaceGroup,
   invitationLink,
   inviteGuest,
   levelName,
   members,
   removeGrant,
   setGrant,
+  setGroupGrant,
   unitAccess,
+  unitGroups,
+  workspaceGroups,
 } from "./server.ts";
 import type { VaultLink } from "./sync.ts";
 
@@ -32,8 +40,10 @@ export function UnitPeople(props: {
   readonly onError: (error: string) => void;
   /** Tells of each change, as one that adds or takes access. */
   readonly onChanged?: () => void;
+  /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
+  readonly groups?: boolean;
 }) {
-  const { link, unit, kind, may, onStatus, onError, onChanged } = props;
+  const { link, unit, kind, may, onStatus, onError, onChanged, groups: groupsOn = false } = props;
   const sees = seesMembers(may);
   const [access, setAccess] = useState<UnitAccess | undefined>();
   const [everyone, setEveryone] = useState<readonly Member[]>([]);
@@ -42,6 +52,10 @@ export function UnitPeople(props: {
   const [guestEmail, setGuestEmail] = useState("");
   const [guestLevel, setGuestLevel] = useState("view");
   const [made, setMade] = useState<string | undefined>();
+  const [granted, setGranted] = useState<readonly UnitGroup[]>([]);
+  const [grantable, setGrantable] = useState<readonly WorkspaceGroup[]>([]);
+  const [addingGroup, setAddingGroup] = useState("");
+  const [groupLevel, setGroupLevel] = useState("edit");
   const [busy, setBusy] = useState(false);
   const linkField = useRef<HTMLInputElement>(null);
   const { server, workspaceId } = link;
@@ -57,7 +71,15 @@ export function UnitPeople(props: {
     setAccess(await unitAccess(backend.serverFetch, server, session, workspaceId, unit));
     // A role that sees no members gives no one access, and is not refused the list.
     setEveryone(sees ? await members(backend.serverFetch, server, session, workspaceId) : []);
-  }, [token, server, workspaceId, unit, sees]);
+    if (groupsOn) {
+      setGranted((await unitGroups(backend.serverFetch, server, session, workspaceId, unit)) ?? []);
+      setGrantable(
+        sees
+          ? ((await workspaceGroups(backend.serverFetch, server, session, workspaceId)) ?? [])
+          : [],
+      );
+    }
+  }, [token, server, workspaceId, unit, sees, groupsOn]);
 
   useEffect(() => {
     load().catch((reason: unknown) => {
@@ -84,18 +106,29 @@ export function UnitPeople(props: {
   };
 
   if (access === undefined) return null;
-  const granted = new Set(access.grants.map((grant) => grant.user));
+  const grantees = new Set(access.grants.map((grant) => grant.user));
   // Guests come by invitation to pages, not to teamspaces.
   const others = everyone.filter(
-    (member) => !granted.has(member.id) && (kind === "page" || member.role !== "guest"),
+    (member) => !grantees.has(member.id) && (kind === "page" || member.role !== "guest"),
   );
+  const ungranted = grantable.filter((group) => !granted.some((each) => each.id === group.id));
+  /** The groups granted here that reach a person too, by name. */
+  const through = (user: string) =>
+    granted.filter((group) => group.people?.includes(user) === true).map((group) => group.name);
 
   return (
     <div className="unit-people">
       <ul className="member-list" aria-label={t("unitPeople")}>
         {access.grants.map((grant) => (
           <li key={grant.user}>
-            <span className="member-name">{grant.name}</span>
+            <span className="member-name">
+              {grant.name}
+              {through(grant.user).length === 0 ? null : (
+                <span className="hint">
+                  {t("accessThroughGroup", { groups: through(grant.user).join(", ") })}
+                </span>
+              )}
+            </span>
             <span className="hint">{grant.email}</span>
             <select
               aria-label={t("levelOf", { name: grant.name })}
@@ -201,6 +234,123 @@ export function UnitPeople(props: {
           </label>
           <button type="submit" disabled={busy}>
             {t("accessAdd")}
+          </button>
+        </form>
+      )}
+      {granted.length === 0 ? null : (
+        <ul className="member-list" aria-label={t("unitGroups")}>
+          {granted.map((group) => (
+            <li key={group.id}>
+              <span className="member-name">{group.name}</span>
+              <span className="hint">{t("groupMembersHere", { count: group.members })}</span>
+              <select
+                aria-label={t("levelOf", { name: group.name })}
+                value={group.level}
+                disabled={busy}
+                onChange={(event) => {
+                  const level = event.target.value;
+                  act(async (session) => {
+                    await setGroupGrant(
+                      backend.serverFetch,
+                      server,
+                      session,
+                      workspaceId,
+                      unit,
+                      group.id,
+                      level,
+                    );
+                    return t("levelChanged", { name: group.name, level: levelName(level) });
+                  });
+                }}
+              >
+                {levels.map((level) => (
+                  <option key={level} value={level}>
+                    {levelName(level)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="quiet danger"
+                disabled={busy}
+                onClick={() => {
+                  act(async (session) => {
+                    await setGroupGrant(
+                      backend.serverFetch,
+                      server,
+                      session,
+                      workspaceId,
+                      unit,
+                      group.id,
+                      null,
+                    );
+                    return t("groupAccessRemoved", { name: group.name });
+                  });
+                }}
+              >
+                {t("accessRemove", { name: group.name })}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ungranted.length === 0 ? null : (
+        <form
+          className="unit-add"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const group = ungranted.find((item) => item.id === addingGroup) ?? ungranted[0];
+            if (group === undefined) return;
+            act(async (session) => {
+              await setGroupGrant(
+                backend.serverFetch,
+                server,
+                session,
+                workspaceId,
+                unit,
+                group.id,
+                groupLevel,
+              );
+              return t("accessGiven", { name: group.name, level: levelName(groupLevel) });
+            });
+          }}
+        >
+          <label className="field">
+            {t("groupAddWho")}
+            <select
+              value={
+                ungranted.some((item) => item.id === addingGroup)
+                  ? addingGroup
+                  : (ungranted[0]?.id ?? "")
+              }
+              onChange={(event) => {
+                setAddingGroup(event.target.value);
+              }}
+            >
+              {ungranted.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {t("groupWithMembers", { name: group.name, count: group.members })}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            {t("accessLevel")}
+            <select
+              value={groupLevel}
+              onChange={(event) => {
+                setGroupLevel(event.target.value);
+              }}
+            >
+              {levels.map((level) => (
+                <option key={level} value={level}>
+                  {levelName(level)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" disabled={busy}>
+            {t("groupAdd")}
           </button>
         </form>
       )}

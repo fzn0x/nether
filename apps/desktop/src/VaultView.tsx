@@ -2525,6 +2525,7 @@ export function VaultView(props: {
               <SpacesDialog
                 link={sync.link}
                 may={roles.may}
+                groups={roles.permissions}
                 folders={[
                   ...new Set(
                     state.vault
@@ -2553,6 +2554,7 @@ export function VaultView(props: {
                     <ShareDialog
                       link={sync.link}
                       may={roles.may}
+                      groups={roles.permissions}
                       note={note}
                       onClose={() => {
                         setDialog(undefined);

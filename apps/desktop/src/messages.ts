@@ -1684,6 +1684,13 @@ export const messages = {
   adminPermissionsOffHeld:
     "Turned off, the custom roles {members} members hold act as what they start from, and {grants} groups' grants open nothing, until advanced permissions are on again.",
   adminPermissionsTurnOff: "Turn advanced permissions off",
+  unitGroups: "Groups with access",
+  groupMembersHere: "{count} of its members here",
+  groupWithMembers: "{name}, {count} of its members here",
+  groupAccessRemoved: "{name} no longer has access here.",
+  groupAddWho: "Give access to the group",
+  groupAdd: "Give the group access",
+  accessThroughGroup: "also through {groups}",
   syncRefused: "Synced with {workspace}, but for {file}, which the server would not take.",
   syncRefusedMore:
     "Synced with {workspace}, but for {file} and {count} other files, which the server would not take.",
