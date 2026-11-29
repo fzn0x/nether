@@ -13,6 +13,7 @@ import { SecurityPage } from "./AdminSecurity.tsx";
 import { SsoPage } from "./AdminSso.tsx";
 import { WorkspacesPage } from "./AdminWorkspaces.tsx";
 import { AdminAudit } from "./AdminAudit.tsx";
+import { PermissionsPage } from "./AdminPermissions.tsx";
 import { t } from "./messages.ts";
 import { messageOf, webFetch, webServer } from "./web.ts";
 
@@ -164,6 +165,10 @@ export function AdminPage() {
     step.kind === "open" && step.features.some((state) => state.feature === "scim" && state.on);
   const policiesOn =
     step.kind === "open" && step.features.some((state) => state.feature === "policies" && state.on);
+  // The Permissions page shows while advanced permissions are on (ADR 0089).
+  const permissionsOn =
+    step.kind === "open" &&
+    step.features.some((state) => state.feature === "permissions" && state.on);
   // The audit log shows while its feature is on (ADR 0081).
   const auditOn =
     step.kind === "open" && step.features.some((state) => state.feature === "audit" && state.on);
@@ -343,6 +348,7 @@ export function AdminPage() {
               <DataPoliciesPage />
             </>
           ) : null}
+          {permissionsOn ? <PermissionsPage /> : null}
           {auditOn ? <AdminAudit /> : null}
         </>
       ) : null}
