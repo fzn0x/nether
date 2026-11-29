@@ -6,7 +6,8 @@
 # The folder holds exactly the files of this version: each download, the
 # files installed apps update from, and SHA256SUMS, with none missing and
 # none more. Each update manifest is of this version and names only files
-# of this release. The notes name every download.
+# of this release. The notes name every download. A Flatpak may be
+# missing, when its job failed: the notes then leave it out.
 set -euo pipefail
 
 version=$1
@@ -34,13 +35,18 @@ downloads=(
   "nether-$version-linux-arm64.rpm"
   "nether-$version-linux-amd64.AppImage"
   "nether-$version-linux-arm64.AppImage"
-  "nether-$version-linux-amd64.flatpak"
   install.sh
   "nether-$version-android.apk"
   "nether-clipper-chrome-$version.zip"
   "nether-clipper-firefox-$version.zip"
   "nether-clipper-firefox-$version.xpi"
   SHA256SUMS
+)
+
+# Downloads a release goes out without, when their job failed.
+optional=(
+  "nether-$version-linux-amd64.flatpak"
+  "nether-$version-linux-arm64.flatpak"
 )
 
 # What installed apps update from, under the names their manifests give.
@@ -62,7 +68,7 @@ done
 for path in "$dir"/*; do
   file="$(basename "$path")"
   listed=0
-  for name in "${downloads[@]}" "${updates[@]}"; do
+  for name in "${downloads[@]}" "${optional[@]}" "${updates[@]}"; do
     if [ "$file" = "$name" ]; then
       listed=1
       break
@@ -108,6 +114,21 @@ for file in "${downloads[@]}"; do
   if ! grep -qF -- "$file" "$notes"; then
     echo "The notes do not name $file." >&2
     status=1
+  fi
+done
+
+for file in "${optional[@]}"; do
+  if [ -f "$dir/$file" ]; then
+    if ! grep -qF -- "$file" "$notes"; then
+      echo "The notes do not name $file." >&2
+      status=1
+    fi
+  else
+    echo "The release goes out without $file." >&2
+    if grep -qF -- "$file" "$notes"; then
+      echo "The notes name $file, which the release does not have." >&2
+      status=1
+    fi
   fi
 done
 
