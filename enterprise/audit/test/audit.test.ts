@@ -4,6 +4,8 @@
 // missing row breaks; searched by instance admins, purged when old, with
 // its own settings recorded too.
 import { randomBytes, randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { pkceChallenge } from "@nether/server/src/oidc.ts";
 import { storeDocument } from "@nether/server/src/sync.ts";
@@ -535,6 +537,55 @@ describe("the audit log", () => {
       targetId: bea,
       details: { from: "member", to: "owner", as: "instance-admin" },
     });
+  });
+
+  it("records connections kept on the server, by their service and account, never their secrets", async () => {
+    const feeds = createServer((request, response) => {
+      response
+        .writeHead(200, { "content-type": "text/calendar" })
+        .end(
+          request.url === "/private-abc/basic.ics" ? "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n" : "",
+        );
+    });
+    await new Promise<void>((resolve) => feeds.listen(0, "127.0.0.1", resolve));
+    try {
+      const test = await start({
+        NETHER_ENTERPRISE_AUDIT: "on",
+        NETHER_SECRET_KEY: secret,
+        NETHER_INTEGRATIONS_PRIVATE: "loopback",
+      });
+      const address = `http://127.0.0.1:${String((feeds.address() as AddressInfo).port)}/private-abc/basic.ics`;
+      const added = await test.server.inject({
+        method: "POST",
+        url: "/api/integrations/connections",
+        headers: bearer(test.token),
+        payload: { service: "ics", name: "Work", address, user: "ada", password: "the-pass" },
+      });
+      expect(added.statusCode).toBe(201);
+      const id = added.json<{ id: string }>().id;
+      const removed = await test.server.inject({
+        method: "DELETE",
+        url: `/api/integrations/connections/${id}`,
+        headers: bearer(test.token),
+      });
+      expect(removed.statusCode).toBe(204);
+      const log = await rows(test);
+      expect(
+        log.map((row) => [row.action, row.actorId, row.targetType, row.targetId, row.targetName]),
+      ).toEqual([
+        ["integration.connected", test.userId, "connection", id, "Work"],
+        ["integration.disconnected", test.userId, "connection", id, "Work"],
+      ]);
+      expect(log.map((row) => row.details)).toEqual([
+        { service: "ics", account: "ada" },
+        { service: "ics", account: "ada" },
+      ]);
+      // Never the feed's address, which is its secret, nor its password.
+      expect(JSON.stringify(log)).not.toContain("private-abc");
+      expect(JSON.stringify(log)).not.toContain("the-pass");
+    } finally {
+      await new Promise((resolve) => feeds.close(resolve));
+    }
   });
 
   it("records a directory as who deactivated an account, and puts every action in one group", async () => {
