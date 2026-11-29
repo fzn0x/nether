@@ -26,7 +26,8 @@ and the server.
 | Windows 11 on Arm | [nether-{version}-windows-arm64-setup.exe]({url}/nether-{version}-windows-arm64-setup.exe) |
 | Windows, without installing | [nether-{version}-windows-amd64-portable.zip]({url}/nether-{version}-windows-amd64-portable.zip), or [the Arm64 zip]({url}/nether-{version}-windows-arm64-portable.zip): unpack its Nether folder anywhere and open `Nether.exe` |
 | macOS 12 or later (Apple silicon and Intel) | [nether-{version}-macos-universal.dmg]({url}/nether-{version}-macos-universal.dmg) |
-| Linux (x64 and Arm64), updating itself | `curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh \| sh` |
+| Windows, in one line | In PowerShell: `irm https://github.com/fzn0x/nether/releases/latest/download/install.ps1 \| iex`. It installs the setup for your machine, x64 or Arm64, checked against `SHA256SUMS`; `-Uninstall` removes it |
+| macOS and Linux (x64 and Arm64), in one line | `curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh \| sh`. It installs Nether for you, checked against `SHA256SUMS`: on Linux in `~/.local`, on macOS in Applications; `sh install.sh --uninstall` removes it |
 | Debian and Ubuntu (x64) | [nether-{version}-linux-amd64.deb]({url}/nether-{version}-linux-amd64.deb) |
 | Debian and Ubuntu (Arm64) | [nether-{version}-linux-arm64.deb]({url}/nether-{version}-linux-arm64.deb) |
 | Fedora, openSUSE and other RPM systems (x64) | [nether-{version}-linux-amd64.rpm]({url}/nether-{version}-linux-amd64.rpm) |
@@ -41,8 +42,8 @@ and the server.
 | iPhone and iPad, iOS 16.4 or later | Built from the source on a Mac with Xcode and a free Apple ID: see [On iPhone and iPad](https://fzn0x.github.io/nether/install/#on-iphone-and-ipad) |
 | The web clipper | Chrome, Edge and Brave: [nether-clipper-chrome-{version}.zip]({url}/nether-clipper-chrome-{version}.zip); Firefox: [nether-clipper-firefox-{version}.xpi]({url}/nether-clipper-firefox-{version}.xpi), or [the ZIP]({url}/nether-clipper-firefox-{version}.zip) to load for a session. See [Web clipper](https://fzn0x.github.io/nether/clipper/) |
 
-Nether installed from the Windows installer, the macOS disk image or the
-Linux install script updates itself, asking first; it can be turned off.
+Nether installed from the Windows installer, the macOS disk image or an
+install script updates itself, asking first; it can be turned off.
 So does a portable copy from the zip, when its folder can be written.
 The Debian package, the rpm, the AppImage and the Flatpak do not:
 download the next release when it comes. On Linux, Nether needs GTK 3 and
