@@ -19,12 +19,19 @@ import type { VaultLink } from "./sync.ts";
 /** How often notifications are asked for while the vault is open. */
 const every = 60_000;
 
-/** The workspace's members, to mention; none for a guest, who may not list them. */
-export function usePeople(link: VaultLink | undefined): readonly CommentAuthor[] {
+/**
+ * The workspace's members, to mention; none for a role that sees no one, as
+ * a guest's, which may not list them (ADR 0089). `sees` is whether the
+ * account's roles see them, once known.
+ */
+export function usePeople(
+  link: VaultLink | undefined,
+  sees: boolean | undefined,
+): readonly CommentAuthor[] {
   const [people, setPeople] = useState<readonly CommentAuthor[]>([]);
   useEffect(() => {
     setPeople([]);
-    if (link === undefined) return;
+    if (link === undefined || sees !== true) return;
     let current = true;
     const stopped = () => !current;
     void (async () => {
@@ -38,7 +45,7 @@ export function usePeople(link: VaultLink | undefined): readonly CommentAuthor[]
     return () => {
       current = false;
     };
-  }, [link]);
+  }, [link, sees]);
   return people;
 }
 

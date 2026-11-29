@@ -604,7 +604,8 @@ export function ServersDialog(props: {
           {t("invitationTo", {
             workspace: offer.workspace.name,
             server: hostOf(url),
-            role: roleName(offer.role),
+            // A custom role by its name (ADR 0089).
+            role: offer.customRole?.name ?? roleName(offer.role),
           })}
           {offer.invitedBy === null ? null : ` ${t("invitationFrom", { name: offer.invitedBy })}`}
         </p>

@@ -33,8 +33,8 @@ export interface WorkspaceAi {
   readonly on: boolean;
   /** The endpoints its server locks AI to, or null when it locks nothing. */
   readonly endpoints: readonly string[] | null;
-  /** This account's role in it, once the server has said. */
-  readonly role: string | undefined;
+  /** Whether this account's role changes its settings, as its switch, once the server has said (ADR 0089). */
+  readonly manages: boolean;
   /** Why the server could not be asked, the last time it was. */
   readonly error: string | undefined;
 }
@@ -76,7 +76,7 @@ async function askServer(vault: Vault, link: VaultLink): Promise<WorkspaceAi> {
     name: found.name,
     on: found.ai,
     endpoints: aiEndpoints,
-    role: found.role,
+    manages: found.may.workspace,
     error: undefined,
   };
 }
@@ -135,7 +135,7 @@ export function useAi(vault: Vault | undefined, link: VaultLink | undefined): Va
         name: link.workspaceName,
         on: known?.on ?? true,
         endpoints: known?.endpoints ?? null,
-        role: undefined,
+        manages: false,
         error: undefined,
       };
       shown(kept);

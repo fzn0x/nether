@@ -14,7 +14,8 @@ import {
   ldapForm,
 } from "./AdminLdap.tsx";
 import { t } from "./messages.ts";
-import { roleName } from "./server.ts";
+import { choiceOf, readChoice } from "./roles.ts";
+import { customRoleLabel, roleName } from "./server.ts";
 import { messageOf, webFetch, webServer } from "./web.ts";
 
 interface TokenView {
@@ -280,12 +281,23 @@ interface GroupView {
     readonly id: string;
     readonly name: string;
     readonly role: string;
+    /** The custom role it gives there, on `role` as its base (ADR 0089). */
+    readonly customRole?: { readonly id: string; readonly name: string } | null;
   }[];
 }
 
 interface GroupsState {
   readonly groups: readonly GroupView[];
-  readonly workspaces: readonly { readonly id: string; readonly name: string }[];
+  readonly workspaces: readonly {
+    readonly id: string;
+    readonly name: string;
+    /** The custom roles a group may give there, while advanced permissions are on. */
+    readonly customRoles?: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly base: string;
+    }[];
+  }[];
 }
 
 const groupRoles = ["member", "admin", "owner"] as const;
@@ -318,7 +330,7 @@ function GroupPlaces(props: {
             <li key={place.id}>
               {t("adminDirectoriesGroupPlace", {
                 workspace: place.name,
-                role: roleName(place.role),
+                role: place.customRole?.name ?? roleName(place.role),
               })}{" "}
               <button
                 type="button"
@@ -350,8 +362,13 @@ function GroupPlaces(props: {
           onSubmit={(event) => {
             event.preventDefault();
             const name = workspaces.find((each) => each.id === workspace)?.name ?? "";
+            const { role: given, customRole } = readChoice(role);
             act(async () => {
-              await send(path(workspace), "PUT", { role });
+              await send(
+                path(workspace),
+                "PUT",
+                customRole === null ? { role: given } : { role: given, customRole },
+              );
               return t("adminDirectoriesGroupMapped", { group: group.name, workspace: name });
             });
           }}
@@ -362,6 +379,8 @@ function GroupPlaces(props: {
               value={workspace}
               onChange={(event) => {
                 setWorkspace(event.target.value);
+                // Another workspace has other custom roles.
+                setRole(readChoice(role).role);
               }}
             >
               {workspaces.map((each) => (
@@ -382,6 +401,11 @@ function GroupPlaces(props: {
               {groupRoles.map((each) => (
                 <option key={each} value={each}>
                   {roleName(each)}
+                </option>
+              ))}
+              {(workspaces.find((each) => each.id === workspace)?.customRoles ?? []).map((each) => (
+                <option key={each.id} value={choiceOf(each.base, each.id)}>
+                  {customRoleLabel(each)}
                 </option>
               ))}
             </select>

@@ -148,9 +148,15 @@ workspace the vault syncs with, and each one's role:
 - **Guests** open only the pages shared with them, at the level they are
   given there. A guest who edits a page adds its images and files too.
 
-To invite someone, owners and admins choose their role and, if only they
-should be able to accept, their email address, then **Make an invitation
-link**. Send them the link: it works once, for 7 days, and **Withdraw**
+With advanced permissions on, a workspace also has the **custom roles** its
+owners make under **Roles**, each starting from one of these and shown
+with it, as **Viewer (Member)**: see [Roles](../roles/). The app offers
+only what your roles may do there, and a note in a space you open below
+edit access only reads.
+
+To invite someone, owners, admins and roles that invite choose their
+role, never one that may do more than their own, and, if only they should
+be able to accept, their email address, then **Make an invitation link**. Send them the link: it works once, for 7 days, and **Withdraw**
 stops it sooner.
 
 To join with a link you were sent, open **Servers and signing in**, choose

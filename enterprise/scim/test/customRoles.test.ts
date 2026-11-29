@@ -99,6 +99,14 @@ describe("a group mapped at a custom role", () => {
     expect(listed.json<{ groups: { workspaces: unknown[] }[] }>().groups[0]?.workspaces).toEqual([
       { id: test.workspaceId, name: "Team", role: "member", customRole: { id, name: "Viewer" } },
     ]);
+    // The workspaces offered, each with the custom roles a group may give there.
+    expect(listed.json<{ workspaces: unknown[] }>().workspaces).toEqual([
+      {
+        id: test.workspaceId,
+        name: "Team",
+        customRoles: [{ id, name: "Viewer", base: "member" }],
+      },
+    ]);
 
     // The built-in role again.
     expect((await map(test, readers, { role: "member", customRole: null })).statusCode).toBe(204);

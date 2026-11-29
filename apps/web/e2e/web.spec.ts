@@ -185,6 +185,84 @@ test("a note written in one browser reaches another through the server", async (
   }
 });
 
+test("an owner makes a Viewer and gives it, and the Viewer's notes in General only read", async ({
+  browser,
+}) => {
+  const contexts: BrowserContext[] = [];
+  // A name of its own, so a retry makes a role of its own.
+  const named = `Viewer ${String(Date.now() % 100_000)}`;
+  const vic = await person(`Vic${String(Date.now() % 100_000)}`);
+  contexts.push(await browser.newContext(), await browser.newContext());
+  const [owner, viewer] = await Promise.all(contexts.map((context) => context.newPage()));
+  if (owner === undefined || viewer === undefined) throw new Error("No pages.");
+  const problems = [...problemsOf(owner), ...problemsOf(viewer)];
+  await signIn(owner, { email: "ada@example.org", password: "a long password" });
+  await owner.goto("/admin");
+  const advanced = owner
+    .getByRole("region", { name: "Features" })
+    .getByRole("checkbox", { name: "Advanced permissions" });
+  await advanced.check();
+  await expect(owner.getByText("Advanced permissions: on.")).toBeVisible();
+  try {
+    await owner.goto("/");
+    await openTeam(owner);
+    await newNote(owner, "Read only plan", "Only read by a Viewer.");
+    await expect.poll(() => fileText(owner, "Read only plan.md")).toBe("Only read by a Viewer.\n");
+
+    await owner.keyboard.press("Control+p");
+    await owner.keyboard.type("Workspace members");
+    await owner.keyboard.press("Enter");
+    const members = owner.getByRole("dialog", { name: "Members of Team" });
+    const roles = members.getByRole("region", { name: "Roles" });
+    await roles.getByRole("button", { name: "New role" }).click();
+    const form = roles.getByRole("group", { name: "New role" });
+    await form.getByRole("textbox", { name: "Name" }).fill(named);
+    await form.getByRole("combobox", { name: "At most" }).selectOption("view");
+    await form.getByRole("button", { name: "Make the role" }).click();
+    await expect(members.getByRole("status")).toHaveText(`${named} is made.`);
+    await members
+      .getByRole("combobox", { name: `Role of ${vic.name}` })
+      .selectOption({ label: `${named} (Member)` });
+    await expect(members.getByRole("status")).toHaveText(
+      `${vic.name}'s role is now ${named} (Member).`,
+    );
+    expect(await violations(owner)).toEqual([]);
+
+    await signIn(viewer, vic);
+    await openTeam(viewer);
+    await viewer.getByRole("treeitem", { name: "Read only plan" }).click({ timeout: 20_000 });
+    const editor = viewer.getByRole("textbox", { name: "Read only plan, note text" });
+    await expect(editor).toHaveText("Only read by a Viewer.");
+    await expect(editor).toHaveAttribute("contenteditable", "false", { timeout: 20_000 });
+    // What the role takes away is not offered.
+    await viewer.keyboard.press("Control+p");
+    await viewer.keyboard.type("Workspace webhooks");
+    await expect(viewer.getByRole("option", { name: /Workspace webhooks/ })).toHaveCount(0);
+    await viewer.keyboard.press("Escape");
+
+    // The console's Workspaces page shows the custom role, among those it gives.
+    await owner.goto("/admin");
+    const pages = owner.getByRole("checkbox", {
+      name: "The console's usage, workspaces and security pages",
+    });
+    await pages.check();
+    try {
+      const workspaces = owner.getByRole("region", { name: "Workspaces" });
+      await workspaces.getByRole("button", { name: "Team" }).first().click();
+      const role = workspaces.getByRole("combobox", { name: `Role of ${vic.name}` });
+      await expect(role).toHaveValue(/^member:/);
+      await expect(role.getByRole("option", { name: `${named} (Member)` })).toHaveCount(1);
+    } finally {
+      await pages.uncheck();
+    }
+    expect(problems).toEqual([]);
+  } finally {
+    await owner.goto("/admin");
+    await advanced.uncheck();
+    for (const context of contexts) await context.close();
+  }
+});
+
 test("an invitation link makes an account and joins the workspace", async ({ page }) => {
   const problems = problemsOf(page);
   const { token } = await ask<{ token: string }>("/invitation");

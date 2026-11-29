@@ -1,10 +1,11 @@
 // Who opens a teamspace or a shared page by a grant of their own (ADR 0042),
 // at which level, for someone with full access to it: changing a level,
 // taking access back, giving it to another member, and for a page,
-// inviting a guest by a link.
+// inviting a guest by a link, as the account's roles allow (ADR 0089).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
+import { type RoleMay, seesMembers } from "./roles.ts";
 import {
   type Member,
   type UnitAccess,
@@ -24,13 +25,16 @@ export function UnitPeople(props: {
   readonly link: VaultLink;
   readonly unit: string;
   readonly kind: "team" | "page";
+  /** What the account's roles may do: one that sees no members picks none, and one may invite no guests (ADR 0089). */
+  readonly may: RoleMay;
   /** Says what changed, or what went wrong. */
   readonly onStatus: (status: string) => void;
   readonly onError: (error: string) => void;
   /** Tells of each change, as one that adds or takes access. */
   readonly onChanged?: () => void;
 }) {
-  const { link, unit, kind, onStatus, onError, onChanged } = props;
+  const { link, unit, kind, may, onStatus, onError, onChanged } = props;
+  const sees = seesMembers(may);
   const [access, setAccess] = useState<UnitAccess | undefined>();
   const [everyone, setEveryone] = useState<readonly Member[]>([]);
   const [adding, setAdding] = useState("");
@@ -51,8 +55,9 @@ export function UnitPeople(props: {
   const load = useCallback(async () => {
     const session = await token();
     setAccess(await unitAccess(backend.serverFetch, server, session, workspaceId, unit));
-    setEveryone(await members(backend.serverFetch, server, session, workspaceId));
-  }, [token, server, workspaceId, unit]);
+    // A role that sees no members gives no one access, and is not refused the list.
+    setEveryone(sees ? await members(backend.serverFetch, server, session, workspaceId) : []);
+  }, [token, server, workspaceId, unit, sees]);
 
   useEffect(() => {
     load().catch((reason: unknown) => {
@@ -199,7 +204,7 @@ export function UnitPeople(props: {
           </button>
         </form>
       )}
-      {kind === "page" ? (
+      {kind === "page" && may.guests ? (
         <form
           className="unit-add"
           onSubmit={(event) => {

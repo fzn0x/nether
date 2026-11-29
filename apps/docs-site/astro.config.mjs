@@ -53,6 +53,7 @@ export default defineConfig({
             "high-availability",
             "upgrades",
             "admin",
+            "roles",
             "api",
             "clipper",
           ],

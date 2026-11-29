@@ -22,6 +22,8 @@ export interface SourceEditorProps {
   /** Whether the keys work as in Vim. */
   readonly vim?: boolean;
   readonly autofocus?: boolean;
+  /** Whether the text is only read, as where this person may not edit it; set when the editor opens. */
+  readonly readOnly?: boolean;
 }
 
 /** The line ending a text uses first, which the editor keeps; `\n` for none. */
@@ -51,7 +53,15 @@ function loadVim(): Promise<Extension> {
 }
 
 export function SourceEditor(props: SourceEditorProps) {
-  const { text, onChange, label, placeholder: empty = "", vim = false, autofocus = false } = props;
+  const {
+    text,
+    onChange,
+    label,
+    placeholder: empty = "",
+    vim = false,
+    autofocus = false,
+    readOnly = false,
+  } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | undefined>(undefined);
   const keys = useRef(new Compartment());
@@ -85,6 +95,8 @@ export function SourceEditor(props: SourceEditorProps) {
           // Tab indents; Escape, then Tab, leaves the editor, as CodeMirror documents.
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
           EditorView.contentAttributes.of({ "aria-label": label, "aria-multiline": "true" }),
+          EditorState.readOnly.of(readOnly),
+          EditorView.editable.of(!readOnly),
           EditorView.updateListener.of((update) => {
             // sliceDoc joins lines with the file's line ending; doc.toString() always with "\n".
             if (update.docChanged) changed.current(update.state.sliceDoc());
