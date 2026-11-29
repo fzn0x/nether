@@ -158,14 +158,14 @@ describe("a group mapped at a custom role", () => {
 
     // An LDAP run that takes her out of the group says so too.
     const left = await test.db.transaction((tx) => setAccountGroups(tx, changer, ada, new Map()));
-    expect(left).toMatchObject({ removed: 1, customRole: true });
+    expect(left).toMatchObject({ removed: 1, access: true });
     const back = await test.db.transaction((tx) =>
       setAccountGroups(tx, changer, ada, new Map([[readers, "Readers"]])),
     );
-    expect(back).toMatchObject({ added: 1, customRole: true });
+    expect(back).toMatchObject({ added: 1, access: true });
     await map(test, readers, { role: "member", customRole: null });
     const plain = await test.db.transaction((tx) => setAccountGroups(tx, changer, ada, new Map()));
-    expect(plain).toMatchObject({ removed: 1, customRole: false });
+    expect(plain).toMatchObject({ removed: 1, access: false });
   });
 
   it("is left with those its group placed when its directory is removed", async () => {
