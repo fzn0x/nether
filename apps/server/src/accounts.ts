@@ -132,3 +132,17 @@ export async function reactivateAccount(
   );
   return "changed";
 }
+
+/**
+ * Keeps that the server saw an account's address proved now (ADR 0089): by
+ * a sign-in with an email code, a provider that vouches for it, a directory
+ * that manages the account, or an invitation that named it. With `email`,
+ * only while it is the account's own address.
+ */
+export async function proveAddress(tx: Queryable, userId: string, email?: string): Promise<void> {
+  await tx.query(
+    `UPDATE users SET email_proved_at = now()
+      WHERE id = $1 AND ($2::text IS NULL OR email_key = lower($2))`,
+    [userId, email ?? null],
+  );
+}

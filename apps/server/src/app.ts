@@ -431,7 +431,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   }
   const { oidc, publicUrl } = config;
   if (oidc !== null && publicUrl !== null) {
-    registerOidc(app, services.db, oidc, publicUrl, events);
+    registerOidc(app, services.db, oidc, publicUrl, events, permissions);
   }
   // How the app may offer to sign in on this server.
   app.get("/api/sign-in-methods", async () => ({

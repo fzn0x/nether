@@ -6,9 +6,15 @@
 import { randomUUID } from "node:crypto";
 import { type Queryable, readText } from "@nether/server/src/db.ts";
 import { type EventOrigin, type ServerEvents, accountActor } from "@nether/server/src/events.ts";
+import type { Permissions } from "@nether/server/src/places.ts";
 import { emailKey } from "@nether/server/src/http.ts";
-import { acceptInvitation, invites, openInvitation } from "@nether/server/src/invitations.ts";
-import { isDeactivated } from "@nether/server/src/accounts.ts";
+import {
+  acceptInvitation,
+  invites,
+  openInvitation,
+  outsideRefusal,
+} from "@nether/server/src/invitations.ts";
+import { isDeactivated, proveAddress } from "@nether/server/src/accounts.ts";
 import type { Person } from "@nether/server/src/oidc.ts";
 import { type Provider, addressDomain } from "./providers.ts";
 
@@ -21,6 +27,8 @@ export type SignInError =
   | "invitation"
   | "other_address"
   | "provider_error"
+  /** The invitation's workspace shares only within domains the address is outside (ADR 0089). */
+  | "outside_domains"
   /** The account signs in through another provider, as single sign-on requires. */
   | "sso_required";
 
@@ -41,6 +49,7 @@ export async function resolveAccount(
   invitationHash: string | null,
   events: ServerEvents,
   origin: EventOrigin,
+  permissions?: Permissions,
 ): Promise<Outcome> {
   const invitation = invitationHash === null ? undefined : await openInvitation(tx, invitationHash);
   if (invitationHash !== null && invitation === undefined) return { error: "invitation" };
@@ -92,6 +101,14 @@ export async function resolveAccount(
     ]);
   }
 
+  // A provider vouches for an address at its domains, and elsewhere for one
+  // it verified, while it is the account's own (ADR 0089).
+  if (
+    person.email !== undefined &&
+    (provider.domains.includes(addressDomain(person.email)) || person.emailVerified)
+  ) {
+    await proveAddress(tx, userId, person.email);
+  }
   // A deactivated account accepts none: redeeming refuses it (ADR 0085).
   if (invitation === undefined || (await isDeactivated(tx, userId))) {
     return { userId, workspaceId: null };
@@ -101,6 +118,12 @@ export async function resolveAccount(
     email = readText(rows[0], "email");
   }
   if (!invites(invitation, email)) return { error: "other_address" };
+  if (
+    permissions !== undefined &&
+    (await outsideRefusal(tx, permissions, invitation, email)) !== undefined
+  ) {
+    return { error: "outside_domains" };
+  }
   const workspace = await acceptInvitation(tx, invitation, userId, events, origin);
   return { userId, workspaceId: workspace.id };
 }
