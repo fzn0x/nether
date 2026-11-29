@@ -150,6 +150,11 @@ describe("connections", () => {
       password: "p",
     });
     expect(readSecret(writeSecret({ token: "t" }))).toEqual({ token: "t" });
+    expect(readSecret(writeSecret({ token: "t", refresh: "r", expires: 5 }))).toEqual({
+      token: "t",
+      refresh: "r",
+      expires: 5,
+    });
     for (const odd of [undefined, "", "{", "[1]", "null", '{"user":3}']) {
       expect(readSecret(odd)).toEqual({});
     }
