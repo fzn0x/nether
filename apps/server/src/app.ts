@@ -20,6 +20,7 @@ import {
 } from "./enterprise.ts";
 import { pinnedBesideOlderNodes, registerFeatures } from "./features.ts";
 import { tooManyTries } from "./http.ts";
+import { registerIntegrations } from "./integrations.ts";
 import { registerInvitations } from "./invitations.ts";
 import { registerMembers } from "./members.ts";
 import { purgeNotifications, registerNotifications } from "./notifications.ts";
@@ -108,6 +109,8 @@ export interface Services {
   readonly webhookWorker?: boolean;
   /** What resolves AI providers' hosts, for the relay's checks; the system's unless a test gives another. */
   readonly aiResolve?: Resolver;
+  /** What resolves the hosts connections reach, for the relay's checks; the system's unless a test gives another. */
+  readonly integrationsResolve?: Resolver;
   /**
    * What this node tells the server's other nodes, and hears from them
    * (ADR 0082): a test's, else the `ha` module's when its feature is on,
@@ -398,6 +401,16 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     secretKey: config.secretKey,
     endpoints: aiEndpoints,
     ...(services.aiResolve === undefined ? {} : { resolve: services.aiResolve }),
+  });
+  // Connections to other services kept here, and the relay their plugins' requests go through (ADR 0090).
+  registerIntegrations(app, services.db, {
+    on: config.integrations,
+    privatePolicy: config.integrationsPrivate,
+    secretKey: config.secretKey,
+    events,
+    ...(services.integrationsResolve === undefined
+      ? {}
+      : { resolve: services.integrationsResolve }),
   });
   if (services.mailer !== undefined) {
     registerCodes(app, services.db, services.mailer, security, events, config.publicUrl);
