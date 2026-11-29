@@ -18,7 +18,7 @@ import {
   registerEnterprise,
   startModules,
 } from "./enterprise.ts";
-import { registerFeatures } from "./features.ts";
+import { pinnedBesideOlderNodes, registerFeatures } from "./features.ts";
 import { tooManyTries } from "./http.ts";
 import { registerInvitations } from "./invitations.ts";
 import { registerMembers } from "./members.ts";
@@ -36,7 +36,7 @@ import { registerRelay } from "./relay.ts";
 import { type ClusterBus, ProcessBus, shareDisconnects } from "./cluster.ts";
 import { Readiness, registerReadiness } from "./health.ts";
 import { ClusterJobs } from "./jobs.ts";
-import { purgeNodes, registerNodes, startHeartbeat } from "./nodes.ts";
+import { olderNodes, purgeNodes, registerNodes, startHeartbeat } from "./nodes.ts";
 import { registerSync } from "./sync.ts";
 import { registerLinks } from "./links.ts";
 import { registerPublished } from "./published.ts";
@@ -195,9 +195,18 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   const dataPolicies = new DataPolicies(services.db, (db) => switches.on("policies", db));
   // Whether advanced permissions hold (ADR 0089): custom roles, read wherever access is decided.
   const permissions = new Permissions((db) => switches.on("permissions", db));
-  registerFeatures(app, services.db, switches, events, (feature) => {
-    if (feature === "policies") dataPolicies.switched();
-  });
+  // A feature older nodes do not enforce waits for them to be replaced (ADR 0089).
+  const nodeVersions = { version, older: () => olderNodes(services.db, version) };
+  registerFeatures(
+    app,
+    services.db,
+    switches,
+    events,
+    (feature) => {
+      if (feature === "policies") dataPolicies.switched();
+    },
+    nodeVersions,
+  );
   // The sessions' lengths, the sign-in limits and email codes (ADR 0084):
   // the pinned ones written where every node and query reads them.
   const security = new SecuritySettings(services.db, config.security);
@@ -287,6 +296,9 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     await heartbeat.beat().catch((error: unknown) => {
       app.log.error({ err: error }, "Could not write this node's heartbeat");
     });
+    // A pin the Features page cannot refuse, said while older nodes run beside this one.
+    const besideOlder = await pinnedBesideOlderNodes(switches, nodeVersions).catch(() => undefined);
+    if (besideOlder !== undefined) app.log.warn(besideOlder);
     // What was stored before search was, indexed once (ADR 0050).
     const indexed = await backfillSearch(services.db);
     if (indexed > 0) app.log.info({ documents: indexed }, "Indexed the stored notes for search");
