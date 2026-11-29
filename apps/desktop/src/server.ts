@@ -1032,6 +1032,11 @@ export function roleName(role: string): string {
   }
 }
 
+/** A custom role as a role list offers it: its name, then its base (ADR 0089). */
+export function customRoleLabel(role: { readonly name: string; readonly base: string }): string {
+  return t("roleCustom", { name: role.name, base: roleName(role.base) });
+}
+
 /** A unit the account opens (ADR 0042): General, a teamspace, its private space or a shared page. */
 export interface ServerUnit {
   readonly id: string;

@@ -27,11 +27,6 @@ export function actsAs(base: CustomBase): string {
   );
 }
 
-/** A custom role as a role list offers it: its name, then its base. */
-export function customRoleLabel(role: { readonly name: string; readonly base: string }): string {
-  return t("roleCustom", { name: role.name, base: roleName(role.base) });
-}
-
 /** A level as General's list names it, none for General not opened. */
 function levelOption(value: string): string {
   return value === "none" ? t("roleGeneralNone") : levelName(value);

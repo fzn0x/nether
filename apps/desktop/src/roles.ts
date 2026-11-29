@@ -159,3 +159,17 @@ export interface RoleName {
   readonly id: string;
   readonly name: string;
 }
+
+/** A role list's value for a role: built in, or a custom role on it as its base. */
+export function choiceOf(role: string, customRole: string | null): string {
+  return customRole === null ? role : `${role}:${customRole}`;
+}
+
+/** The role a role list's value gives, and its custom role, if one. */
+export function readChoice(value: string): {
+  readonly role: string;
+  readonly customRole: string | null;
+} {
+  const [role = "member", customRole] = value.split(":");
+  return { role, customRole: customRole ?? null };
+}

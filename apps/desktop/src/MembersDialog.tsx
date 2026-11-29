@@ -9,12 +9,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
-import { MemberRoles, customRoleLabel } from "./MemberRoles.tsx";
-import { type RoleMay, builtInMay, covers, invitesMembers, seesMembers } from "./roles.ts";
+import { MemberRoles } from "./MemberRoles.tsx";
+import {
+  type RoleMay,
+  builtInMay,
+  choiceOf,
+  covers,
+  invitesMembers,
+  readChoice,
+  seesMembers,
+} from "./roles.ts";
 import {
   type CustomRole,
   type Invitation,
   type Member,
+  customRoleLabel,
   customRoles,
   invitationLink,
   invitations,
@@ -36,16 +45,6 @@ type Role = (typeof roles)[number];
 interface Choice {
   readonly value: string;
   readonly label: string;
-}
-
-/** A list's value for a role, and the role it gives. */
-function valueOf(role: string, customRole: string | null): string {
-  return customRole === null ? role : `${role}:${customRole}`;
-}
-
-function readValue(value: string): { readonly role: string; readonly customRole: string | null } {
-  const [role = "member", customRole] = value.split(":");
-  return { role, customRole: customRole ?? null };
 }
 
 /** Whether one at `actor`, who may do `may`, gives the built-in role `role`: no more than they have. */
@@ -79,7 +78,7 @@ function rolesFor(
       .map((role) => ({ value: role, label: roleName(role) })),
     ...custom
       .filter((role) => kept.includes(role.base) && gives(actor, may, role.settings))
-      .map((role) => ({ value: valueOf(role.base, role.id), label: customRoleLabel(role) })),
+      .map((role) => ({ value: choiceOf(role.base, role.id), label: customRoleLabel(role) })),
   ];
 }
 
@@ -99,7 +98,7 @@ function invitesTo(actor: string, may: RoleMay, custom: readonly CustomRole[]): 
       .map((role) => ({ value: role, label: roleName(role) })),
     ...custom
       .filter((role) => role.base !== "guest" && gives(actor, may, role.settings))
-      .map((role) => ({ value: valueOf(role.base, role.id), label: customRoleLabel(role) })),
+      .map((role) => ({ value: choiceOf(role.base, role.id), label: customRoleLabel(role) })),
   ];
 }
 
@@ -223,7 +222,7 @@ export function MembersDialog(props: {
                 member.customRole === null
                   ? undefined
                   : known.find((role) => role.id === member.customRole?.id);
-              const current = valueOf(ownCustom?.base ?? member.role, ownCustom?.id ?? null);
+              const current = choiceOf(ownCustom?.base ?? member.role, ownCustom?.id ?? null);
               const shown = member.customRole?.name ?? roleName(member.role);
               const options = choices.some((choice) => choice.value === current)
                 ? choices
@@ -256,7 +255,7 @@ export function MembersDialog(props: {
                         const label =
                           options.find((choice) => choice.value === event.target.value)?.label ??
                           "";
-                        const { role, customRole } = readValue(event.target.value);
+                        const { role, customRole } = readChoice(event.target.value);
                         act(async () => {
                           await setMemberRole(
                             backend.serverFetch,
@@ -311,7 +310,7 @@ export function MembersDialog(props: {
             className="member-invite"
             onSubmit={(event) => {
               event.preventDefault();
-              const { role, customRole } = readValue(inviting);
+              const { role, customRole } = readChoice(inviting);
               act(async () => {
                 const created = await invite(
                   backend.serverFetch,

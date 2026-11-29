@@ -4,10 +4,12 @@
 import { describe, expect, it } from "vitest";
 import {
   builtInMay,
+  choiceOf,
   covers,
   heldTogether,
   invitesMembers,
   mayOf,
+  readChoice,
   readMay,
   seesMembers,
 } from "../src/roles.ts";
@@ -55,5 +57,11 @@ describe("what a role may do", () => {
     expect(
       heldTogether({ ...builtInMay.guest, general: "comment", atMost: "edit", teamspaces: "join" }),
     ).toMatchObject({ general: "comment", teamspaces: "join", guests: false });
+  });
+
+  it("is chosen in a role list as a built-in role, or a custom role on its base", () => {
+    expect(choiceOf("member", null)).toBe("member");
+    expect(readChoice(choiceOf("member", "r1"))).toEqual({ role: "member", customRole: "r1" });
+    expect(readChoice("admin")).toEqual({ role: "admin", customRole: null });
   });
 });
