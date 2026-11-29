@@ -15,25 +15,56 @@ Every release is on
 
 | System | Download |
 | --- | --- |
-| Windows 10 and 11 (x64) | [The Windows installer](https://github.com/fzn0x/nether/releases/download/v0.2.0/nether-0.2.0-windows-amd64-setup.exe) |
-| macOS 12 or later (Apple silicon and Intel) | [The disk image](https://github.com/fzn0x/nether/releases/download/v0.2.0/nether-0.2.0-darwin-universal.dmg) |
-| Linux (x64), updating itself | The install script, below |
-| Debian and Ubuntu (x64) | [The Debian package](https://github.com/fzn0x/nether/releases/download/v0.2.0/nether_0.2.0_amd64.deb) |
-| Linux, any (x64) | [The AppImage](https://github.com/fzn0x/nether/releases/download/v0.2.0/nether-0.2.0-x86_64.appimage), or the [Flatpak bundle](https://github.com/fzn0x/nether/releases/download/v0.2.0/nether-0.2.0-x86_64.flatpak) |
+| Windows 10 and 11 (x64) | [The Windows installer](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-amd64-setup.exe) |
+| Windows 11 on Arm | [The Windows installer for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-arm64-setup.exe) |
+| Windows, without installing | [The portable zip](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-amd64-portable.zip), or [the Arm64 zip](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-arm64-portable.zip): unpack its Nether folder anywhere and open `Nether.exe` |
+| macOS 12 or later (Apple silicon and Intel) | [The disk image](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-macos-universal.dmg) |
+| Debian and Ubuntu | [The Debian package for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.deb), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.deb) |
+| Fedora, openSUSE and other RPM systems | [The rpm for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.rpm), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.rpm) |
+| Linux, any | [The AppImage for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.AppImage), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.AppImage) |
+| Linux, sandboxed | [The Flatpak for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.flatpak), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.flatpak): `flatpak install ./nether-0.2.1-linux-amd64.flatpak`, which fetches the GNOME runtime from Flathub the first time |
 
-On Linux, the install script puts Nether in your home folder, with no
-root, and adds it to the applications menu and the `nether` command:
+### In one line
+
+On Windows, in PowerShell, this installs the setup for your machine, x64
+or Arm64, after checking it against the release's `SHA256SUMS`:
+
+```powershell
+irm https://github.com/fzn0x/nether/releases/latest/download/install.ps1 | iex
+```
+
+On macOS and Linux, x64 or Arm64, this installs Nether for you, checked
+the same way: on Linux in your home folder, with no root, in the
+applications menu and as the `nether` command; on macOS in Applications:
 
 ```sh
 curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh | sh
 ```
 
-`sh install.sh --uninstall` removes it again and leaves your settings.
+`sh install.sh --uninstall` removes it again and leaves your settings and
+vaults, as `install.ps1 -Uninstall` does on Windows. Both take a version,
+as `--version 0.2.1` or `-Version 0.2.1`.
 
-Nether needs, on Linux, GTK 3 and WebKitGTK 4.1
-(`sudo apt install libwebkit2gtk-4.1-0` on Debian and Ubuntu), and on
-Windows 10, the WebView2 Runtime, which Windows 11 has. The release's
-`SHA256SUMS` lists every file's checksum.
+### With Homebrew or Scoop
+
+On macOS, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask fzn0x/tap/nether
+```
+
+On Windows, x64 or Arm64, with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add fzn0x https://github.com/fzn0x/scoop-bucket
+scoop install fzn0x/nether
+```
+
+Nether needs, on Linux, GTK 3 and WebKitGTK 4.1, which the Debian package,
+the rpm and the Flatpak bring (`sudo apt install libwebkit2gtk-4.1-0` on
+Debian and Ubuntu for the others), and on Windows 10, the WebView2 Runtime,
+which Windows 11 has. The release's `SHA256SUMS` lists every file's
+checksum.
 
 ## The first time you open it
 
@@ -46,19 +77,21 @@ them the first time:
   **Privacy & Security**, and click **Open Anyway** beside Nether; or run
   `xattr -dr com.apple.quarantine /Applications/Nether.app`.
 - **Linux**: make the AppImage executable,
-  `chmod +x nether-0.2.0-x86_64.appimage`.
+  `chmod +x nether-0.2.1-linux-*.AppImage`.
 
 Then choose **Open a folder** and pick a folder of notes, or an empty one;
 [Vaults](../vaults/) tells the rest.
 
 ## Updates
 
-Nether installed from the Windows installer, the macOS disk image or the
-Linux install script checks for a new version and asks before it updates.
-**Settings**, **Check for updates…** checks now, and **Turn automatic
-update checks off** stops the checks.
+Nether installed from the Windows installer, the macOS disk image, an
+install script, Homebrew or Scoop checks for a new version and asks before
+it updates. So does a portable copy from the zip, when its folder can be
+written. **Settings**, **Check for updates…** checks now, and **Turn
+automatic update checks off** stops the checks. `brew upgrade` and
+`scoop update` update it too.
 
-The Debian package, the AppImage and the Flatpak do not update
+The Debian package, the rpm, the AppImage and the Flatpak do not update
 themselves: download the next release when it comes.
 
 ## On Android
