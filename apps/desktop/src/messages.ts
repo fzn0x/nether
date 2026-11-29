@@ -1333,6 +1333,7 @@ export const messages = {
   adminAuditActionRoleCreated: "Custom role made",
   adminAuditActionRoleChanged: "Custom role changed",
   adminAuditActionRoleDeleted: "Custom role removed",
+  adminAuditActionSharingDomainsChanged: "Sharing domains changed",
   adminAuditActionShareLinkCreated: "Share link made",
   adminAuditActionShareLinkRevoked: "Share link revoked",
   adminAuditActionSitePublished: "Site published",
