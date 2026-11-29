@@ -65,6 +65,7 @@ import {
   useTrashPolicy,
 } from "./workspacePolicy.ts";
 import { useWorkspaceRoles } from "./workspaceRoles.ts";
+import { seesMembers } from "./roles.ts";
 import { MergeNoteDialog } from "./MergeNoteDialog.tsx";
 import { MoveNoteDialog } from "./MoveNoteDialog.tsx";
 import { NewNoteDialog } from "./NewNoteDialog.tsx";
@@ -411,7 +412,7 @@ export function VaultView(props: {
   const [askTurns, setAskTurns] = useState<readonly AskedTurn[]>([]);
   const [askFocus, setAskFocus] = useState(0);
   const notifications = useNotifications(vault, sync.link);
-  const people = usePeople(sync.link);
+  const people = usePeople(sync.link, roles.known ? seesMembers(roles.may) : undefined);
   // The vault's light or dark, theme and snippets, on the page while it is open.
   const appearance = useAppearance(vault);
   const graph = state.status === "open" ? state.indexer.graph : undefined;
