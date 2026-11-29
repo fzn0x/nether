@@ -17,8 +17,9 @@ import {
 export const words = {
   allDay: "All day",
   nothing: "Nothing on this day.",
-  noCalendars: "No calendars yet. Add an ICS feed in Settings, Connections.",
-  addCalendar: "Add a calendar",
+  noCalendars: "No calendars yet. Add an ICS feed or a CalDAV account in Settings, Connections.",
+  addCalendar: "Add an ICS feed",
+  addAccount: "Add a CalDAV account",
   refresh: "Refresh",
   refreshing: "Reading the calendars\u2026",
   addToNote: "Add to the note",
@@ -77,19 +78,22 @@ export function readBlock(source: string, today: string): BlockAsk | { readonly 
   return { ...(day === undefined ? {} : { day }), days, calendars };
 }
 
+/** Whether a calendar goes by a name: its own, or its CalDAV account's, which names all its calendars. */
+function goesBy(calendar: Calendar, name: string): boolean {
+  return (
+    calendar.connection.name.toLowerCase() === name || calendar.account?.toLowerCase() === name
+  );
+}
+
 /** The calendars a block asks for, or the name of one there is none of. */
 export function chosen(
   all: readonly Calendar[],
   names: readonly string[],
 ): { readonly calendars: readonly Calendar[] } | { readonly missing: string } {
   if (names.length === 0) return { calendars: all };
-  const missing = names.find(
-    (name) => !all.some((each) => each.connection.name.toLowerCase() === name),
-  );
+  const missing = names.find((name) => !all.some((each) => goesBy(each, name)));
   if (missing !== undefined) return { missing };
-  return {
-    calendars: all.filter((each) => names.includes(each.connection.name.toLowerCase())),
-  };
+  return { calendars: all.filter((each) => names.some((name) => goesBy(each, name))) };
 }
 
 /** An event with the calendar it is from. */
@@ -129,14 +133,21 @@ function escape(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Lines saying which calendars could not be read, and when the others were. */
+/**
+ * Lines saying which calendars could not be read, an account's once for
+ * all its calendars, and when the others were.
+ */
 export function statusLines(calendars: readonly Calendar[]): string[] {
   const lines: string[] = [];
-  for (const { connection, feed } of calendars) {
+  const say = (line: string) => {
+    if (!lines.includes(line)) lines.push(line);
+  };
+  for (const { connection, feed, account } of calendars) {
+    const name = account ?? connection.name;
     if (feed?.failed !== undefined) {
-      lines.push(fill(words.failed, { name: connection.name, reason: feed.failed }));
+      say(fill(words.failed, { name, reason: feed.failed }));
     } else if (feed === undefined || feed.read === 0) {
-      lines.push(fill(words.notRead, { name: connection.name }));
+      say(fill(words.notRead, { name }));
     }
   }
   const read = calendars.flatMap(({ feed }) =>
