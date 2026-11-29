@@ -7,6 +7,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import type { Database, Queryable } from "../src/db.ts";
+import type { EnterpriseModule } from "../src/enterprise.ts";
 import { type SetUp, type TestServer, bearer, setUp, signIn, startServer } from "./app.ts";
 import { freePort } from "./ports.ts";
 
@@ -21,8 +22,22 @@ afterEach(async () => {
 
 const b64 = (bytes: number) => randomBytes(bytes).toString("base64");
 
-async function start(wrapDb?: (db: Database) => Database): Promise<TestServer & SetUp> {
-  running = await startServer(wrapDb === undefined ? {} : { wrapDb });
+/** The `permissions` feature, with a module of the test's own: its roles are made in SQL. */
+const permissions: EnterpriseModule = {
+  feature: "permissions",
+  plugin: () => Promise.resolve(),
+};
+
+async function start(
+  wrapDb?: (db: Database) => Database,
+  customRoles = false,
+): Promise<TestServer & SetUp> {
+  running = await startServer({
+    ...(wrapDb === undefined ? {} : { wrapDb }),
+    ...(customRoles
+      ? { env: { NETHER_ENTERPRISE_PERMISSIONS: "on" }, enterpriseModules: [permissions] }
+      : {}),
+  });
   return { ...running, ...(await setUp(running)) };
 }
 
@@ -426,6 +441,35 @@ describe("the relay", () => {
     });
     anonymous.send(JSON.stringify({ type: "subscribe", name: note, after: 0 }));
     expect(await closed).toBe(4401);
+  });
+
+  it("lets a custom role whose General is below edit read and not push (ADR 0089)", async () => {
+    const custom = await start(undefined, true);
+    await keys(custom, custom.token);
+    const secret = await encryptedWorkspace(custom, custom.token);
+    const vic = await member(custom, secret);
+    const role = randomUUID();
+    await custom.db.query(
+      `INSERT INTO custom_roles (id, workspace_id, name, base, settings)
+       VALUES ($1, $2, 'Viewer', 'member', $3::jsonb)`,
+      [role, secret, JSON.stringify({ general: "view", atMost: "view" })],
+    );
+    const given = await custom.server.inject({
+      method: "PATCH",
+      url: `/api/workspaces/${secret}/members/${vic.id}`,
+      headers: bearer(custom.token),
+      payload: { role: "member", customRole: role },
+    });
+    expect(given.statusCode).toBe(200);
+    const viewer = await relay(custom, vic.token);
+    const page = `${secret}/${randomUUID()}`;
+    viewer.send({ type: "subscribe", name: page, after: 0 });
+    await viewer.next((message) => message.type === "subscribed");
+    viewer.send({ type: "push", id: "v", name: page, data: "AAAA" });
+    expect(await viewer.next((message) => message.id === "v")).toMatchObject({
+      type: "error",
+      message: "Your role reads this workspace, and does not change it.",
+    });
   });
 
   it("keeps Hocuspocus from storing an encrypted workspace's notes in plain text", async () => {
