@@ -416,11 +416,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # Capacitor 8 builds with JDK 21.
+      # Capacitor 8 builds with JDK 21. Gradle's downloads are kept between
+      # runs, so most fetch nothing from Maven Central, which refuses a
+      # burst of requests now and then.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/**/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
       - run: pnpm install --frozen-lockfile
       - name: Build the page and copy it into the app
         run: pnpm --filter @nether/mobile build
