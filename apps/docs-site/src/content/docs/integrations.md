@@ -6,7 +6,8 @@ description: How to connect Nether to your other services, starting with calenda
 Nether's integrations bring what you keep at other services into your
 notes. They start with calendars: the events of an ICS feed, such as
 Google Calendar's secret address, and of the calendars of a CalDAV
-account, show beside a note and in your daily notes. GitHub, Google
+account, show beside a note and in your daily notes; GitHub's issues and
+pull requests preview where you link them, and list in a note. Google
 Drive and Slack come next, as the
 [roadmap](https://github.com/fzn0x/nether/blob/main/docs/roadmap.md)
 says.
@@ -155,6 +156,79 @@ kept, and when it was read; a calendar that could not be read says why.
 Recurring events, the occurrences moved or left out of them, and time
 zones are read as the feed or the server writes them. Times show in
 your computer's time zone.
+
+## GitHub
+
+### Connecting GitHub
+
+**In the desktop app, on this device**: click **Add a GitHub token** in
+the Connections tab and paste a personal access token. Make a
+fine-grained one in GitHub's **Settings**, **Developer settings**, with
+read-only access to **Issues**, **Pull requests** and **Metadata** of the
+repositories you want: Nether only reads. For a GitHub Enterprise
+Server, tick **On a GitHub Enterprise Server** and type its address, as
+`https://github.example.org`. **Check and add** asks GitHub who the token
+is, and names the connection by its login, as "GitHub (octocat)".
+
+**On your server**, where its admin set up a GitHub app: click **Connect
+with GitHub through nether.example.org** in the server's section of the
+tab. Your browser opens GitHub, which asks whether to let the server's
+app read for you. Then a page of your server asks: "Connect GitHub
+account octocat to ada@example.org on nether.example.org?" Click
+**Connect** only if you just asked for it in Nether, then go back to the
+app, which shows the connection. **Cancel**, or ten minutes with no
+answer, connects nothing, and the server revokes GitHub's token. In the
+web app, this is the only way, and the server refreshes the token before
+it expires. **Remove** revokes it at GitHub too.
+
+Turn on **GitHub** in the **Plugins** tab of a vault's settings, under
+**Integrations**.
+
+### Previews of issues and pull requests
+
+A link to an issue or a pull request alone on its line, as
+`<https://github.com/fzn0x/nether/issues/1>`, shows as a card: its number
+and title, its repository, whether it is open, closed, merged or a draft,
+its author, labels, assignees and when it changed. Links to an
+Enterprise Server's issues preview the same, through its connection. The
+card is kept in the vault, outside its notes, and asked again when its
+note opens, once an hour at most; offline, it shows what it kept.
+**Copy into the note** adds a line any Markdown app reads to the end of
+the note:
+
+```markdown
+- [fzn0x/nether#1](https://github.com/fzn0x/nether/issues/1) Crash on start (open)
+```
+
+### A github block
+
+A `github` code block shows a repository's issues and pull requests, the
+latest changed first, as a table, each number and title a link to its
+page. Type `/` and choose **GitHub issues**, or write it yourself:
+
+````markdown
+```github
+repo: fzn0x/nether
+state: open
+labels: bug
+type: issues
+limit: 20
+```
+````
+
+- `repo`: the repository, as `owner/name`.
+- `state`: `open`, `closed` or `all`; `open` unless it says. In the list,
+  a merged pull request shows as closed.
+- `labels`: the labels each must have, separated by commas.
+- `type`: `issues`, `pulls` or `all`; `all` unless it says.
+- `limit`: how many, from 1 to 100; 20 unless it says.
+- `query`: GitHub's search syntax, in place of `repo`, as
+  `is:open author:octocat`. GitHub allows 30 searches a minute.
+- `host`: an Enterprise Server's host, for its repositories.
+
+The block shows the issues of whoever opens the note, as their
+connection reads them. Its last answer is kept on this device, and shown
+with its time while GitHub cannot be read.
 
 ## Where integrations run
 

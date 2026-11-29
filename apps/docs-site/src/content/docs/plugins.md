@@ -662,14 +662,54 @@ a panel's view the note it is beside, as `props.note`: each with its
 `id`, `title` and `path`, and `day`, as `2026-11-17`, when it is a daily
 note by the vault's daily notes settings.
 
+## Link previews
+
+A plugin may preview links, as Nether's GitHub plugin previews issues
+(API 0.1.3). Its manifest names the hosts whose links it answers, and
+whether its connections' web hosts count too, as a GitHub Enterprise
+Server's; a leading `*.` names every host below one:
+
+```json
+"contributes": {
+  "linkPreviews": [{ "id": "issues", "hosts": ["github.com"], "connections": true }]
+}
+```
+
+Its code answers each link with plain fields, never HTML, and the app
+draws the card, so nothing of the plugin's draws in the page:
+
+```js
+await context.linkPreviews.register("issues", {
+  preview: async (url) => ({
+    title: "#1 Crash on start",
+    site: "fzn0x/nether",
+    state: "open",
+    facts: [{ name: "Author", value: "octocat" }],
+    actions: [{ id: "copy", name: "Copy into the note" }],
+  }),
+  act: async (action, url, note) => {
+    // Called when the person clicks one of the card's actions, with the note the link is in.
+  },
+});
+```
+
+`preview` gives no card, `undefined`, for a link it has none for. A card
+keeps 12 facts and 4 actions at most. It is kept in the vault, outside
+its notes, and asked again when its note opens, once an hour at most.
+
+In what a plugin with connections draws, as a `github` block, the
+cleaning keeps `https:` links to its connections' web hosts, which open
+in the system's browser. Other plugins' HTML is cleaned as before.
+
 ## Versions
 
 The plugin API has its own version, apart from the app's. The app speaks
-API 0.1.2. A manifest's `api` is a range: `^0.1` takes any 0.1 version.
+API 0.1.3. A manifest's `api` is a range: `^0.1` takes any 0.1 version.
 Before 1.0, a new minor version may break plugins, so `^0.1` does not
 take 0.2; what the API gains before then raises its patch, so a plugin
 that uses connections asks for `^0.1.1`, and one that uses
-`connections.allow` for `^0.1.2`. From 1.0, `^1.2` takes any 1.x
+`connections.allow` for `^0.1.2`, and one that previews links for
+`^0.1.3`. From 1.0, `^1.2` takes any 1.x
 from 1.2 on.
 
 ## From Obsidian
