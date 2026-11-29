@@ -60,6 +60,14 @@ export function CaptureShortcuts(props: {
   const [vaults, setVaults] = useState<readonly VaultInfo[] | undefined>();
   const [status, setStatus] = useState<string | undefined>();
   const sheet = queue[0];
+  // The sheets as they are now, each change made here first: after an
+  // await, a share that came in meanwhile is already in it, whether or not
+  // the page has drawn it yet.
+  const queued = useRef<readonly Sheet[]>([]);
+  const changeQueue = useCallback((change: (list: readonly Sheet[]) => readonly Sheet[]) => {
+    queued.current = change(queued.current);
+    setQueue(queued.current);
+  }, []);
 
   // The app's icon gets its shortcuts in the page's language, once the page has settled.
   useEffect(() => {
@@ -151,7 +159,7 @@ export function CaptureShortcuts(props: {
           return;
         }
         // The same share handed in again, as the app looks again, is shown once.
-        setQueue((list) =>
+        changeQueue((list) =>
           list.some((each) => each.kind === "shared" && each.shared.id === capture.shared.id)
             ? list
             : [...list, { kind: "shared", shared: capture.shared }],
@@ -159,7 +167,7 @@ export function CaptureShortcuts(props: {
         return;
       }
       if (capture.shortcut === "capture") {
-        setQueue((list) =>
+        changeQueue((list) =>
           list.some((each) => each.kind === "capture") ? list : [...list, { kind: "capture" }],
         );
         return;
@@ -169,22 +177,23 @@ export function CaptureShortcuts(props: {
         if (opened) onCommand(shortcut);
       });
     },
-    [fileChosen, openLast, onCommand],
+    [changeQueue, fileChosen, openLast, onCommand],
   );
 
   useEffect(() => captures.listen(take), [captures, take]);
 
   const close = useCallback(
     async (done: Sheet) => {
-      setQueue((list) => list.slice(1));
+      changeQueue((list) => list.slice(1));
       setVaults(undefined);
       if (done.kind === "shared") {
         await captures.done(done.shared.id).catch(() => undefined);
-        // Back to the app that shared, as a share's sheet ends.
-        captures.leave?.();
+        // Back to the app that shared, as a share's sheet ends, unless
+        // another sheet waits: a share that came in meanwhile shows instead.
+        if (queued.current.length === 0) captures.leave?.();
       }
     },
-    [captures],
+    [captures, changeQueue],
   );
 
   const save = async (content: CaptureContent, where: CaptureVault) => {
