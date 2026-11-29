@@ -5,7 +5,7 @@
 // minutes says so in its log: several nodes need `ha`, and a rolling
 // restart overlaps for less.
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
-import { type Database, readText, readTime } from "./db.ts";
+import { type Database, type Queryable, readText, readTime } from "./db.ts";
 import { instanceAdmin } from "./features.ts";
 import { signedIn } from "./sessions.ts";
 
@@ -84,6 +84,46 @@ export function startHeartbeat(
       await db.query("DELETE FROM cluster_nodes WHERE id = $1", [node.id]).catch(() => undefined);
     },
   };
+}
+
+/**
+ * Whether version `a` is older than `b`, as semantic versions: by their
+ * numbers, then a pre-release, as `0.3.0-rc.1`, before its release.
+ */
+export function olderVersion(a: string, b: string): boolean {
+  const parts = (version: string) => {
+    const [core = "", ...pre] = (version.split("+")[0] ?? "").split("-");
+    const numbers = core.split(".").map((each) => Number.parseInt(each, 10) || 0);
+    return { numbers, pre: pre.join("-") };
+  };
+  const x = parts(a);
+  const y = parts(b);
+  for (let at = 0; at < Math.max(x.numbers.length, y.numbers.length); at++) {
+    const difference = (x.numbers[at] ?? 0) - (y.numbers[at] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  if (x.pre === y.pre) return false;
+  if (x.pre === "" || y.pre === "") return y.pre === "";
+  return x.pre.localeCompare(y.pre, "en", { numeric: true }) < 0;
+}
+
+/** A node as a check of versions names it. */
+export interface NodeVersion {
+  readonly name: string;
+  readonly version: string;
+}
+
+/** The nodes listed now, as the console's Nodes page lists them, of a version older than `version`. */
+export async function olderNodes(db: Queryable, version: string): Promise<NodeVersion[]> {
+  const { rows } = await db.query(
+    `SELECT name, version FROM cluster_nodes
+      WHERE seen_at > now() - make_interval(secs => $1)
+      ORDER BY started_at, id`,
+    [listedFor / 1000],
+  );
+  return rows
+    .map((row) => ({ name: readText(row, "name"), version: readText(row, "version") }))
+    .filter((node) => olderVersion(node.version, version));
 }
 
 /** Forgets nodes not seen for a day, which stopped without saying so. */

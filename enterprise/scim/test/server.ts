@@ -25,6 +25,16 @@ export async function stop(): Promise<void> {
 }
 
 /**
+ * Advanced permissions, with a module of the test's own, off unless
+ * NETHER_ENTERPRISE_PERMISSIONS pins them on: a test makes custom roles
+ * in SQL (ADR 0089).
+ */
+const permissions: EnterpriseModule = {
+  feature: "permissions",
+  plugin: () => Promise.resolve(),
+};
+
+/**
  * A server with the feature on, a public address, and every event it tells
  * of kept in order; `options` read LDAP directories in place of the network.
  */
@@ -50,7 +60,7 @@ export async function start(
       NETHER_ENTERPRISE_POLICIES: "on",
       ...env,
     },
-    enterpriseModules: [scimModuleWith(options), policiesModule, listening],
+    enterpriseModules: [scimModuleWith(options), policiesModule, listening, permissions],
   });
   running = { ...server, ...(await setUp(server)), told };
   return running;

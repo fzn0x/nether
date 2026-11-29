@@ -24,6 +24,23 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   use for now, `context.connections`, `context.http`, `context.store`,
   and the note a code block or panel is drawn for, with a daily note's
   day (#223, part 1).
+- Advanced permissions, second part: custom roles on the server. A
+  workspace's owners make up to 30, each a base, admin, member or guest,
+  with any of its ten settings set otherwise, at
+  `/api/workspaces/<id>/roles`. A member, an invitation and a directory
+  group's place give one on its base, which stays the role older apps
+  show and older nodes enforce. Someone holds the most of each setting
+  their own role and their groups' roles give, and At most cuts every
+  level they open. No one but an owner gives a role that may do more than
+  theirs or changes their own, no change leaves a teamspace or a
+  restricted page with no one at full access, and a role someone holds is
+  not deleted. `/api/me` and `/api/v1/workspaces` give `customRoles`,
+  the console's workspace routes list and give them, and the audit log
+  records `role.created`, `role.changed` and `role.deleted`. The
+  Features page turns the feature on only while every node runs this
+  version
+  ([ADR 0089](docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md))
+  (#221, part 2).
 - Calendars from CalDAV (ADR 0090, part 2): **Add a CalDAV account** in
   the Connections tab takes a server's address, a user name and an app
   password, checked before the account is kept, its password in the

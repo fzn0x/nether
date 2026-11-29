@@ -10,6 +10,7 @@ import * as Y from "yjs";
 import { buildApp } from "../src/app.ts";
 import { readConfig } from "../src/config.ts";
 import { type Database, readBytes } from "../src/db.ts";
+import type { EnterpriseModule } from "../src/enterprise.ts";
 import { migrate } from "../src/migrations.ts";
 import { newSetupCode } from "../src/setup.ts";
 import { type Stored, storeDocument } from "../src/sync.ts";
@@ -41,17 +42,34 @@ afterEach(async () => {
 });
 
 /** A server listening on a free port, on the database the test keeps, set up. */
-async function listen(setupCode = newSetupCode()): Promise<FastifyInstance> {
+async function listen(
+  setupCode = newSetupCode(),
+  enterprise: { env?: Record<string, string>; modules?: readonly EnterpriseModule[] } = {},
+): Promise<FastifyInstance> {
   db ??= await testDatabase();
   await migrate(db);
-  server = await buildApp(config, { db, setupCode });
+  const configured =
+    enterprise.env === undefined
+      ? config
+      : readConfig({
+          NETHER_DATABASE_URL: "postgres://nether@localhost:5432/nether",
+          NETHER_LOG_LEVEL: "silent",
+          ...enterprise.env,
+        });
+  server = await buildApp(configured, {
+    db,
+    setupCode,
+    ...(enterprise.modules === undefined ? {} : { enterpriseModules: enterprise.modules }),
+  });
   await server.listen({ host: "127.0.0.1", port: await freePort() });
   return server;
 }
 
-async function start(): Promise<{ server: FastifyInstance; url: string } & SetUp> {
+async function start(
+  enterprise: Parameters<typeof listen>[1] = {},
+): Promise<{ server: FastifyInstance; url: string } & SetUp> {
   const setupCode = newSetupCode();
-  const app = await listen(setupCode);
+  const app = await listen(setupCode, enterprise);
   const ids = await setUp({ server: app, db: database(), setupCode, close: () => app.close() });
   return { server: app, url: urlOf(app), ...ids };
 }
@@ -236,6 +254,65 @@ describe("sync", () => {
     Y.applyUpdate(stored, readBytes(rows[0], "state"));
     expect(stored.getText("content").toJSON()).toBe("Read me.");
     expect(text(owner).toJSON()).toBe("Read me.");
+  });
+
+  it("opens General read-only to a custom role whose General is view (ADR 0089)", async () => {
+    // The `permissions` feature, with a module of the test's own: the role is made in SQL.
+    const permissions: EnterpriseModule = {
+      feature: "permissions",
+      plugin: () => Promise.resolve(),
+    };
+    const test = await start({
+      env: { NETHER_ENTERPRISE_PERMISSIONS: "on" },
+      modules: [permissions],
+    });
+    const invited = await test.server.inject({
+      method: "POST",
+      url: `/api/workspaces/${test.workspaceId}/invitations`,
+      headers: bearer(test.token),
+      payload: { role: "member" },
+    });
+    const vic = (
+      await test.server.inject({
+        method: "POST",
+        url: "/api/invitations/accept",
+        payload: {
+          token: invited.json<{ token: string }>().token,
+          name: "Vic",
+          email: "vic@example.org",
+          password: "Vic's long password",
+        },
+      })
+    ).json<{ token: string; user: { id: string } }>();
+    const role = randomUUID();
+    // A Viewer: General and every level at view, and nothing that takes full access.
+    const readOnly = {
+      general: "view",
+      atMost: "view",
+      guests: false,
+      shareLinks: false,
+      publishing: false,
+    };
+    await database().query(
+      `INSERT INTO custom_roles (id, workspace_id, name, base, settings)
+       VALUES ($1, $2, 'Viewer', 'member', $3::jsonb)`,
+      [role, test.workspaceId, JSON.stringify(readOnly)],
+    );
+    const given = await test.server.inject({
+      method: "PATCH",
+      url: `/api/workspaces/${test.workspaceId}/members/${vic.user.id}`,
+      headers: bearer(test.token),
+      payload: { role: "member", customRole: role },
+    });
+    expect(given.statusCode).toBe(200);
+
+    const name = `${test.workspaceId}/${randomUUID()}`;
+    const owner = await connect(test.url, name, test.token);
+    const reader = await connect(test.url, name, vic.token);
+    expect(owner.authorizedScope).toBe("read-write");
+    expect(reader.authorizedScope).toBe("readonly");
+    text(owner).insert(0, "Read me");
+    await whenText(reader, "Read me");
   });
 
   it("lets those who may comment write a note's comments, and only read the note", async () => {

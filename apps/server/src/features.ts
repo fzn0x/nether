@@ -16,8 +16,42 @@ import {
   switchVariable,
 } from "./enterprise.ts";
 import { fail } from "./http.ts";
+import type { NodeVersion } from "./nodes.ts";
 import { accountOf, signedIn } from "./sessions.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
+
+/**
+ * The features a node of an older version does not enforce, turned on only
+ * while every node listed runs this version or a later one: an older node
+ * reads a custom role as its base (ADR 0089).
+ */
+const needsEveryNode: ReadonlySet<EnterpriseFeature> = new Set(["permissions"]);
+
+/** This node's version, and the nodes listed now of an older one. */
+export interface NodeVersions {
+  readonly version: string;
+  readonly older: () => Promise<readonly NodeVersion[]>;
+}
+
+function named(nodes: readonly NodeVersion[]): string {
+  return nodes.map((node) => `${node.name} (${node.version})`).join(", ");
+}
+
+/**
+ * What the server's log says when the environment pins on a feature that
+ * older nodes listed beside this one do not enforce, which it cannot
+ * refuse as the Features page does; undefined when none is.
+ */
+export async function pinnedBesideOlderNodes(
+  switches: EnterpriseSwitches,
+  nodes: NodeVersions,
+): Promise<string | undefined> {
+  const pinned = [...needsEveryNode].find((feature) => switches.pinned(feature) === true);
+  if (pinned === undefined) return undefined;
+  const older = await nodes.older();
+  if (older.length === 0) return undefined;
+  return `${switchVariable(pinned)} is on, but nodes of an older version run: ${named(older)}. They do not enforce the ${pinned} feature until each runs ${nodes.version} or later.`;
+}
 
 /** A route's check that its account is an instance admin, after `signedIn`. */
 export function instanceAdmin(what: string) {
@@ -33,6 +67,8 @@ export function instanceAdmin(what: string) {
 /**
  * The routes of the enterprise features' switches. `switched` hears of each
  * switch this server moves, for what it changes to take effect at once.
+ * `nodes` lists the nodes of an older version than this one, while which a
+ * feature they do not enforce is not turned on.
  */
 export function registerFeatures(
   app: FastifyInstance,
@@ -40,6 +76,7 @@ export function registerFeatures(
   switches: EnterpriseSwitches,
   events: ServerEvents,
   switched: (feature: EnterpriseFeature) => void = () => undefined,
+  nodes?: NodeVersions,
 ): void {
   const account = signedIn(db);
 
@@ -72,6 +109,16 @@ export function registerFeatures(
         return fail(reply, 409, `This build of Nether has no ${feature} module.`);
       }
       const was = await switches.on(feature);
+      if (request.body.on && !was && needsEveryNode.has(feature) && nodes !== undefined) {
+        const older = await nodes.older();
+        if (older.length > 0) {
+          return fail(
+            reply,
+            409,
+            `Nodes of an older version run: ${named(older)}. They would not enforce this feature: turn it on once each runs ${nodes.version} or later.`,
+          );
+        }
+      }
       await db.transaction(async (tx) => {
         await switches.set(feature, request.body.on, tx);
         if (was === request.body.on) return;
