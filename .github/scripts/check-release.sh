@@ -36,6 +36,7 @@ downloads=(
   "nether-$version-linux-amd64.AppImage"
   "nether-$version-linux-arm64.AppImage"
   install.sh
+  install.ps1
   "nether-$version-android.apk"
   "nether-clipper-chrome-$version.zip"
   "nether-clipper-firefox-$version.zip"
