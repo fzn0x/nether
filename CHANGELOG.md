@@ -8,6 +8,22 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Integrations begin with calendars (ADR 0090, part 1). A Connections tab
+  in the settings keeps your accounts at other services on this device,
+  each secret in the system's keychain, starting with ICS feeds, as
+  Google Calendar's secret address: only a feed's host shows, and a feed
+  is checked before it is added. The Calendar plugin, off until a vault
+  turns it on, shows a feed's events in a `calendar` code block and in an
+  Events panel beside a note, for a daily note's day or today, and adds
+  them to the note as a Markdown list. Recurrences, their exceptions and
+  time zones are read by ical.js. It is the first of Nether's own plugins
+  to run apart, in the sandbox, written only against the plugin API, and
+  it reaches its feeds only through the app, which adds the secret to the
+  request and never hands it over. The plugin API, now 0.1.1, gains
+  `connection:<service>` permissions, which only Nether's own plugins may
+  use for now, `context.connections`, `context.http`, `context.store`,
+  and the note a code block or panel is drawn for, with a daily note's
+  day (#223, part 1).
 - Advanced permissions, second part: custom roles on the server. A
   workspace's owners make up to 30, each a base, admin, member or guest,
   with any of its ten settings set otherwise, at

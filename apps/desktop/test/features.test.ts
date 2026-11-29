@@ -45,10 +45,11 @@ describe("commandShown", () => {
     ] as const) {
       expect(shownIn(web, id)).toBe(true);
     }
-    for (const id of ["sync", "checkUpdates", "updateChecks", "sendCopy"] as const) {
+    // Connections come to the web app from its server, in a later part of ADR 0090.
+    for (const id of ["sync", "checkUpdates", "updateChecks", "sendCopy", "connections"] as const) {
       expect(shownIn(web, id)).toBe(false);
     }
-    expect(commandIds.filter((id) => shownIn(web, id))).toHaveLength(commandIds.length - 4);
+    expect(commandIds.filter((id) => shownIn(web, id))).toHaveLength(commandIds.length - 5);
   });
 
   it("leaves out of the mobile apps what comes to them later, and what stays on the desktop", () => {
@@ -60,6 +61,7 @@ describe("commandShown", () => {
       "updateChecks",
       "webhooks",
       "apiTokens",
+      "connections",
     ] as const) {
       expect(shownIn(phone, id)).toBe(false);
     }
