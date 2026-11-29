@@ -8,8 +8,13 @@ and off until an instance admin turns **Advanced permissions** on, or
   fixes to what it has always given. Core reads them through `placeOf`
   wherever the server decides what an account may do, and gives each
   workspace's to the apps in `/api/me`, as `may`.
+- **Custom roles**: `src/roles.ts`, the routes at
+  `/api/workspaces/<id>/roles` where a workspace's owners make, change
+  and delete its roles, 30 at most, each a base and its ten settings.
+  Core gives them through its members, invitations and group mappings,
+  and an account holds the most of its own role and its groups'.
 
-Still to come here, each in its part of ADR 0089: custom roles, groups
-granted teamspaces and pages, and sharing within a workspace's domains.
+Still to come here, each in its part of ADR 0089: groups granted
+teamspaces and pages, and sharing within a workspace's domains.
 
 Roadmap: Phase 5, enterprise, mobile and scale.

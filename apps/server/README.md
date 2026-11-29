@@ -74,12 +74,12 @@ token as `Authorization: Bearer <token>`. Every error is
 | `GET /health` | | Liveness: the server's version, and which enterprise features are on, `null` while the database does not answer; it checks nothing else (ADR 0082) |
 | `GET /health/ready` | | Readiness: 200 with `status` `ready` when the database answers and the node is not draining, else 503 with `draining` or `unready`; `database` is `up` or `down`, and `valkey` `up`, `down` or `none`, which never fails it |
 | `GET /api/instance/features` | instance admin | Each enterprise feature: `on`, `pinned` (`on` or `off` when its variable sets it, else `null`) and `available` (this build has its module) (ADR 0079) |
-| `PUT /api/instance/features/:feature` | instance admin | Turns a feature `on` or off, at once; 409 when its variable pins it, or the build has no module for it |
+| `PUT /api/instance/features/:feature` | instance admin | Turns a feature `on` or off, at once; 409 when its variable pins it, or the build has no module for it, and for `permissions` while a node of an older version is listed, which it names (ADR 0089) |
 | `GET /api/instance/nodes` | instance admin | The server's nodes seen in the last two minutes, each with its `name`, `version`, `startedAt`, `seenAt`, and `current` for the one answering (ADR 0082) |
 | `GET /api/admin/usage` | instance admin | With the `admin` feature on: accounts, those signed in in the last 30 days, workspaces and the encrypted ones, notes the server can read, attachments and their bytes, and the version |
 | `GET /api/admin/workspaces` | instance admin | With the `admin` feature on: 50 workspaces by name after the `after` cursor, found by `search` in their names or their members' names and emails; each with its owners, members by role, notes the server can read (`null` when encrypted), bytes of documents, history and attachments, and last change; and `next`, the cursor of the page after, or `null` (ADR 0083) |
-| `GET /api/admin/workspaces/:id` | instance admin | One workspace as the list has it, with its `members`: name, email, role and when each joined |
-| `PATCH /api/admin/workspaces/:id/members/:user` | instance admin | Sets a member's `role`, any of the four, keeping at least one owner (409 otherwise); closes the member's sync connections |
+| `GET /api/admin/workspaces/:id` | instance admin | One workspace as the list has it, with its `members`: name, email, role, `customRole` and when each joined; and its `customRoles`, each with its `base`, while advanced permissions are on (ADR 0089) |
+| `PATCH /api/admin/workspaces/:id/members/:user` | instance admin | Sets a member's `role`, any of the four, and a `customRole` of the workspace on it as its base, or `null`, keeping at least one owner (409 otherwise); closes the member's sync connections |
 | `GET /api/admin/security` | instance admin | With the `admin` feature on: each security setting's `name`, `value`, `pinnedBy` (its variable, or `null`) and, for a number, `min` and `max` (ADR 0084) |
 | `PUT /api/admin/security` | instance admin | Sets settings by name, all or none: 400 for one unknown or out of range, 409 for one its variable pins; gives the settings as they are then |
 | `GET /api/admin/ai-endpoints` | instance admin | With the `policies` feature on: the approved AI `endpoints`, and `pinnedBy`, `NETHER_AI_ENDPOINTS` or `null` (ADR 0086) |
@@ -99,14 +99,18 @@ token as `Authorization: Bearer <token>`. Every error is
 | `GET /api/sessions` | yes | The account's sessions, the current one marked |
 | `DELETE /api/sessions/current` | yes | Signs out |
 | `POST /api/sessions/revoke` | yes | Ends the session `session`, or every other one, with `password` |
-| `GET /api/me` | yes | The account, the workspaces it is in with its role in each, what that role `may` do there (ADR 0089), and the `policies` its apps keep to, `export`, `trashDays` and `legalHold`, or `null` (ADR 0088), and `aiEndpoints`: the only addresses its apps may send AI requests to, or `null` when nothing is locked (ADR 0086) |
+| `GET /api/me` | yes | The account, the workspaces it is in with its role in each, what its roles `may` do there and the `customRoles` that hold for it, each with the `group` that gives it or `null` (ADR 0089), and the `policies` its apps keep to, `export`, `trashDays` and `legalHold`, or `null` (ADR 0088), and `aiEndpoints`: the only addresses its apps may send AI requests to, or `null` when nothing is locked (ADR 0086); `permissions` says whether advanced permissions are on |
 | `PUT /api/me/password` | yes | Changes the password from `current`; ends every other session |
-| `POST /api/workspaces/:id/invitations` | owner, admin; full on the page | Invites someone as `admin` or `member`, for one `email` or anyone; or as a `guest` to one shared page (`unit`) at a `level`; gives `token` |
-| `GET /api/workspaces/:id/invitations` | owner, admin | The invitations not yet accepted |
+| `POST /api/workspaces/:id/invitations` | owner, admin; full on the page | Invites someone as `admin` or `member`, for one `email` or anyone; or as a `guest` to one shared page (`unit`) at a `level`; with a `customRole` on that role as its base, while advanced permissions are on; never to a role that may do more than the inviter's, owners aside; gives `token` |
+| `GET /api/workspaces/:id/invitations` | owner, admin | The invitations not yet accepted, each with its `customRole` or `null` |
 | `DELETE /api/workspaces/:id/invitations/:invitation` | owner, admin | Withdraws one |
-| `GET /api/workspaces/:id/members` | member | The members, with their `role`; guests are refused |
-| `PATCH /api/workspaces/:id/members/:user` | owner, admin | Sets a member's `role`: owners set any, admins move members and guests; a workspace keeps an owner |
+| `GET /api/workspaces/:id/members` | member | The members, with their `role` and own `customRole`, and the `groups` that place them, each with its role and custom role; guests are refused |
+| `PATCH /api/workspaces/:id/members/:user` | owner, admin | Sets a member's `role`, and a `customRole` on it as its base or `null`: owners set any, admins move members and guests; a workspace keeps an owner. No one but an owner changes their own role or gives one that may do more than theirs, and no change leaves a teamspace or a restricted page with no one at full access (409, naming it) |
 | `DELETE /api/workspaces/:id/members/:user` | owner, admin, self | Removes a member, or leaves; owners remove anyone, admins members and guests |
+| `GET /api/workspaces/:id/roles` | member | With the `permissions` feature on: the workspace's custom roles, each with its `base`, `settings` and how many `members` and `groups` hold it, and the `builtIn` roles' settings (ADR 0089); refused to a role that sees no members |
+| `POST /api/workspaces/:id/roles` | owner | Makes a custom role: a `name`, 1 to 60 characters, unique without regard to case and none of the built-in roles'; a `base`, `admin`, `member` or `guest`; and `settings`, each one missing its base's. 400 for settings that contradict each other, 409 past 30 roles |
+| `PATCH /api/workspaces/:id/roles/:role` | owner | Renames it, or changes its `settings`, and closes the connections of those who hold it; 409 when that would leave a teamspace or a restricted page with no one at full access |
+| `DELETE /api/workspaces/:id/roles/:role` | owner | Deletes it; 409, saying how many, while a member, a group's mapping or an open invitation holds it |
 | `GET /api/workspaces/:id/units` | member | The units the account opens: `general`, teamspaces and its private space, each with its `level` and vault `document` |
 | `POST /api/workspaces/:id/teamspaces` | member | Makes a teamspace named `name`, its maker at full access |
 | `PATCH /api/workspaces/:id/teamspaces/:unit` | full | Renames it |
@@ -147,7 +151,7 @@ token as `Authorization: Bearer <token>`. Every error is
 | `GET /api/relay` | per message | The WebSocket encrypted workspaces sync over, below |
 | `GET /api/workspaces/:id/documents` | member | The documents stored since `since`, a number, in order, a thousand at a time with `more` |
 | `GET /api/sync` | per document | The WebSocket that Hocuspocus providers sync documents over, below |
-| `POST /api/invitations/lookup` | | The workspace and role a `token` invites to |
+| `POST /api/invitations/lookup` | | The workspace, role and `customRole` a `token` invites to |
 | `POST /api/invitations/accept` | either | Accepts a `token`: signed in, into that account; or with `name`, `email` and `password`, as a new account, signed in |
 
 **Sessions in a browser** ([ADR 0053](../../docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)):
@@ -202,6 +206,17 @@ bus connection comes back after it was lost closes every socket it has,
 spread over five seconds, since it may have missed such a request. Their
 apps connect again, and every document is checked anew: a removed member
 syncs nothing more, and one made a guest only reads.
+
+**Custom roles**
+([ADR 0089](../../docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md)),
+while advanced permissions are on: a workspace's owners make roles that
+set the ten settings of a built-in role, their base, otherwise. A member,
+an invitation or a group's mapping gives one on its base, which `role`
+keeps, so older apps show the base and older nodes enforce it. An
+account's settings are the most of each across its own role and its
+groups' roles, and At most cuts the level of every unit it opens but its
+private space. Changing a role's settings closes the connections of those
+who hold it. While the feature is off, a custom role acts as its base.
 Someone removed from an encrypted workspace loses their copy of its key on
 the server; what their devices decrypted before stays with them.
 
@@ -545,7 +560,7 @@ machine.
 | `NETHER_LDAP_PRIVATE` | `off` | Addresses that are not public where the LDAP directories the console names may be, as Active Directory on your own network: `on` for any, or addresses and ranges such as `10.0.0.5, 192.168.0.0/16`. A connection is always encrypted (ADR 0085) |
 | `NETHER_ENTERPRISE_AUDIT` | unset | Audit logs |
 | `NETHER_ENTERPRISE_POLICIES` | unset | Data policies |
-| `NETHER_ENTERPRISE_PERMISSIONS` | unset | Advanced permissions: custom roles, groups' access and sharing domains (ADR 0089), which come in parts; until then each role gives what it always has |
+| `NETHER_ENTERPRISE_PERMISSIONS` | unset | Advanced permissions: custom roles, then groups' access and sharing domains (ADR 0089), which come in parts. Turn it on once every node runs this version: an older node reads a custom role as its base, and a pin beside one is said in the log |
 | `NETHER_ENTERPRISE_ADMIN` | unset | The admin console's usage, workspaces and security pages |
 | `NETHER_ENTERPRISE_HA` | `off` | High availability, set here alone and read as the server starts: `on` makes this node one of several (ADR 0082). It needs `NETHER_REDIS_URL`, attachments every node reads, and `NETHER_SETUP_CODE` while the server has no account; missing one, the server stops, saying which |
 | `NETHER_SESSION_IDLE_DAYS` | unset, 30 | Days a session lasts unused, from 1 to 365 |

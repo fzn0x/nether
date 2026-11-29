@@ -248,8 +248,8 @@ describe("a group's places", () => {
         .json<{ members: { name: string; groups: { name: string; role: string }[] }[] }>()
         .members.find((each) => each.name === "bea")?.groups,
     ).toEqual([
-      { id: leads, name: "Leads", role: "owner" },
-      { id: staff, name: "Staff", role: "admin" },
+      { id: leads, name: "Leads", role: "owner", customRole: null },
+      { id: staff, name: "Staff", role: "admin", customRole: null },
     ]);
     // Its owners cannot lower Bea below them, nor remove her.
     const lowered = await admin(
@@ -290,7 +290,7 @@ describe("a group's places", () => {
           name: "Engines",
           externalId: null,
           members: 1,
-          workspaces: [{ id: test.workspaceId, name: "Team", role: "member" }],
+          workspaces: [{ id: test.workspaceId, name: "Team", role: "member", customRole: null }],
         },
       ],
       workspaces: [{ id: test.workspaceId, name: "Team" }],

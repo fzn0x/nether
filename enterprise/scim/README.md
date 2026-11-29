@@ -16,7 +16,8 @@ and LDAP
 - `src/groupDoc.ts`: a group as Nether keeps it, and `PATCH` in the
   forms Okta and Entra ID send.
 - `src/groupWrites.ts`: groups made, changed and removed, and mapped to
-  workspaces, each change settling the places it touches.
+  workspaces at a role, or at one of the workspace's custom roles on it
+  (ADR 0089), each change settling the places it touches.
 - `src/discovery.ts`: what a directory's address says of itself.
 - `src/scim.ts`: the SCIM server at `/api/scim/<directory>/v2`.
 - `src/ldapSettings.ts`: an LDAP directory's settings, its presets for

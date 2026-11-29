@@ -3,8 +3,11 @@
 // while its feature is on, from the next request; and the console's
 // routes for instance admins alone. High availability is the environment's
 // alone, and a module acts as the server starts when its feature is on
-// (ADR 0082).
+// (ADR 0082). Advanced permissions wait for every node to run this
+// version, which older ones would not enforce (ADR 0089).
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { serverVersion } from "../src/app.ts";
 import { ProcessBus } from "../src/cluster.ts";
 import type { Database } from "../src/db.ts";
 import {
@@ -12,6 +15,8 @@ import {
   EnterpriseSwitches,
   enterpriseFeatures,
 } from "../src/enterprise.ts";
+import { pinnedBesideOlderNodes } from "../src/features.ts";
+import { olderNodes, olderVersion } from "../src/nodes.ts";
 import { type SetUp, type TestServer, bearer, setUp, startServer } from "./app.ts";
 
 type Test = TestServer & SetUp & { close(): Promise<void> };
@@ -240,5 +245,77 @@ describe("high availability and a module's startup", () => {
     await expect(
       startServer({ env: { NETHER_ENTERPRISE_HA: "on" }, enterpriseModules: [haOf([], true)] }),
     ).rejects.toThrow("Several nodes need NETHER_REDIS_URL.");
+  });
+});
+
+describe("a feature older nodes do not enforce", () => {
+  /** The `permissions` feature, with a module of the test's own. */
+  const permissions: EnterpriseModule = {
+    feature: "permissions",
+    plugin: () => Promise.resolve(),
+  };
+
+  /** Another node, seen now, at a version. */
+  async function node(test: Test, name: string, version: string): Promise<string> {
+    const id = randomUUID();
+    await test.db.query(
+      `INSERT INTO cluster_nodes (id, name, version, started_at, seen_at)
+       VALUES ($1, $2, $3, now(), now())`,
+      [id, name, version],
+    );
+    return id;
+  }
+
+  it("compares versions by their numbers, a pre-release before its release", () => {
+    expect(olderVersion("0.2.1", "0.3.0")).toBe(true);
+    expect(olderVersion("0.10.0", "0.9.9")).toBe(false);
+    expect(olderVersion("0.3.0", "0.3.0")).toBe(false);
+    expect(olderVersion("0.3.0-rc.1", "0.3.0")).toBe(true);
+    expect(olderVersion("0.3.0", "0.3.0-rc.1")).toBe(false);
+    expect(olderVersion("0.3.0-rc.2", "0.3.0-rc.10")).toBe(true);
+    expect(olderVersion("1.0", "1.0.1")).toBe(true);
+  });
+
+  it("are not turned on while a node of an older version is listed, which it names", async () => {
+    const test = await start({}, [audit, permissions]);
+    const old = await node(test, "web-old", "0.0.1");
+    await node(test, "web-new", "99.0.0");
+    const refused = await turn(test, "permissions", true);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ message: string }>().message).toBe(
+      `Nodes of an older version run: web-old (0.0.1). They would not enforce this feature: turn it on once each runs ${serverVersion()} or later.`,
+    );
+    expect(
+      (await features(test)).json<{ features: { feature: string; on: boolean }[] }>().features,
+    ).toContainEqual(expect.objectContaining({ feature: "permissions", on: false }));
+
+    // Another feature does not wait for them.
+    expect((await turn(test, "audit", true)).statusCode).toBe(200);
+    await test.db.query("DELETE FROM cluster_nodes WHERE id = $1", [old]);
+    const on = await turn(test, "permissions", true);
+    expect(on.statusCode).toBe(200);
+    expect(on.json()).toMatchObject({ feature: "permissions", on: true });
+
+    // Turning it off is never refused, nor turning on what is on already.
+    await node(test, "web-old", "0.0.1");
+    expect((await turn(test, "permissions", true)).statusCode).toBe(200);
+    expect((await turn(test, "permissions", false)).statusCode).toBe(200);
+  });
+
+  it("are said in the server's log when the environment pins them on beside older nodes", async () => {
+    const test = await start({ NETHER_ENTERPRISE_PERMISSIONS: "on" }, [permissions]);
+    const none = Object.fromEntries(enterpriseFeatures.map((feature) => [feature, undefined]));
+    const version = serverVersion();
+    const nodes = { version, older: () => olderNodes(test.db, version) };
+    const pinned = new EnterpriseSwitches(test.db, { ...none, permissions: true } as never, [
+      "permissions",
+    ]);
+    expect(await pinnedBesideOlderNodes(pinned, nodes)).toBeUndefined();
+    await node(test, "web-old", "0.0.1");
+    expect(await pinnedBesideOlderNodes(pinned, nodes)).toBe(
+      `NETHER_ENTERPRISE_PERMISSIONS is on, but nodes of an older version run: web-old (0.0.1). They do not enforce the permissions feature until each runs ${version} or later.`,
+    );
+    const unpinned = new EnterpriseSwitches(test.db, { ...none } as never, ["permissions"]);
+    expect(await pinnedBesideOlderNodes(unpinned, nodes)).toBeUndefined();
   });
 });

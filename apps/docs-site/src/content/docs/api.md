@@ -131,12 +131,22 @@ The account, and the token the request came with:
 
 ### `GET /api/v1/workspaces`
 
-The workspaces the token reaches, with your role in each, and whether it
-is end-to-end encrypted:
+The workspaces the token reaches, with your role in each, the custom roles
+that hold for you there, each with the group that gives it or `null` for
+your own, and whether it is end-to-end encrypted. `role` is always one of
+`owner`, `admin`, `member` and `guest`: a custom role's base.
 
 ```json
 {
-  "workspaces": [{ "id": "8d0f5c3e-…", "name": "Team", "role": "member", "encryption": "none" }]
+  "workspaces": [
+    {
+      "id": "8d0f5c3e-…",
+      "name": "Team",
+      "role": "member",
+      "customRoles": [{ "id": "4b1e…", "name": "Viewer", "group": null }],
+      "encryption": "none"
+    }
+  ]
 }
 ```
 

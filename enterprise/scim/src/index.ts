@@ -38,7 +38,7 @@ export function scimModuleWith(options: ScimOptions = {}): EnterpriseModule {
     feature: "scim",
     plugin: (
       app,
-      { db, config, isOn, whenOn, events, disconnect, dataPolicies, security, every },
+      { db, config, isOn, whenOn, events, disconnect, dataPolicies, security, every, permissions },
     ) => {
       const runs = new LdapRuns({
         db,
@@ -52,7 +52,7 @@ export function scimModuleWith(options: ScimOptions = {}): EnterpriseModule {
       // A run stops between batches when the server does; the next finishes it.
       app.addHook("onClose", () => runs.stop());
 
-      registerConsole(app, { db, config, events, security, disconnect, whenOn });
+      registerConsole(app, { db, config, events, security, disconnect, whenOn, permissions });
       registerLdapConsole(app, { db, config, events, runs, whenOn });
       registerScim(app, { db, config, events, disconnect, dataPolicies, whenOn });
 

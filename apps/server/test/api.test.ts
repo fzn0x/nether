@@ -276,8 +276,14 @@ describe("the public API", () => {
     const workspaces = await get(test, "/api/v1/workspaces", every);
     expect(workspaces.json()).toEqual({
       workspaces: [
-        { id: test.workspaceId, name: admin.workspace, role: "owner", encryption: "none" },
-        { id: secret, name: "Secret", role: "owner", encryption: "end-to-end" },
+        {
+          id: test.workspaceId,
+          name: admin.workspace,
+          role: "owner",
+          customRoles: [],
+          encryption: "none",
+        },
+        { id: secret, name: "Secret", role: "owner", customRoles: [], encryption: "end-to-end" },
       ],
     });
     for (const url of [
@@ -295,7 +301,13 @@ describe("the public API", () => {
     const one = await token(test, { workspace: test.workspaceId });
     expect((await get(test, "/api/v1/workspaces", one)).json()).toEqual({
       workspaces: [
-        { id: test.workspaceId, name: admin.workspace, role: "owner", encryption: "none" },
+        {
+          id: test.workspaceId,
+          name: admin.workspace,
+          role: "owner",
+          customRoles: [],
+          encryption: "none",
+        },
       ],
     });
     expect((await get(test, `/api/v1/workspaces/${secret}/notes`, one)).statusCode).toBe(404);

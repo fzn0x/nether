@@ -49,6 +49,12 @@ A server running more than one node without high availability says so in
 its log: their clients do not see each other's edits until they are
 stored.
 
+**Advanced permissions** wait for every node: **Features** does not turn
+them on while **Nodes** lists a node of an older version, and says which.
+An older node would read each custom role as the built-in role it starts
+from. Set on in the server's settings, the server says so in its log
+instead.
+
 ## Usage
 
 With **The console's usage, workspaces and security pages** on, the
@@ -591,14 +597,35 @@ organization's computers is the tool for that.
 
 ## Advanced permissions
 
-**Advanced permissions** will bring custom roles, groups given teamspaces
-and pages, and sharing kept to a workspace's email domains, in parts. Each
-role is already a set of what it may do: General's level, the highest
-level anything opens at, teamspaces, a private space, members, guests,
-share links, publishing, export and the workspace's own settings. The four
-built-in roles keep what they have always given, so turning the feature
-on changes nothing yet. `NETHER_ENTERPRISE_PERMISSIONS` sets it in the
-server's settings.
+**Advanced permissions** bring custom roles, groups given teamspaces and
+pages, and sharing kept to a workspace's email domains, in parts. Each
+role is a set of what it may do: General's level, the highest level
+anything opens at, teamspaces, a private space, members, guests, share
+links, publishing, export and the workspace's own settings. The four
+built-in roles keep what they have always given.
+`NETHER_ENTERPRISE_PERMISSIONS` sets it in the server's settings.
+
+With it on, a workspace's owners may make **custom roles**, 30 at most.
+Each starts from a built-in role, its base, admin, member or guest, and
+sets any of the ten otherwise: a Viewer reads General and what it is
+given, and changes nothing. A member, an invitation or a group's place
+gives one.
+
+- Someone holds the most of each that their own role and their groups'
+  roles give, so a group never takes access away.
+- No one but an owner gives a role that may do more than their own, or
+  changes their own role. No change leaves a teamspace or a restricted
+  page with no one at full access.
+- A role someone holds is not deleted: give them another first.
+- Older apps show the base's name, and the server refuses them what the
+  role takes away.
+- Turn the feature on once every node runs this version (see
+  [Nodes](#nodes)). Turned off, each custom role acts as its base, and
+  is kept for when it is on again.
+
+The apps' Members dialog and the console's pages give custom roles in a
+later release; until then, a workspace's owners make them through the
+server's routes, `/api/workspaces/<id>/roles`.
 
 ## Audit logs
 
@@ -611,7 +638,7 @@ and names, never what a note says, a search, a password or a token.
 | Kind | What it records |
 | --- | --- |
 | Sign-ins | Signing in, by password, an emailed code, OpenID Connect, single sign-on, an invitation or setup, and each failure with why; signing out; sessions ended; a password changed; a share link opened, or refused |
-| Permission changes | Members joined, removed or leaving, and their roles; a space's or a page's access given or taken; teamspaces, pages shared on their own, private spaces; a note moved where others may open it; an encrypted workspace's key given to a member; workspaces made or changed; API tokens made; enterprise features turned on or off; the security settings, single sign-on's providers and whether it is required, and the approved AI endpoints, each from and to; data policies changed, and legal hold set or taken off |
+| Permission changes | Members joined, removed or leaving, and their roles; a space's or a page's access given or taken; teamspaces, pages shared on their own, private spaces; a note moved where others may open it; an encrypted workspace's key given to a member; workspaces made or changed; API tokens made; enterprise features turned on or off; the security settings, single sign-on's providers and whether it is required, and the approved AI endpoints, each from and to; data policies changed, and legal hold set or taken off; custom roles made, changed and deleted, with their settings from and to |
 | Shares | Share links made and revoked; sites published, changed and taken down, and their domains; publishing allowed or not; invitations made, revoked and accepted; webhooks |
 | Exports | Each request to the [REST API](../api/) that gives notes' text, rows or search results, naming up to 50 notes and counting the rest; each export the desktop and web apps make from a vault linked to a workspace, with what, in which format and how many notes; the server's backups |
 | Deletions | Notes deleted, in the apps or through the API; API tokens revoked |

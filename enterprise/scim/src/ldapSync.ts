@@ -483,7 +483,7 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
   };
 
   // People read: made, taken over, changed or reactivated, with their groups.
-  await batch(plan.people, async (tx, item, places) => {
+  await batch(plan.people, async (tx, item, places, closing) => {
     const outcome = await attempt(tx, async () => {
       let userId = item.account?.userId;
       let created = false;
@@ -499,14 +499,16 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
       }
       if (userId === undefined) throw new Error("A person read has no account to put in groups.");
       const groups = await setAccountGroups(tx, changer, userId, groupsOf(item.person));
-      return { created, groups };
+      return { created, groups, userId };
     });
     if ("refused" in outcome) {
       skipped.push({ dn: item.person.dn, reason: outcome.refused });
       return;
     }
-    const { created, groups } = outcome.done;
+    const { created, groups, userId } = outcome.done;
     places.push(...groups.places);
+    // A custom role a group gives changes what they may do, though their role stays (ADR 0089).
+    if (groups.customRole) closing.add(userId);
     counts.membersAdded += groups.added;
     counts.membersRemoved += groups.removed;
     if (item.account === undefined) {
@@ -538,6 +540,7 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
       closing.add(account.userId);
     }
     places.push(...groups.places);
+    if (groups.customRole) closing.add(account.userId);
     counts.membersRemoved += groups.removed;
   });
 
