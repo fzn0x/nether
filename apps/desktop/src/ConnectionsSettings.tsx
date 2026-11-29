@@ -4,22 +4,27 @@
 // keychain, shared by every vault here; and, for a vault of a workspace,
 // those kept on the account's server, their secrets sealed there, as the
 // web app has them alone. Each vault turns the integrations on for itself.
-// A plugin never sees this form, nor a secret. ICS feeds and CalDAV
-// accounts so far; the other services come with their integrations.
+// A plugin never sees this form, nor a secret. ICS feeds, CalDAV accounts,
+// GitHub tokens and Google, by the person's own client on the device or
+// the admin's app on the server; Slack comes with its integration.
 import {
   type AddressProblem,
   type CheckProblem,
   type ConnectionSecret,
+  type GoogleService,
   type KeptConnection,
   caldavConnection,
   feedConnection,
   githubConnection,
+  googleConnection,
+  isGoogle,
   readAddress,
 } from "@nether/integrations";
 import type { Service } from "@nether/plugin-api";
 import { type SyntheticEvent, useCallback, useEffect, useId, useState } from "react";
 import type { ConnectionsHub, ListedConnection, Where } from "./connections.ts";
 import { backend } from "./backend.ts";
+import { connectOwnClient } from "./googleClient.ts";
 import { type MessageKey, t } from "./messages.ts";
 import { CheckFailed, type ConnectionInput, type ServerState } from "./serverConnections.ts";
 
@@ -39,16 +44,40 @@ const accountProblems: Readonly<Record<AddressProblem, MessageKey>> = {
 };
 
 /** The services the tab adds connections to, each with a form of its own. */
-export type FormService = Extract<Service, "ics" | "caldav" | "github">;
+export type FormService = Extract<
+  Service,
+  "ics" | "caldav" | "github" | "google-calendar" | "google-drive"
+>;
 
 /** Whether the tab has a form for a service. */
 export function hasForm(service: Service | undefined): service is FormService {
-  return service === "ics" || service === "caldav" || service === "github";
+  return (
+    service === "ics" ||
+    service === "caldav" ||
+    service === "github" ||
+    service === "google-calendar" ||
+    service === "google-drive"
+  );
+}
+
+/** Whether a service's form adds to this device alone: a token, or the person's own Google client. */
+export function deviceOnly(service: FormService): boolean {
+  return service === "github" || isGoogle(service);
+}
+
+/** A Google service's name, as Google Calendar. */
+function googleName(service: GoogleService): string {
+  return t(service === "google-calendar" ? "googleCalendar" : "googleDrive");
 }
 
 /** Why a connection did not check, in the app's words, a feed's or a server's. */
 export function checkText(problem: CheckProblem, service: FormService = "ics"): string {
   const server = service === "caldav";
+  if (isGoogle(service) && (problem.problem === "status" || problem.problem === "unauthorized")) {
+    return problem.problem === "status"
+      ? t("googleCheckStatus", { status: String(problem.status) })
+      : t("googleCheckRefused");
+  }
   switch (problem.problem) {
     case "status":
       return t(server ? "caldavCheckStatus" : "connectionCheckStatus", {
@@ -103,7 +132,9 @@ function useCheckAndAdd(
           ? "caldavChecking"
           : service === "github"
             ? "githubChecking"
-            : "connectionChecking",
+            : isGoogle(service)
+              ? "googleChecking"
+              : "connectionChecking",
       ),
     );
     void (async () => {
@@ -141,7 +172,7 @@ function useCheckAndAdd(
       }
     })();
   };
-  return { status, error, busy, setError, run };
+  return { status, error, busy, setError, setStatus, setBusy, run };
 }
 
 interface FeedDraft {
@@ -160,6 +191,8 @@ interface FormProps {
   readonly target: Target;
   readonly onAdded: (connection: KeptConnection) => void;
   readonly onCancel: () => void;
+  /** The service the form opens for, where it adds to more than one. */
+  readonly service?: FormService;
 }
 
 function FeedForm(props: FormProps) {
@@ -516,10 +549,155 @@ function TokenForm(props: FormProps) {
   );
 }
 
+interface GoogleDraft {
+  readonly service: GoogleService;
+  readonly clientId: string;
+  readonly clientSecret: string;
+  readonly name: string;
+}
+
+/**
+ * Google on the device with no server: the person's own OAuth client of the
+ * Desktop type, its ID and secret pasted; the app connects by loopback,
+ * checks the account, and keeps the client with the token to refresh it.
+ */
+function GoogleForm(props: FormProps) {
+  const { hub, target, onAdded, onCancel } = props;
+  const id = useId();
+  const field = (name: string) => `${id}-${name}`;
+  const [draft, setDraft] = useState<GoogleDraft>({
+    service: props.service === "google-drive" ? "google-drive" : "google-calendar",
+    clientId: "",
+    clientSecret: "",
+    name: "",
+  });
+  const { status, error, busy, setError, setStatus, setBusy, run } = useCheckAndAdd(
+    hub,
+    target,
+    onAdded,
+  );
+  const change = (next: Partial<GoogleDraft>) => {
+    setDraft((current) => ({ ...current, ...next }));
+  };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (draft.clientId.trim() === "" || draft.clientSecret.trim() === "") {
+      setError(t("googleClientEmpty"));
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    setStatus(t("googleWaitingOwn"));
+    void (async () => {
+      try {
+        const { secret, email } = await connectOwnClient({
+          service: draft.service,
+          clientId: draft.clientId.trim(),
+          clientSecret: draft.clientSecret.trim(),
+          loopback: await backend.loopback(),
+          openUrl: (url) => backend.openUrl(url),
+          fetch: hub.fetch,
+        });
+        const connection = googleConnection({
+          id: "",
+          name: draft.name,
+          service: draft.service,
+          account: email,
+        });
+        run(draft.service, { connection, secret });
+      } catch (reason) {
+        setStatus(undefined);
+        setBusy(false);
+        setError(reason instanceof Error ? reason.message : String(reason));
+      }
+    })();
+  };
+
+  return (
+    <form className="ai-provider-form" onSubmit={submit}>
+      <fieldset>
+        <legend>{t("googleAdd")}</legend>
+        <p className="hint">{t("googleIntro")}</p>
+        <div className="field">
+          <label htmlFor={field("service")}>{t("googleService")}</label>
+          <select
+            id={field("service")}
+            value={draft.service}
+            onChange={(event) => {
+              change({
+                service: event.target.value === "google-drive" ? "google-drive" : "google-calendar",
+              });
+            }}
+          >
+            <option value="google-calendar">{t("googleCalendar")}</option>
+            <option value="google-drive">{t("googleDrive")}</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={field("client")}>{t("googleClientId")}</label>
+          <input
+            id={field("client")}
+            value={draft.clientId}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => {
+              change({ clientId: event.target.value });
+            }}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={field("secret")}>{t("googleClientSecret")}</label>
+          <input
+            id={field("secret")}
+            type="password"
+            value={draft.clientSecret}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={field("secret-hint")}
+            onChange={(event) => {
+              change({ clientSecret: event.target.value });
+            }}
+          />
+          <span className="hint" id={field("secret-hint")}>
+            {t("googleClientHint")}
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={field("name")}>{t("connectionName")}</label>
+          <input
+            id={field("name")}
+            value={draft.name}
+            aria-describedby={field("name-hint")}
+            onChange={(event) => {
+              change({ name: event.target.value });
+            }}
+          />
+          <span className="hint" id={field("name-hint")}>
+            {t("googleNameHint")}
+          </span>
+        </div>
+        {status === undefined ? null : <p role="status">{status}</p>}
+        {error === undefined ? null : <p role="alert">{error}</p>}
+        <div className="dialog-actions">
+          <button type="button" className="quiet" onClick={onCancel}>
+            {t("cancel")}
+          </button>
+          <button type="submit" className="primary" disabled={busy}>
+            {t("googleConnect")}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
 /** What a connection is, in a line: its service, where it is, and who it acts as. */
 export function connectionLine(connection: KeptConnection): string {
   const parts: string[] = [];
-  if (connection.service === "github") {
+  if (isGoogle(connection.service)) {
+    parts.push(t(connection.service === "google-calendar" ? "googleCalendarAt" : "googleDriveAt"));
+  } else if (connection.service === "github") {
     parts.push(t("githubAt", { host: connection.web }));
   } else if (connection.service === "caldav") {
     parts.push(t("caldavAt", { address: connection.address }));
@@ -584,17 +762,46 @@ interface Adding {
 const startPoll = 2000;
 const startTries = 300;
 
+/** What a start through the server's app says, in its service's words. */
+interface ThroughWords {
+  readonly connect: string;
+  readonly waiting: string;
+  connected(account: string): string;
+  notConnected(reason: string): string;
+}
+
+/** A start's words: GitHub's, or one of Google's services'. */
+function throughWords(service: "github" | GoogleService, server: string): ThroughWords {
+  if (service === "github") {
+    return {
+      connect: t("githubConnectThrough", { server }),
+      waiting: t("githubWaiting"),
+      connected: (account) => t("githubConnected", { account }),
+      notConnected: (reason) => t("githubNotConnected", { reason }),
+    };
+  }
+  const name = googleName(service);
+  return {
+    connect: t("googleConnectThrough", { service: name, server }),
+    waiting: t("googleWaiting"),
+    connected: (account) => t("googleConnected", { service: name, account }),
+    notConnected: (reason) => t("googleNotConnected", { service: name, reason }),
+  };
+}
+
 /**
- * **Connect with GitHub through nether.example.org**: the server's start,
- * the service's page opened in the system's browser, and the start asked
- * about until the person answers on its page (ADR 0090).
+ * **Connect with GitHub through nether.example.org**, or one of Google's
+ * services: the server's start, the service's page opened in the system's
+ * browser, and the start asked about until the person answers on its page
+ * (ADR 0090).
  */
 function ConnectThrough(props: {
   readonly hub: ConnectionsHub;
-  readonly service: string;
+  readonly service: "github" | GoogleService;
   readonly server: string;
 }) {
   const { hub, service, server } = props;
+  const words = throughWords(service, server);
   const [status, setStatus] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
@@ -607,19 +814,19 @@ function ConnectThrough(props: {
       try {
         const started = await through.start(service);
         void backend.openUrl(started.address);
-        setStatus(t("githubWaiting"));
+        setStatus(words.waiting);
         for (let tried = 0; tried < startTries; tried++) {
           await new Promise((resolve) => setTimeout(resolve, startPoll));
           const state = await through.startState(started.id);
           if (state.status === "connected") {
             await hub.serverChanged();
             const made = (await hub.list()).find((each) => each.id === state.connection);
-            setStatus(t("githubConnected", { account: made?.account ?? "" }));
+            setStatus(words.connected(made?.account ?? ""));
             return;
           }
           if (state.status !== "waiting" && state.status !== "asking") {
             setStatus(undefined);
-            setError(t("githubNotConnected", { reason: state.message ?? state.status }));
+            setError(words.notConnected(state.message ?? state.status));
             return;
           }
         }
@@ -636,7 +843,7 @@ function ConnectThrough(props: {
     <>
       <div className="ai-provider-actions">
         <button type="button" disabled={busy} onClick={connect}>
-          {t("githubConnectThrough", { server })}
+          {words.connect}
         </button>
       </div>
       {status === undefined ? null : <p role="status">{status}</p>}
@@ -745,20 +952,32 @@ function Kept(props: {
             {t("caldavAdd")}
           </button>
           {target.where === "device" ? (
-            <button
-              type="button"
-              onClick={() => {
-                onAdding({ where: target.where, service: "github" });
-              }}
-            >
-              {t("githubAdd")}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  onAdding({ where: target.where, service: "github" });
+                }}
+              >
+                {t("githubAdd")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onAdding({ where: target.where, service: "google-calendar" });
+                }}
+              >
+                {t("googleAdd")}
+              </button>
+            </>
           ) : null}
         </div>
       ) : adding.service === "caldav" ? (
         <AccountForm {...form} />
       ) : adding.service === "github" ? (
         <TokenForm {...form} />
+      ) : isGoogle(adding.service) ? (
+        <GoogleForm {...form} service={adding.service} />
       ) : (
         <FeedForm {...form} />
       )}
@@ -778,9 +997,10 @@ export function ConnectionsSettings(props: {
   const [kept, setKept] = useState<
     { readonly state: ServerState } | { readonly error: string } | undefined
   >();
-  // A plugin's ask opens the device's form on the desktop, and the server's in the web app.
+  // A plugin's ask opens the device's form on the desktop, and the server's in the web app,
+  // which has no form for what the device alone adds: there the server's app connects it.
   const [adding, setAdding] = useState<Adding | undefined>(
-    hasForm(props.adding)
+    hasForm(props.adding) && (hub.device || !deviceOnly(props.adding))
       ? { where: hub.device ? "device" : "server", service: props.adding }
       : undefined,
   );
@@ -874,6 +1094,12 @@ export function ConnectionsSettings(props: {
                 />
                 {state.on && state.apps.includes("github") ? (
                   <ConnectThrough hub={hub} service="github" server={server.host} />
+                ) : null}
+                {state.on && state.apps.includes("google") ? (
+                  <>
+                    <ConnectThrough hub={hub} service="google-calendar" server={server.host} />
+                    <ConnectThrough hub={hub} service="google-drive" server={server.host} />
+                  </>
                 ) : null}
               </>
             )}
