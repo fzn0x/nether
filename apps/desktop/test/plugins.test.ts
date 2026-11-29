@@ -1060,8 +1060,9 @@ describe("PluginHost, adding", () => {
       ["code:mermaid", "Diagram", "flowchart LR"],
       ["code:base", "Query", "views:"],
       ["code:meta-bind-button", "Button", "label: Mark done"],
-      // The calendar runs apart, off until a vault turns it on (ADR 0090).
+      // The calendar and GitHub run apart, off until a vault turns them on (ADR 0090).
       ["code:calendar", "Events", "days: 1"],
+      ["code:github", "GitHub issues", "repo: owner/name"],
     ]);
     // The sidebar's Tags and Assigned, and the outline, backlinks and unlinked mentions beside a note.
     expect(

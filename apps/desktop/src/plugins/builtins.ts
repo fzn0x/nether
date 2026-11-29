@@ -11,6 +11,7 @@ import automations from "./automations/manifest.json";
 import backlinks from "./backlinks/manifest.json";
 import calendar from "./calendar/manifest.json";
 import canvas from "./canvas/manifest.json";
+import github from "./github/manifest.json";
 import graph from "./graph/manifest.json";
 import layouts from "./layouts/manifest.json";
 import type { BuiltinPlugin } from "./host.ts";
@@ -49,4 +50,5 @@ export const builtinPlugins: readonly BuiltinPlugin[] = [
   // Its board, gallery, list, calendar and timeline keep their names in a database's schema.
   { manifest: layouts, load: () => import("./layouts/plugin.tsx"), appLayouts: true },
   { manifest: calendar, apart: () => apartCode("calendar"), off: true },
+  { manifest: github, apart: () => apartCode("github"), off: true },
 ];
