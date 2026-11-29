@@ -46,12 +46,15 @@ export interface Calendar {
   readonly collection?: string;
 }
 
+/** Whether a connection is an account of calendars read by CalDAV: a server's, or Google Calendar's. */
+const isAccount = (connection: Connection) =>
+  connection.service === "caldav" || connection.service === "google-calendar";
+
 const keyOf = (connection: Connection) =>
-  connection.service === "caldav" ? `caldav:${connection.id}` : `feed:${connection.id}`;
+  isAccount(connection) ? `caldav:${connection.id}` : `feed:${connection.id}`;
 
 /** Whether the calendar reads a connection: an ICS feed or a CalDAV account. */
-const isSource = (connection: Connection) =>
-  connection.service === "ics" || connection.service === "caldav";
+const isSource = (connection: Connection) => connection.service === "ics" || isAccount(connection);
 
 function isEvent(value: Json): value is CalendarEvent & Json {
   if (!isJsonObject(value)) return false;
@@ -218,7 +221,7 @@ export async function calendars(
   const connections = (await reach.connections.list()).filter(isSource);
   const each = await Promise.all(
     connections.map(async (connection): Promise<Calendar[]> => {
-      if (connection.service === "caldav") {
+      if (isAccount(connection)) {
         const kept = readAccount(await reach.store.get(keyOf(connection)));
         const account =
           force || isStale(kept, options.minutes, options.now)
@@ -289,7 +292,7 @@ export async function keptCalendars(reach: Reach): Promise<Calendar[]> {
   const each = await Promise.all(
     connections.map(async (connection): Promise<Calendar[]> => {
       const value = await reach.store.get(keyOf(connection));
-      return connection.service === "caldav"
+      return isAccount(connection)
         ? accountCalendars(connection, readAccount(value))
         : [{ connection, feed: readKept(value) }];
     }),

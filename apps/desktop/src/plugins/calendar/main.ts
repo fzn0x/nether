@@ -83,6 +83,10 @@ export default definePlugin({
               button(words.addAccount, () => {
                 void context.connections.add("caldav");
               }),
+              " ",
+              button(words.addGoogle, () => {
+                void context.connections.add("google-calendar");
+              }),
             );
             element.append(make("p", words.noCalendars), adding);
             return;

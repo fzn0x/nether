@@ -285,8 +285,26 @@ function holdsEvents(resource: DavResource): boolean {
   );
 }
 
-/** Finds an account's calendars from its address: its principal, its calendars' home, and each calendar there. */
+/**
+ * Finds an account's calendars from its address: its principal, its
+ * calendars' home, and each calendar there. A Google Calendar connection's
+ * address is its owner's principal at Google's CalDAV, as Google's guide
+ * names it, `/caldav/v2/<calendar>/user`; where Google lists no calendars
+ * there, its own calendar is the one at `/caldav/v2/<calendar>/events`.
+ */
 export async function discover(session: Session): Promise<Collection[]> {
+  if (session.connection.service !== "google-calendar") return discoverAt(session);
+  try {
+    return await discoverAt(session);
+  } catch (error) {
+    // A token Google refused says so; anything else falls back to the owner's calendar.
+    if (error instanceof CalDavProblem && error.message === caldavWords.refused) throw error;
+    const href = session.connection.address.replace(/\/user$/, "/events");
+    return [{ href, name: session.connection.account ?? lastPart(href) }];
+  }
+}
+
+async function discoverAt(session: Session): Promise<Collection[]> {
   const address = new URL(session.connection.address);
   let principal: URL | undefined;
   let failed: HttpResponse | undefined;
