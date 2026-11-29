@@ -255,8 +255,9 @@ function takesLastOwner(locked: Locked, next: Role | null): boolean {
 /**
  * Removes a membership, with what it held: its sealed copies of an
  * encrypted workspace's key, which are not given again should it join
- * again, and its grants to the workspace's spaces and pages. The sites
- * and webhooks it made go with it, by their keys.
+ * again, its grants to the workspace's spaces and pages, and its places in
+ * the workspace's own groups (ADR 0089). The sites and webhooks it made go
+ * with it, by their keys.
  */
 export async function deleteMembership(
   tx: Queryable,
@@ -274,6 +275,11 @@ export async function deleteMembership(
   await tx.query(
     `DELETE FROM unit_grants WHERE user_id = $2
        AND unit_id IN (SELECT id FROM units WHERE workspace_id = $1)`,
+    [workspace, user],
+  );
+  await tx.query(
+    `DELETE FROM group_members WHERE user_id = $2
+       AND group_id IN (SELECT id FROM groups WHERE workspace_id = $1)`,
     [workspace, user],
   );
 }
