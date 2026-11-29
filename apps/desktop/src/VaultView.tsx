@@ -2914,6 +2914,10 @@ export function VaultView(props: {
                               sourceKeys={keysOf("toggleSource")}
                               me={sync.me}
                               canComment={sync.levelOf?.(id) !== "view"}
+                              // Below edit access, the server takes no change: the note only reads.
+                              writes={
+                                sync.levelOf?.(id) !== "view" && sync.levelOf?.(id) !== "comment"
+                              }
                               commentRequest={paneAsks.comment}
                               commentKeys={keysOf("comment")}
                               {...(ai.resolution.provider === undefined

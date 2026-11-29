@@ -126,6 +126,11 @@ export default function NoteView(props: {
   readonly me?: CommentAuthor | undefined;
   /** Whether this person may comment on the note, or only read its comments. */
   readonly canComment?: boolean;
+  /**
+   * Whether this person may change the note's text, as below edit access to
+   * its unit they may not (ADR 0042, ADR 0089): its editors then only read.
+   */
+  readonly writes?: boolean;
   /** Changes when the user asks to comment on the selection. */
   readonly commentRequest?: number;
   /** The shortcut that comments on the selection, for the comments' hint. */
@@ -167,6 +172,7 @@ export default function NoteView(props: {
     live,
     me,
     canComment = false,
+    writes = true,
     commentRequest = 0,
     commentKeys,
     people,
@@ -453,8 +459,9 @@ export default function NoteView(props: {
         ) : state.status === "loading" ? null : mode === "source" ? (
           <Suspense fallback={null}>
             <SourceEditor
-              // The text read again starts a new editor.
-              key={state.version}
+              // The text read again starts a new editor, as does the right to change it.
+              key={`${String(state.version)}-${String(writes)}`}
+              readOnly={!writes}
               text={state.text}
               onChange={editText}
               label={t("noteSource", { title: note.title })}
@@ -466,21 +473,24 @@ export default function NoteView(props: {
         ) : (
           <>
             {state.frontmatterError === undefined ? (
-              <PropertiesPanel
-                key={`properties-${state.document.guid}`}
-                document={state.document}
-                vault={vault}
-                graph={graph}
-                propertyTypes={plugins.propertyTypes}
-                onEdit={(before, after) => {
-                  // A row's property edited here, which its database's triggers follow.
-                  plugins.propertyChanges
-                    .changedFrom({ vault, graph, note: id }, before, after)
-                    .catch((error: unknown) => {
-                      setFileError(error instanceof Error ? error.message : String(error));
-                    });
-                }}
-              />
+              // Its fields only read where the note's text does.
+              <fieldset className="note-properties" disabled={!writes}>
+                <PropertiesPanel
+                  key={`properties-${state.document.guid}`}
+                  document={state.document}
+                  vault={vault}
+                  graph={graph}
+                  propertyTypes={plugins.propertyTypes}
+                  onEdit={(before, after) => {
+                    // A row's property edited here, which its database's triggers follow.
+                    plugins.propertyChanges
+                      .changedFrom({ vault, graph, note: id }, before, after)
+                      .catch((error: unknown) => {
+                        setFileError(error instanceof Error ? error.message : String(error));
+                      });
+                  }}
+                />
+              </fieldset>
             ) : (
               <p className="notice" role="status">
                 {t("unreadableFrontmatter", { error: state.frontmatterError })}
@@ -490,6 +500,7 @@ export default function NoteView(props: {
               // The editor shows the document as it changes; a new document starts a new editor.
               key={state.document.guid}
               document={state.document}
+              editable={writes}
               label={t("noteBody", { title: note.title })}
               placeholder={t("emptyNote")}
               files={files}
