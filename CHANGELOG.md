@@ -75,6 +75,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A feature turned on in the console is on at once. Before, the server
+  could take it as still off for up to 5 seconds, when it read the switch
+  as the change was being kept: audit logs then left out what happened in
+  those seconds, and turning the feature off again then recorded nothing
+  (#296).
 - On Android, a share that comes in while another share's sheet closes
   gets its own sheet on the screen. Before, the app went back to the app
   that shared as the first sheet ended, and left the second sheet behind
