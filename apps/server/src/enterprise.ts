@@ -170,6 +170,8 @@ export class EnterpriseSwitches {
   readonly #available: ReadonlySet<EnterpriseFeature>;
   #chosen:
     { readonly at: number; readonly values: Promise<ReadonlyMap<string, boolean>> } | undefined;
+  /** How many choices are being kept now, each in a transaction of its own. */
+  #changing = 0;
 
   constructor(db: Database, pins: EnterprisePins, available: Iterable<EnterpriseFeature>) {
     this.#db = db;
@@ -187,12 +189,20 @@ export class EnterpriseSwitches {
     return this.#available.has(feature);
   }
 
-  #read(db: Queryable = this.#db): Promise<ReadonlyMap<string, boolean>> {
-    const kept = this.#chosen;
-    if (kept !== undefined && Date.now() - kept.at < keptFor) return kept.values;
-    const values = db
+  #query(db: Queryable): Promise<ReadonlyMap<string, boolean>> {
+    return db
       .query("SELECT key, value FROM instance_settings WHERE key LIKE 'enterprise.%'")
       .then(({ rows }) => new Map(rows.map((row) => [String(row.key), row.value === true])));
+  }
+
+  #read(db: Queryable = this.#db): Promise<ReadonlyMap<string, boolean>> {
+    // While a choice is being kept, each read asks, in its transaction or
+    // outside it, and nothing is kept: what either sees may not hold once
+    // the transaction ends (#296).
+    if (this.#changing > 0) return this.#query(db);
+    const kept = this.#chosen;
+    if (kept !== undefined && Date.now() - kept.at < keptFor) return kept.values;
+    const values = this.#query(db);
     this.#chosen = { at: Date.now(), values };
     // A failed read is not kept: the next asks again.
     values.catch(() => {
@@ -235,18 +245,33 @@ export class EnterpriseSwitches {
 
   /**
    * Keeps the console's choice for a feature the environment does not pin,
-   * in `db`'s transaction when given one; this server sees it at once.
+   * in a transaction with `also`, as the event that records it. Reads in
+   * the transaction see the choice, and this server sees it once it
+   * commits; one rolled back is not seen.
    */
-  async set(feature: EnterpriseFeature, on: boolean, db: Queryable = this.#db): Promise<void> {
+  async set(
+    feature: EnterpriseFeature,
+    on: boolean,
+    also: (tx: Queryable) => Promise<void> = () => Promise.resolve(),
+  ): Promise<void> {
     if (environmentOnly.includes(feature)) {
       throw new Error(`${switchVariable(feature)} sets ${feature}, read as the server starts.`);
     }
-    await db.query(
-      `INSERT INTO instance_settings (key, value) VALUES ($1, to_jsonb($2::boolean))
-        ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`,
-      [settingKey(feature), on],
-    );
+    this.#changing++;
     this.#chosen = undefined;
+    try {
+      await this.#db.transaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO instance_settings (key, value) VALUES ($1, to_jsonb($2::boolean))
+            ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`,
+          [settingKey(feature), on],
+        );
+        await also(tx);
+      });
+    } finally {
+      this.#changing--;
+      this.#chosen = undefined;
+    }
   }
 }
 
