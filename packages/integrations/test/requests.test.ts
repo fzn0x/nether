@@ -3,6 +3,8 @@ import {
   type KeptConnection,
   RequestRefused,
   answerLimit,
+  caldavConnection,
+  caldavStarts,
   checkConnection,
   credentialOf,
   feedConnection,
@@ -540,5 +542,108 @@ describe("checkConnection", () => {
       await checkConnection({ ...connection, origins: [] }, secret, throwing, false),
     ).toMatchObject({ problem: "unreachable" });
     expect(isCalendar("BEGIN:VEVENT")).toBe(false);
+    expect(await check(() => new Response("", { status: 401 }))).toEqual({
+      problem: "unauthorized",
+    });
+  });
+});
+
+/** A CalDAV account, as the person types it. */
+function account(address: string) {
+  const url = readAddress(address, true).url;
+  if (url === undefined) throw new Error("No address.");
+  return caldavConnection({ id: "c3", name: "", url, user: " ada ", password: "app-pass" });
+}
+
+const principal = (status: number) => () =>
+  new Response(
+    status === 207
+      ? '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/</d:href></d:response></d:multistatus>'
+      : "",
+    { status },
+  );
+
+describe("CalDAV accounts", () => {
+  it("are shown by their address, act as their user, and keep the password apart", () => {
+    const { connection, secret } = account("https://dav.example.org/dav/");
+    expect(connection).toEqual({
+      id: "c3",
+      service: "caldav",
+      name: "dav.example.org",
+      account: "ada",
+      address: "https://dav.example.org/dav/",
+      web: "",
+      origins: ["https://dav.example.org"],
+    });
+    expect(secret).toEqual({ user: "ada", password: "app-pass" });
+    expect(
+      caldavConnection({
+        id: "",
+        name: " Home ",
+        url: new URL(connection.address),
+        user: "ada",
+        password: "",
+      }).connection.name,
+    ).toBe("Home");
+  });
+
+  it("start at a host's well-known address, and anywhere else where they are", () => {
+    expect(caldavStarts("https://caldav.icloud.com/")).toEqual(["/.well-known/caldav", ""]);
+    expect(caldavStarts("https://dav.example.org/remote.php/dav/")).toEqual([""]);
+    expect(caldavStarts("https://dav.example.org/?user=ada")).toEqual([""]);
+  });
+
+  it("check by asking who the credential is, with Basic, from the well-known address", async () => {
+    const { connection, secret } = account("https://dav.example.org");
+    const fake = fakeFetch([
+      () => new Response("", { status: 301, headers: { location: "/dav/" } }),
+      principal(207),
+    ]);
+    expect(await checkConnection(connection, secret, fake.fetch, false)).toBeUndefined();
+    expect(fake.sent.map((each) => [each.method, each.url, each.headers.depth])).toEqual([
+      ["PROPFIND", "https://dav.example.org/.well-known/caldav", "0"],
+      // The method is kept through a 301, as WebDAV clients keep it.
+      ["PROPFIND", "https://dav.example.org/dav/", "0"],
+    ]);
+    expect(fake.sent[1]?.headers.authorization).toBe(credentialOf(secret));
+    expect(fake.sent[1]?.body).toContain("<d:current-user-principal/>");
+  });
+
+  it("try the address itself when the well-known one has nothing, and say why it fails", async () => {
+    const { connection, secret } = account("https://dav.example.org/");
+    const check = (answers: (() => Response)[]) =>
+      checkConnection(connection, secret, fakeFetch(answers).fetch, false);
+    expect(await check([principal(404), principal(207)])).toBeUndefined();
+    expect(await check([principal(404), principal(405)])).toEqual({
+      problem: "status",
+      status: 405,
+    });
+    expect(await check([principal(401)])).toEqual({ problem: "unauthorized" });
+    // A server that answers a page, not a multistatus, is no CalDAV server.
+    const elsewhere = account("https://dav.example.org/calendars/");
+    expect(
+      await checkConnection(
+        elsewhere.connection,
+        elsewhere.secret,
+        fakeFetch([principal(200)]).fetch,
+        false,
+      ),
+    ).toEqual({ problem: "status", status: 200 });
+  });
+
+  it("follow no redirect to another origin, which the person allows later", async () => {
+    const { connection, secret } = account("https://caldav.example.org/");
+    const fake = fakeFetch([
+      () =>
+        new Response("", {
+          status: 301,
+          headers: { location: "https://p42-caldav.example.org/" },
+        }),
+    ]);
+    expect(await checkConnection(connection, secret, fake.fetch, false)).toEqual({
+      problem: "unreachable",
+      message:
+        "https://caldav.example.org sent the request on to https://p42-caldav.example.org, which the connection does not reach.",
+    });
   });
 });

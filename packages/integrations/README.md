@@ -11,7 +11,11 @@ fetch; the server's relay will keep the same rules.
   user or password in it.
 - `feedConnection(input)` makes an ICS feed's connection, shown by its
   host alone, its whole address kept as its secret, and
-  `checkConnection(...)` checks one before the app keeps it.
+  `caldavConnection(input)` a CalDAV account's, shown by its address,
+  its user name and app password kept as its secret.
+  `checkConnection(...)` checks one before the app keeps it: a feed
+  gives a calendar; a CalDAV server answers who the credential is, from
+  its `/.well-known/caldav` when the address is its host alone.
 - `readPluginRequest(value)` checks a request as a plugin sent it: a
   method of the API's, no header only the app sets, a body of 1 MB at
   most. `sendRequest(options)` sends it with the connection's credential,

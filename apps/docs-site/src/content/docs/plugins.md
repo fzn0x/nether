@@ -623,13 +623,15 @@ public, so that opening them later changes no plugin.
 
 A manifest asks for a service's connections in its `permissions`, as
 `connection:ics`. The services are `ics`, `caldav`, `google-calendar`,
-`google-drive`, `github` and `slack`; this release keeps `ics` ones.
+`google-drive`, `github` and `slack`; this release keeps `ics` and
+`caldav` ones.
 
 | Call | What it does |
 | --- | --- |
 | `connections.list()` | The connections to the services the plugin asked for: each one's `id`, `service`, `name`, `address` and `where`, and its `account` and `web` host when known. Never a secret: an ICS feed's `address` is its host alone |
 | `connections.add(service)` | Opens the app's Connections tab, to add one |
 | `connections.onChange(listener)` | Calls `listener` with the connections again when they change |
+| `connections.allow(connection, origin)` | Asks the person whether a CalDAV connection may reach another origin its server named, as iCloud's `https://p42-caldav.icloud.com`, with its credential. Resolves `true` once it may, at once when it already may, and `false` when the person says no (API 0.1.2) |
 | `http.fetch(request)` | Sends a request with a connection's credential, and gives its `status`, `headers` and `text`, or `bytes` |
 | `store.get(key)`, `store.set(key, value)`, `store.delete(key)`, `store.keys()` | JSON the plugin keeps on this device for the vault, outside its folder, up to 5 MB |
 
@@ -663,10 +665,11 @@ note by the vault's daily notes settings.
 ## Versions
 
 The plugin API has its own version, apart from the app's. The app speaks
-API 0.1.1. A manifest's `api` is a range: `^0.1` takes any 0.1 version.
+API 0.1.2. A manifest's `api` is a range: `^0.1` takes any 0.1 version.
 Before 1.0, a new minor version may break plugins, so `^0.1` does not
 take 0.2; what the API gains before then raises its patch, so a plugin
-that uses connections asks for `^0.1.1`. From 1.0, `^1.2` takes any 1.x
+that uses connections asks for `^0.1.1`, and one that uses
+`connections.allow` for `^0.1.2`. From 1.0, `^1.2` takes any 1.x
 from 1.2 on.
 
 ## From Obsidian

@@ -41,6 +41,17 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   version
   ([ADR 0089](docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md))
   (#221, part 2).
+- Calendars from CalDAV (ADR 0090, part 2): **Add a CalDAV account** in
+  the Connections tab takes a server's address, a user name and an app
+  password, checked before the account is kept, its password in the
+  keychain. The Calendar plugin finds the account's calendars from its
+  address, as CalDAV clients do, reads their events for the days it
+  keeps, and then only what changed, by the server's sync tokens where it
+  keeps them. A server that keeps its calendars at another host, as
+  iCloud does, reaches it once you allow it, since your user name and
+  password go there too. A block's `calendars` names an account or one
+  of its calendars. The plugin API, now 0.1.2, gains
+  `connections.allow`, which asks you for that (#223, part 2).
 
 ### Changed
 

@@ -334,6 +334,13 @@ export interface Connections {
   add(service: Service): Promise<void>;
   /** Calls `listener` with the connections again when they change. */
   onChange(listener: (connections: readonly Connection[]) => void): Promise<Disposable>;
+  /**
+   * Asks the person whether a CalDAV connection may reach another origin
+   * its server named, as `https://p42-caldav.icloud.com`, with its
+   * credential (API 0.1.2). Resolves true once it may, kept with the
+   * connection, at once when it already may; false when the person says no.
+   */
+  allow(connection: string, origin: string): Promise<boolean>;
 }
 
 /** The methods a request through the app may use. */
@@ -674,6 +681,8 @@ export async function startPlugin(
           },
         };
       },
+      allow: async (connection, origin) =>
+        (await endpoint.call("connections.allow", connection, origin)) === true,
     },
     http: {
       async fetch(request) {

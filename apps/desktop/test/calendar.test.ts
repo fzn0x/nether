@@ -279,6 +279,7 @@ function fakeReach(answers: ((request: HttpRequest) => HttpResponse | Promise<Ht
       list: () => Promise.resolve(connections),
       add: () => Promise.resolve(),
       onChange: () => Promise.resolve({ dispose: () => Promise.resolve() }),
+      allow: () => Promise.resolve(false),
     },
     http: {
       async fetch(request) {

@@ -1,9 +1,9 @@
-// The calendar plugin (ADR 0090): events from the person's ICS feeds,
-// shown in a `calendar` code block and in the Events panel beside a note,
-// for a daily note's day or today, and added to the note as a Markdown list
-// when asked. It is one of Nether's integrations: a built-in plugin that
-// runs apart, in the sandbox, written only against the public SDK, and
-// reaching its feeds only through the app's connections.
+// The calendar plugin (ADR 0090): events from the person's ICS feeds and
+// CalDAV accounts, shown in a `calendar` code block and in the Events
+// panel beside a note, for a daily note's day or today, and added to the
+// note as a Markdown list when asked. It is one of Nether's integrations: a
+// built-in plugin that runs apart, in the sandbox, written only against the
+// public SDK, and reaching its calendars only through the app's connections.
 import { type PanelProps, definePlugin } from "@nether/plugin-api";
 import { type Calendar, type Reach, calendars, covering, keptCalendars } from "./feeds.ts";
 import { eventLines, localDay } from "./events.ts";
@@ -74,12 +74,17 @@ export default definePlugin({
           if (gone) return;
           element.replaceChildren();
           if (shown.length === 0) {
-            element.append(
-              make("p", words.noCalendars),
+            const adding = make("p");
+            adding.append(
               button(words.addCalendar, () => {
                 void context.connections.add("ics");
               }),
+              " ",
+              button(words.addAccount, () => {
+                void context.connections.add("caldav");
+              }),
             );
+            element.append(make("p", words.noCalendars), adding);
             return;
           }
           const today = day();

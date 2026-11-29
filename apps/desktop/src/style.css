@@ -4625,6 +4625,7 @@ kbd {
 .new-folder-dialog,
 .text-prompt-dialog,
 .delete-folder-dialog,
+.allow-origin-dialog,
 .move-note-dialog,
 .button-ask-dialog {
   align-self: flex-start;

@@ -15,7 +15,8 @@ import {
 import { MemoryFiles, MemoryStore, Vault } from "@nether/storage";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConnectionStore } from "../src/backend.ts";
-import { ConnectionsHub } from "../src/connections.ts";
+import { ConnectionsHub, originLimit } from "../src/connections.ts";
+import { checkText, connectionLine, hasForm } from "../src/ConnectionsSettings.tsx";
 import { dayOfName, dayOfNote } from "../src/noteDay.ts";
 import { BlockRegistry } from "../src/plugins/blocks.ts";
 import { CodeBlockRegistry } from "../src/plugins/codeBlocks.ts";
@@ -72,6 +73,19 @@ function memoryStore(answers: (() => Response)[] = []) {
   return { store, secrets, sent };
 }
 
+/** A CalDAV account, as the Connections tab makes one. */
+function caldav(): KeptConnection {
+  return {
+    id: "",
+    service: "caldav",
+    name: "Home",
+    account: "ada",
+    address: "https://dav.example.org/dav/",
+    web: "",
+    origins: ["https://dav.example.org"],
+  };
+}
+
 function feed(): KeptConnection {
   return {
     id: "",
@@ -121,7 +135,10 @@ describe("ConnectionsHub", () => {
     const { store, sent } = memoryStore([() => new Response(ics)]);
     const hub = new ConnectionsHub(store);
     const asked: string[] = [];
-    const host = hub.host((service) => asked.push(service));
+    const host = hub.host(
+      (service) => asked.push(service),
+      () => Promise.resolve(false),
+    );
     await hub.add(feed(), { address: feedUrl, user: "ada", password: "p" });
     expect(await host.list()).toEqual([
       {
@@ -147,6 +164,104 @@ describe("ConnectionsHub", () => {
     ).rejects.toThrow("The plugin has no such connection.");
     host.add("ics");
     expect(asked).toEqual(["ics"]);
+  });
+
+  it("lets a CalDAV connection reach another origin once the person allows it, asking once", async () => {
+    const { store } = memoryStore();
+    const hub = new ConnectionsHub(store);
+    let told = 0;
+    hub.subscribe(() => {
+      told++;
+    });
+    const account = await hub.add(caldav(), { user: "ada", password: "p" });
+    const icsFeed = await hub.add(feed(), { address: feedUrl });
+    const questions: string[] = [];
+    const answers = [true, false];
+    const ask = (connection: KeptConnection, origin: string) => {
+      questions.push(`${connection.name} ${origin}`);
+      return Promise.resolve(answers.shift() ?? false);
+    };
+    const other = "https://p42-caldav.example.org";
+    told = 0;
+    // A plugin asking twice at once asks the person once.
+    expect(
+      await Promise.all([hub.allow(account.id, other, ask), hub.allow(account.id, other, ask)]),
+    ).toEqual([true, true]);
+    expect(questions).toEqual([`Home ${other}`]);
+    expect((await hub.list()).find((each) => each.id === account.id)?.origins).toEqual([
+      "https://dav.example.org",
+      other,
+    ]);
+    expect(told).toBe(1);
+    // An origin it may reach is allowed at once; one the person refuses is not kept.
+    expect(await hub.allow(account.id, other, ask)).toBe(true);
+    expect(await hub.allow(account.id, "https://elsewhere.example.org", ask)).toBe(false);
+    expect(questions).toHaveLength(2);
+    expect(told).toBe(1);
+    await expect(hub.allow(icsFeed.id, other, ask)).rejects.toThrow(
+      "Only a CalDAV connection may reach another origin.",
+    );
+    await expect(hub.allow(account.id, `${other}/path`, ask)).rejects.toThrow(
+      "is not an origin the app reaches.",
+    );
+    await expect(hub.allow("c9", other, ask)).rejects.toThrow("The plugin has no such connection.");
+    const full = await hub.add(
+      {
+        ...caldav(),
+        origins: Array.from(
+          { length: originLimit },
+          (_, at) => `https://p${String(at)}.example.org`,
+        ),
+      },
+      { user: "ada", password: "p" },
+    );
+    await expect(hub.allow(full.id, other, ask)).rejects.toThrow(
+      "A connection reaches 20 origins at most.",
+    );
+  });
+
+  it("allows http origins only where the device reaches them", async () => {
+    const { store } = memoryStore();
+    const hub = new ConnectionsHub({ ...store, http: false });
+    const account = await hub.add(caldav(), { user: "ada", password: "p" });
+    await expect(
+      hub.allow(account.id, "http://dav.example.org", () => Promise.resolve(true)),
+    ).rejects.toThrow("is not an origin the app reaches.");
+  });
+});
+
+describe("the Connections tab's words", () => {
+  it("say what each connection is, and why one did not check, a feed's or a server's", () => {
+    expect(connectionLine({ ...feed(), account: "" })).toBe("ICS feed at calendar.example.org.");
+    expect(
+      connectionLine({
+        ...caldav(),
+        origins: ["https://dav.example.org", "https://p1.example.org", "https://p2.example.org"],
+      }),
+    ).toBe(
+      "CalDAV at https://dav.example.org/dav/. Also reaches p1.example.org and p2.example.org. As ada.",
+    );
+    expect(checkText({ problem: "status", status: 404 })).toBe(
+      "The feed answered 404, not a calendar.",
+    );
+    expect(checkText({ problem: "status", status: 405 }, "caldav")).toBe(
+      "The server answered 405, not as a CalDAV server does.",
+    );
+    expect(checkText({ problem: "unauthorized" }, "caldav")).toBe(
+      "The server refused the user name or password.",
+    );
+    expect(checkText({ problem: "unreachable", message: "No." }, "caldav")).toBe(
+      "The server could not be reached: No.",
+    );
+    expect(checkText({ problem: "notCalendar" })).toBe(
+      "That address gives no calendar in iCal format.",
+    );
+    expect([hasForm("ics"), hasForm("caldav"), hasForm("github"), hasForm(undefined)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -255,8 +370,10 @@ describe("PluginHost, a built-in plugin that runs apart", () => {
       },
       { token: "t" },
     );
+    await hub.add(caldav(), { user: "ada", password: "p" });
     const vault = await vaultWith();
     const added: string[] = [];
+    const allowed: string[] = [];
     let result: unknown;
     const plugin = definePlugin({
       async activate(context) {
@@ -278,7 +395,13 @@ describe("PluginHost, a built-in plugin that runs apart", () => {
         language: "en",
         direction: "ltr",
         openFrame: frame.open,
-        connections: hub.host((service) => added.push(service)),
+        connections: hub.host(
+          (service) => added.push(service),
+          (connection, origin) => {
+            allowed.push(`${connection.id} ${origin}`);
+            return Promise.resolve(true);
+          },
+        ),
         settings: () => vault.settings,
       },
     );
@@ -290,7 +413,7 @@ describe("PluginHost, a built-in plugin that runs apart", () => {
     expect(commands.get("feeds:read")?.fromVault).toBeUndefined();
     commands.get("feeds:read")?.run();
     await expect.poll(() => result).toBeDefined();
-    return { result, sent, added, opened: frame.opened, hub, vault };
+    return { result, sent, added, allowed, opened: frame.opened, hub, vault };
   }
 
   it("runs in a frame with the app's code, and reaches only the connections it asked for", async () => {
@@ -335,6 +458,24 @@ describe("PluginHost, a built-in plugin that runs apart", () => {
       });
       expect(result).toBe(message);
     }
+  });
+
+  it("asks the person to let a CalDAV connection it asked for reach another origin", async () => {
+    const other = "https://p42-caldav.example.org";
+    const asked: unknown[] = [];
+    const { result, allowed } = await withPlugin(
+      { ...integration, api: "^0.1.2", permissions: ["connection:caldav"] },
+      async (context) => {
+        const [account] = await context.connections.list();
+        if (account === undefined) throw new Error("No account.");
+        asked.push(await context.connections.allow(account.id, other));
+        // The feed is not a service it asked for, so it has no such connection.
+        await context.connections.allow("c1", other);
+      },
+    );
+    expect(asked).toEqual([true]);
+    expect(allowed).toEqual([`c3 ${other}`]);
+    expect(result).toBe("The plugin has no such connection.");
   });
 
   it("refuses connections to a plugin that asked for none", async () => {
