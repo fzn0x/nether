@@ -11,6 +11,7 @@ import {
   setUp,
   startServer,
 } from "@nether/server/test/app.ts";
+import type { EnterpriseModule } from "@nether/server/src/enterprise.ts";
 import { freePort } from "@nether/server/test/ports.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { type WorkspacePage, type WorkspaceSummary, adminModule } from "../src/index.ts";
@@ -25,8 +26,14 @@ afterEach(async () => {
   running = undefined;
 });
 
+/** Advanced permissions, with a module of the test's own: its roles are made in SQL (ADR 0089). */
+const permissions: EnterpriseModule = {
+  feature: "permissions",
+  plugin: () => Promise.resolve(),
+};
+
 async function start(env: Record<string, string> = { NETHER_ENTERPRISE_ADMIN: "on" }) {
-  const server = await startServer({ env, enterpriseModules: [adminModule] });
+  const server = await startServer({ env, enterpriseModules: [adminModule, permissions] });
   running = { ...server, ...(await setUp(server)) };
   return running;
 }
@@ -88,12 +95,19 @@ function open(test: Test, id: string, token = test.token) {
   });
 }
 
-function setRole(test: Test, id: string, user: string, role: string, token = test.token) {
+function setRole(
+  test: Test,
+  id: string,
+  user: string,
+  role: string,
+  token = test.token,
+  customRole?: string | null,
+) {
   return test.server.inject({
     method: "PATCH",
     url: `/api/admin/workspaces/${id}/members/${user}`,
     headers: bearer(token),
-    payload: { role },
+    payload: { role, ...(customRole === undefined ? {} : { customRole }) },
   });
 }
 
@@ -267,7 +281,7 @@ describe("the console's workspaces", () => {
 
     const raised = await setRole(test, test.workspaceId, bea.id, "owner");
     expect(raised.statusCode).toBe(200);
-    expect(raised.json()).toEqual({ id: bea.id, role: "owner" });
+    expect(raised.json()).toEqual({ id: bea.id, role: "owner", customRole: null });
     // Bea's apps connect again, and are checked anew at her new role.
     await closed;
 
@@ -279,6 +293,35 @@ describe("the console's workspaces", () => {
 
     expect((await setRole(test, test.workspaceId, randomUUID(), "owner")).statusCode).toBe(404);
     expect((await setRole(test, test.workspaceId, bea.id, "ruler")).statusCode).toBe(400);
+  });
+
+  it("list a workspace's custom roles and give them, while advanced permissions are on", async () => {
+    const test = await start({
+      NETHER_ENTERPRISE_ADMIN: "on",
+      NETHER_ENTERPRISE_PERMISSIONS: "on",
+    });
+    const bea = await join(test, "member", "Bea");
+    const role = randomUUID();
+    await test.db.query(
+      `INSERT INTO custom_roles (id, workspace_id, name, base, settings)
+       VALUES ($1, $2, 'Viewer', 'member', $3::jsonb)`,
+      [role, test.workspaceId, JSON.stringify({ general: "view", atMost: "view" })],
+    );
+    const given = await setRole(test, test.workspaceId, bea.id, "member", test.token, role);
+    expect(given.json()).toEqual({ id: bea.id, role: "member", customRole: role });
+    const body = (await open(test, test.workspaceId)).json<{
+      members: { id: string; customRole: unknown }[];
+      customRoles: unknown[];
+    }>();
+    expect(body.customRoles).toEqual([{ id: role, name: "Viewer", base: "member" }]);
+    expect(body.members.find((member) => member.id === bea.id)?.customRole).toEqual({
+      id: role,
+      name: "Viewer",
+    });
+    // On its own base only.
+    expect(
+      (await setRole(test, test.workspaceId, bea.id, "admin", test.token, role)).statusCode,
+    ).toBe(400);
   });
 
   it("are an instance admin's alone", async () => {
