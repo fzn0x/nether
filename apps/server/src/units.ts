@@ -12,6 +12,7 @@ import { membership } from "./workspaces.ts";
 import { type Permissions, type Place, cut, generalLevel, placeOf } from "./places.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
 import { groupGrantees, groupLevels } from "./groups.ts";
+import { outsideDomains } from "./sharing.ts";
 
 export type Level = "view" | "comment" | "edit" | "full";
 
@@ -486,6 +487,25 @@ export function registerUnits(
       if (them === undefined) return fail(reply, 404, "This workspace has no such member.");
       if (unit.kind === "team" && them.settings.teamspaces === "none") {
         return fail(reply, 400, "Their role in this workspace joins no teamspaces.");
+      }
+      // While the workspace has domains, a grant goes only to an address at them (ADR 0089).
+      if (!them.atDomains) {
+        const domains = (await permissions.domainsOf(db, workspace)) ?? [];
+        await events.attempt(
+          db,
+          {
+            action: "grant.set",
+            outcome: "failure",
+            reason: "outside_domains",
+            actor: accountActor(accountOf(request).id),
+            workspace,
+            target: { type: "account", id: user },
+            details: { unit: unit.id, kind: unit.kind, to: request.body.level },
+          },
+          originOf(request),
+          request.log,
+        );
+        return fail(reply, 403, outsideDomains(domains));
       }
       await db.transaction(async (tx) => {
         const before = await tx.query(
