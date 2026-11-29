@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Added
 
 - Nether for Windows 11 on Arm and for Arm64 Linux:
@@ -35,13 +37,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a Fedora container, apt installs the Debian package, each resolving all
   they need, and the AppImage unpacks with the app of its architecture
   (#264).
-- Homebrew and Scoop: `brew install --cask fzn0x/tap/nether` installs the
-  macOS app, and `scoop install fzn0x/nether`, after
-  `scoop bucket add fzn0x https://github.com/fzn0x/scoop-bucket`, the
-  Windows app for x64 or Arm64. Each release writes the cask and the
-  manifest with the SHA-256 of its downloads and puts them in the tap and
-  the bucket. Nether installed either way updates itself, and `brew
-  upgrade` and `scoop update` update it too (#267).
 - The Flatpak for Arm64 too: `nether-<version>-linux-<arch>.flatpak`, for
   x64 and Arm64. Each packs the release's Linux archive of its
   architecture, on the GNOME 51 runtime in place of GNOME 48. CI and each
@@ -59,6 +54,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an uninstall option, and install the release they came with. Each
   release installs and uninstalls them on x64 and Arm64 Linux, macOS, and
   x64 and Arm64 Windows, in Windows PowerShell 5.1 and PowerShell 7 (#266).
+- Homebrew and Scoop: `brew install --cask fzn0x/tap/nether` installs the
+  macOS app, and `scoop install fzn0x/nether`, after
+  `scoop bucket add fzn0x https://github.com/fzn0x/scoop-bucket`, the
+  Windows app for x64 or Arm64. Each release writes the cask and the
+  manifest with the SHA-256 of its downloads and puts them in the tap and
+  the bucket. Nether installed either way updates itself, and `brew
+  upgrade` and `scoop update` update it too (#267).
 
 ### Changed
 
@@ -1248,7 +1250,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   multi-select cell are both kept: the second no longer writes the list
   as the cell showed it before the first was read back.
 
-[Unreleased]: https://github.com/fzn0x/nether/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/fzn0x/nether/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/fzn0x/nether/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/fzn0x/nether/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fzn0x/nether/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/fzn0x/nether/releases/tag/v0.0.1
