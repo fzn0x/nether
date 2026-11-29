@@ -64,6 +64,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reads. The console gives custom roles on its Workspaces page and maps a
   directory's group at one, and the guide has a page on roles (#221,
   part 3).
+- Advanced permissions, fourth part: groups granted teamspaces and pages
+  on the server. A workspace grants a teamspace or a shared page to a
+  group at a level, as to a person: to its own groups, which roles that
+  manage members make from its members and guests, and to a directory's
+  groups placed in it or offered to it by an instance admin for access
+  alone. A grant reaches the group's members in the workspace who may
+  open the unit, restricted pages too, and keeps no unit managed. Changing
+  a group's members takes full access to all it is granted; changes close
+  the connections of those they reach, through core's `groupChanged`,
+  which SCIM and the LDAP pull call too; and a mapping or offer removed
+  takes the group's grants. The Features page says how many custom roles
+  and groups' grants turning the feature off changes, and asks first
+  (#221, part 4).
 
 ### Changed
 
