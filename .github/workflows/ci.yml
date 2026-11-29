@@ -307,26 +307,53 @@ jobs:
             apps/desktop/build/linux-${{ matrix.arch }}/*.AppImage
           retention-days: 7
 
-  # The Linux build as a Flatpak, made from the files of the desktop job's
-  # build, as releases make it.
+  # Each Linux build's archive as a Flatpak, built and installed in
+  # Flathub's container on a runner of its architecture, as releases make
+  # it.
   flatpak:
-    name: Flatpak
+    name: Flatpak (${{ matrix.arch }})
     needs: desktop
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, flatpak: x86_64, runner: ubuntu-latest }
+          - { arch: arm64, flatpak: aarch64, runner: ubuntu-24.04-arm }
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     steps:
+      # flatpak-builder's update of the runtimes renames their old
+      # checkouts away, which the image's overlayfs layer refuses on some
+      # runners.
+      - name: The runtimes on the runner's disk
+        run: |
+          cp -a /var/lib/flatpak "$RUNNER_TEMP/flatpak"
+          echo "FLATPAK_SYSTEM_DIR=$RUNNER_TEMP/flatpak" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: nether-desktop-linux-amd64
-          path: apps/desktop/build
+          name: nether-desktop-linux-${{ matrix.arch }}
+          path: build
+      - name: The app's archive and its metadata
+        run: |
+          version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' apps/desktop/mygo.json)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p apps/desktop/packaging/flatpak/dist
+          cp "build/linux-${{ matrix.arch }}/nether-$version-linux-${{ matrix.arch }}.tar.gz" \
+            "apps/desktop/packaging/flatpak/dist/nether-linux-${{ matrix.arch }}.tar.gz"
+          appstreamcli validate --no-net --explain apps/desktop/packaging/io.github.fzn0x.Nether.metainfo.xml
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: nether.flatpak
+          bundle: nether-${{ env.VERSION }}-linux-${{ matrix.arch }}.flatpak
           manifest-path: apps/desktop/packaging/flatpak/io.github.fzn0x.Nether.yml
+          arch: ${{ matrix.flatpak }}
+          branch: stable
           cache: false
+          upload-artifact: false
+      - name: Install it, check it, uninstall it
+        run: bash apps/desktop/packaging/flatpak/check.sh "nether-$VERSION-linux-${{ matrix.arch }}.flatpak"
 
   e2e:
     name: End-to-end tests
