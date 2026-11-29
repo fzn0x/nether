@@ -7,7 +7,7 @@
 // The XML is read by @xmldom/xmldom, since the plugin's worker has no
 // DOMParser. A server that keeps calendars at another origin than its
 // address, as iCloud does, reaches it once the person allows it.
-import { DOMParser, type Element, type Node } from "@xmldom/xmldom";
+import { DOMParser, type Element, type Node, onErrorStopParsing } from "@xmldom/xmldom";
 import {
   type Connection,
   type HttpResponse,
@@ -87,7 +87,11 @@ function statusOf(element: Element | undefined): number | undefined {
 export function readMultistatus(text: string): Multistatus {
   let root: Element | null;
   try {
-    root = new DOMParser().parseFromString(text, "application/xml").documentElement;
+    // An error stops it, and nothing is written to the console.
+    root = new DOMParser({ onError: onErrorStopParsing }).parseFromString(
+      text,
+      "application/xml",
+    ).documentElement;
   } catch {
     throw new CalDavProblem(caldavWords.notXml);
   }
