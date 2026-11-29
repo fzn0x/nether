@@ -1326,6 +1326,7 @@ export const messages = {
   adminAuditActionWebhookSecretChanged: "Webhook's secret changed",
   adminAuditActionIntegrationConnected: "Service connected",
   adminAuditActionIntegrationDisconnected: "Service disconnected",
+  adminAuditActionIntegrationAppChanged: "Integration app changed",
   adminAuditActionNoteReadByApi: "Note read through the API",
   adminAuditActionDatabaseReadByApi: "Database read through the API",
   adminAuditActionSearchReadByApi: "Searched through the API",

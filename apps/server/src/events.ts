@@ -106,6 +106,8 @@ export const serverActions = [
   // Connections to other services kept on the server (ADR 0090).
   "integration.connected",
   "integration.disconnected",
+  // The admin's OAuth app at a service, set or removed in the console, never its secret.
+  "integration.app_changed",
   // Exports.
   "note.read_by_api",
   "database.read_by_api",

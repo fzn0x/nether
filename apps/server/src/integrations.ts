@@ -32,6 +32,7 @@ import {
 } from "@nether/integrations";
 import type { FastifyInstance } from "fastify";
 import { type Database, type Queryable, type Row, readText } from "./db.ts";
+import type { AppTokens } from "./integrationApps.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
 import { fail, limitBy, uuidField } from "./http.ts";
 import {
@@ -55,6 +56,8 @@ export interface IntegrationsOptions {
   readonly events: ServerEvents;
   /** What resolves services' hosts; the system's resolver unless a test gives another. */
   readonly resolve?: Resolver;
+  /** The admin's apps' tokens: refreshed, revoked, and which services connect through one. */
+  readonly apps?: AppTokens;
 }
 
 /** The most connections an account keeps here. */
@@ -226,6 +229,8 @@ export function registerIntegrations(
       keepsConnections: options.on && seal !== undefined,
       http,
       connections: rows.map(shown),
+      // The services a person connects to through the admin's app here (ADR 0090).
+      apps: (await options.apps?.startable()) ?? [],
     };
   });
 
@@ -382,14 +387,16 @@ export function registerIntegrations(
     { schema: { params: connectionParams }, preHandler: account },
     async (request, reply) => {
       const me = accountOf(request);
+      let removedRow: Row | undefined;
       const removed = await db.transaction(async (tx) => {
         const { rows } = await tx.query(
           `DELETE FROM integration_connections WHERE id = $1 AND user_id = $2
-            RETURNING id, service, name, account`,
+            RETURNING id, service, name, account, secret_box`,
           [request.params.connection.toLowerCase(), me.id],
         );
         const row = rows[0];
         if (row === undefined) return false;
+        removedRow = row;
         const account = readText(row, "account");
         await events.emit(
           tx,
@@ -406,7 +413,13 @@ export function registerIntegrations(
         );
         return true;
       });
-      return removed ? reply.code(204).send() : fail(reply, 404, noConnection);
+      if (!removed) return fail(reply, 404, noConnection);
+      // A token an app gave is revoked at its service once it is gone here.
+      const gone = removedRow === undefined ? undefined : secretOf(removedRow);
+      if (removedRow !== undefined && gone !== undefined && typeof gone !== "string") {
+        await options.apps?.revoke(readText(removedRow, "service"), gone);
+      }
+      return reply.code(204).send();
     },
   );
 
@@ -480,8 +493,16 @@ export function registerIntegrations(
       if (!options.on) return fail(reply, 403, off);
       const row = await owned(db, me, request.params.connection);
       if (row === undefined) return fail(reply, 404, noConnection);
-      const secret = secretOf(row);
-      if (typeof secret === "string") return fail(reply, 409, secret);
+      const opened = secretOf(row);
+      if (typeof opened === "string") return fail(reply, 409, opened);
+      const id = readText(row, "id");
+      // A token an app gave, refreshed before it expires (ADR 0090).
+      let secret: ConnectionSecret;
+      try {
+        secret = (await options.apps?.fresh(id, opened)) ?? opened;
+      } catch (error) {
+        return fail(reply, 502, error instanceof Error ? error.message : String(error));
+      }
       let asked: PluginRequest;
       try {
         // The connection is the one the address names, whatever the body says.
@@ -498,14 +519,20 @@ export function registerIntegrations(
       });
       let answer: Answer;
       try {
-        answer = await sendRequest({
-          connection: keptOf(row),
-          secret,
-          request: asked,
-          fetch: fetcher,
-          http,
-          signal: stopped.signal,
-        });
+        const send = (using: ConnectionSecret) =>
+          sendRequest({
+            connection: keptOf(row),
+            secret: using,
+            request: asked,
+            fetch: fetcher,
+            http,
+            signal: stopped.signal,
+          });
+        answer = await send(secret);
+        // Refused, a token that refreshes is refreshed once, and asked again.
+        if (answer.status === 401 && secret.refresh !== undefined && options.apps !== undefined) {
+          answer = await send(await options.apps.fresh(id, secret, true));
+        }
       } catch (error) {
         if (error instanceof RequestRefused) return fail(reply, 502, error.message);
         throw error;

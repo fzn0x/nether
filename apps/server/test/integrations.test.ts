@@ -162,6 +162,7 @@ describe("connections kept on the server", () => {
       keepsConnections: true,
       http: true,
       connections: [{ ...kept, web: "" }],
+      apps: [],
     });
     expect(listed.body).not.toContain("private-abc");
     // Checked once, as it was added, with no credential: its address is its secret.

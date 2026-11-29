@@ -20,6 +20,7 @@ import {
 } from "./enterprise.ts";
 import { pinnedBesideOlderNodes, registerFeatures } from "./features.ts";
 import { tooManyTries } from "./http.ts";
+import { registerIntegrationApps } from "./integrationApps.ts";
 import { registerIntegrations } from "./integrations.ts";
 import { registerInvitations } from "./invitations.ts";
 import { registerMembers } from "./members.ts";
@@ -403,7 +404,20 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     ...(services.aiResolve === undefined ? {} : { resolve: services.aiResolve }),
   });
   // Connections to other services kept here, and the relay their plugins' requests go through (ADR 0090).
+  // The admin's own OAuth apps, and connecting through them (ADR 0090).
+  const apps = registerIntegrationApps(app, services.db, {
+    on: config.integrations,
+    privatePolicy: config.integrationsPrivate,
+    secretKey: config.secretKey,
+    publicUrl: config.publicUrl,
+    pinned: config.integrationApps,
+    events,
+    ...(services.integrationsResolve === undefined
+      ? {}
+      : { resolve: services.integrationsResolve }),
+  });
   registerIntegrations(app, services.db, {
+    apps,
     on: config.integrations,
     privatePolicy: config.integrationsPrivate,
     secretKey: config.secretKey,
