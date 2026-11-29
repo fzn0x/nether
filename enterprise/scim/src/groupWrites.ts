@@ -5,14 +5,9 @@
 // request's one transaction, and gives the accounts whose place changed,
 // whose connections the caller closes once it commits.
 import { randomUUID } from "node:crypto";
-import {
-  type Queryable,
-  readBoolean,
-  readText,
-  readTextOrNull,
-  readTime,
-} from "@nether/server/src/db.ts";
+import { type Queryable, readText, readTextOrNull, readTime } from "@nether/server/src/db.ts";
 import type { EventActor, EventOrigin, ServerEvents } from "@nether/server/src/events.ts";
+import { dropUngrantable, givesAccess, groupChanged } from "@nether/server/src/groups.ts";
 import { type GroupName, type Role, settleMemberships } from "@nether/server/src/members.ts";
 import { ScimError } from "./errors.ts";
 import type { GroupDoc } from "./groupDoc.ts";
@@ -40,11 +35,7 @@ async function mappedWorkspaces(tx: Queryable, group: string): Promise<string[]>
   return rows.map((row) => readText(row, "workspace_id"));
 }
 
-/**
- * Settles each of the accounts' places in each workspace, and gives those
- * whose place changed; and, where the group gives a custom role, all of
- * them, as what they may do changes with their role unchanged (ADR 0089).
- */
+/** Settles each of the accounts' places in each workspace, and gives those whose place changed. */
 async function settle(
   tx: Queryable,
   changer: GroupChanger,
@@ -52,36 +43,16 @@ async function settle(
   workspaces: readonly string[],
   users: Iterable<string>,
 ): Promise<Set<string>> {
-  const accounts = [...users];
   const places: { workspace: string; user: string }[] = [];
-  for (const user of accounts) {
+  for (const user of users) {
     for (const workspace of workspaces) places.push({ workspace, user });
   }
-  const changed = await settleMemberships(
+  return settleMemberships(
     tx,
     places,
     { actor: changer.actor, origin: changer.origin, group },
     changer.events,
   );
-  if (await givesCustomRole(tx, group.id, workspaces)) {
-    for (const user of accounts) changed.add(user);
-  }
-  return changed;
-}
-
-/** Whether a group gives a custom role in any of the workspaces. */
-async function givesCustomRole(
-  tx: Queryable,
-  group: string,
-  workspaces: readonly string[],
-): Promise<boolean> {
-  if (workspaces.length === 0) return false;
-  const { rows } = await tx.query(
-    `SELECT 1 FROM group_workspaces
-      WHERE group_id = $1 AND workspace_id = ANY($2::uuid[]) AND custom_role IS NOT NULL`,
-    [group, workspaces],
-  );
-  return rows.length > 0;
 }
 
 /** Checks each member is an account the directory manages: no group, no one else's account. */
@@ -209,10 +180,9 @@ export async function writeGroup(
       );
     }
   }
-  const closing = await settle(tx, changer, group, await mappedWorkspaces(tx, groupId), [
-    ...added,
-    ...removed,
-  ]);
+  // Their places settled, and their connections closed where the group gives
+  // a custom role or a grant, which change access with no role changed (ADR 0089).
+  const closing = await groupChanged(tx, group, [...added, ...removed], { actor, origin }, events);
   return { groupId, closing };
 }
 
@@ -232,8 +202,8 @@ export async function deleteGroup(
     group.id,
   ]);
   const members = rows.map((row) => readText(row, "user_id")).sort();
-  // A custom role it gave goes with it, though the role may stay (ADR 0089).
-  const gaveCustom = await givesCustomRole(tx, group.id, workspaces);
+  // A custom role or a grant it gave goes with it, though the role may stay (ADR 0089).
+  const gaveAccess = await givesAccess(tx, [group.id]);
   await tx.query("DELETE FROM groups WHERE id = $1", [group.id]);
   await events.emit(
     tx,
@@ -252,7 +222,7 @@ export async function deleteGroup(
     workspaces,
     members,
   );
-  if (gaveCustom) for (const user of members) closing.add(user);
+  if (gaveAccess) for (const user of members) closing.add(user);
   return closing;
 }
 
@@ -339,7 +309,10 @@ export async function setMapping(
   return closing;
 }
 
-/** Removes a group's mapping to a workspace, and settles its members' places there. */
+/**
+ * Removes a group's mapping to a workspace, and settles its members' places
+ * there; its grants there go too, unless it is offered there.
+ */
 export async function removeMapping(
   tx: Queryable,
   changer: GroupChanger,
@@ -369,6 +342,8 @@ export async function removeMapping(
   const closing = await settle(tx, changer, group, [workspace], members);
   // The custom role it gave goes, their role or not.
   if (gaveCustom) for (const user of members) closing.add(user);
+  // And its grants there, unless it is still offered there (ADR 0089).
+  for (const user of await dropUngrantable(tx, group.id, workspace)) closing.add(user);
   return closing;
 }
 
@@ -384,8 +359,8 @@ export interface Place {
  * joins and leaves. Gives how many, and the places to settle: each
  * workspace a group it joined or left is mapped to. The caller settles
  * them, a batch at once, in the order `settleMemberships` keeps. Gives
- * too whether one of those groups gives a custom role there (ADR 0089),
- * which changes what the account may do though its role stays: the
+ * too whether one of those groups gives a custom role or a grant (ADR
+ * 0089), which changes what the account may do though its role stays: the
  * caller then closes the account's connections.
  */
 export async function setAccountGroups(
@@ -397,7 +372,7 @@ export async function setAccountGroups(
   readonly added: number;
   readonly removed: number;
   readonly places: Place[];
-  readonly customRole: boolean;
+  readonly access: boolean;
 }> {
   const { directory, actor, origin, events } = changer;
   const { rows } = await tx.query(
@@ -435,17 +410,16 @@ export async function setAccountGroups(
     }
   }
   const changed = [...added, ...removed];
-  if (changed.length === 0) return { added: 0, removed: 0, places: [], customRole: false };
+  if (changed.length === 0) return { added: 0, removed: 0, places: [], access: false };
   const mapped = await tx.query(
-    `SELECT workspace_id, bool_or(custom_role IS NOT NULL) AS custom_role FROM group_workspaces
-      WHERE group_id = ANY($1::uuid[]) GROUP BY workspace_id ORDER BY workspace_id`,
+    "SELECT DISTINCT workspace_id FROM group_workspaces WHERE group_id = ANY($1::uuid[])",
     [changed],
   );
   return {
     added: added.length,
     removed: removed.length,
     places: mapped.rows.map((row) => ({ workspace: readText(row, "workspace_id"), user })),
-    customRole: mapped.rows.some((row) => readBoolean(row, "custom_role")),
+    access: await givesAccess(tx, changed),
   };
 }
 

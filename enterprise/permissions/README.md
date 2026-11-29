@@ -14,7 +14,15 @@ and off until an instance admin turns **Advanced permissions** on, or
   Core gives them through its members, invitations and group mappings,
   and an account holds the most of its own role and its groups'.
 
-Still to come here, each in its part of ADR 0089: groups granted
-teamspaces and pages, and sharing within a workspace's domains.
+- **Groups' grants**: `src/groups.ts`, the routes where a workspace's
+  roles that manage members make its own groups, and where anyone with
+  full access to a teamspace or a shared page grants it to a group. Core
+  reads the grants in `accessible()` and settles places through
+  `groupChanged()`.
+- **The console**: `src/console.ts`, a directory's groups offered to
+  workspaces for access alone, and what turning the feature off changes.
+
+Still to come here, in its part of ADR 0089: sharing within a
+workspace's domains.
 
 Roadmap: Phase 5, enterprise, mobile and scale.

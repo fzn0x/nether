@@ -11,6 +11,7 @@ import { accountOf, signedIn } from "./sessions.ts";
 import { membership } from "./workspaces.ts";
 import { type Permissions, type Place, cut, generalLevel, placeOf } from "./places.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
+import { groupGrantees, groupLevels } from "./groups.ts";
 
 export type Level = "view" | "comment" | "edit" | "full";
 
@@ -74,7 +75,9 @@ function unitOf(row: Record<string, unknown>): Unit {
  * The units an account may open in a workspace, General's key among them,
  * each with its level, and its place there; empty, with no place, for one
  * not in the workspace. Its role's settings decide General's level, whether
- * it opens teamspaces, and the highest level anything opens at (ADR 0089).
+ * it opens teamspaces, and the highest level anything opens at; while
+ * advanced permissions are on, its groups' grants count beside its own,
+ * restricted pages' too (ADR 0089).
  */
 export async function accessible(
   db: Queryable,
@@ -100,6 +103,13 @@ export async function accessible(
   const granted = new Map(
     rows.flatMap((row) => (isLevel(row.level) ? [[readText(row, "id"), row.level] as const] : [])),
   );
+  // What its groups are granted, the higher of theirs and its own.
+  if (await permissions.on(db)) {
+    for (const [id, level] of await groupLevels(db, userId, workspaceId)) {
+      const own = granted.get(id);
+      granted.set(id, higher(own, level) ?? level);
+    }
+  }
   // A guest's role opens no General; the others' open it at full access.
   const opened = generalLevel(settings);
   if (opened !== undefined) found.set(general, opened);
@@ -420,6 +430,8 @@ export function registerUnits(
       );
       if (!("id" in unit)) return fail(reply, unit[0], unit[1]);
       if (unit.kind !== "team") return fail(reply, 404, noUnit);
+      // Those its groups' grants reach lose it too (ADR 0089).
+      const grantees = await groupGrantees(db, [unit.id]);
       const { rows: people } = await db.query(
         "SELECT user_id FROM unit_grants WHERE unit_id = $1",
         [unit.id],
@@ -450,6 +462,7 @@ export function registerUnits(
         return fail(reply, 409, "The teamspace still has notes: move or delete them first.");
       }
       for (const person of people) changed(readText(person, "user_id"));
+      for (const person of grantees) changed(person);
       return reply.code(204).send();
     },
   );

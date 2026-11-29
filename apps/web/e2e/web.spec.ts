@@ -255,10 +255,25 @@ test("an owner makes a Viewer and gives it, and the Viewer's notes in General on
     } finally {
       await pages.uncheck();
     }
+
+    // Turning the feature off says first what it changes.
+    await advanced.click();
+    const sure = owner.getByRole("group", { name: "Advanced permissions" });
+    await expect(sure).toContainText("custom roles");
+    await expect(advanced).toBeChecked();
+    await sure.getByRole("button", { name: "Turn advanced permissions off" }).click();
+    await expect(advanced).not.toBeChecked();
     expect(problems).toEqual([]);
   } finally {
+    // Off however the test ended, the confirmation answered if it asks.
     await owner.goto("/admin");
-    await advanced.uncheck();
+    if (await advanced.isChecked()) {
+      await advanced.click();
+      await owner
+        .getByRole("button", { name: "Turn advanced permissions off" })
+        .click({ timeout: 5000 })
+        .catch(() => undefined);
+    }
     for (const context of contexts) await context.close();
   }
 });

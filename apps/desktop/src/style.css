@@ -2606,6 +2606,20 @@ button {
   margin-bottom: 0.75rem;
 }
 
+/* What turning a feature off changes, said before it does, with the choice. */
+.admin-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block-start: 0.375rem;
+}
+
+.admin-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* The server's nodes, in every build (ADR 0082). */
 .admin-nodes {
   margin: 0;

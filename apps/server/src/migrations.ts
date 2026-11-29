@@ -989,6 +989,43 @@ export const migrations: readonly Migration[] = [
         ON integration_connections (user_id, created_at);
     `,
   },
+  {
+    version: 31,
+    name: "groups granted teamspaces and pages",
+    sql: `
+      -- A workspace's own groups (ADR 0089): no directory's, each named
+      -- once in its workspace, giving no role, only what is granted to it.
+      ALTER TABLE groups ADD COLUMN workspace_id uuid REFERENCES workspaces (id) ON DELETE CASCADE;
+      ALTER TABLE groups ADD CONSTRAINT groups_directory_or_workspace
+        CHECK (directory_id IS NULL OR workspace_id IS NULL);
+      CREATE UNIQUE INDEX groups_workspace_names ON groups (workspace_id, lower(name))
+        WHERE workspace_id IS NOT NULL;
+
+      -- A directory's group an instance admin offers to a workspace for
+      -- access alone: it places no one, and its grants there reach those of
+      -- its members in the workspace by other means.
+      CREATE TABLE group_offers (
+        group_id uuid NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+        workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (group_id, workspace_id)
+      );
+
+      CREATE INDEX group_offers_by_workspace ON group_offers (workspace_id);
+
+      -- A group's level in a teamspace or a shared page, beside people's
+      -- in unit_grants, which older nodes read alone.
+      CREATE TABLE unit_group_grants (
+        unit_id uuid NOT NULL REFERENCES units (id) ON DELETE CASCADE,
+        group_id uuid NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+        level text NOT NULL CHECK (level IN ('full', 'edit', 'comment', 'view')),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (unit_id, group_id)
+      );
+
+      CREATE INDEX unit_group_grants_by_group ON unit_group_grants (group_id);
+    `,
+  },
 ];
 
 /** The schema version this server writes and reads. */
