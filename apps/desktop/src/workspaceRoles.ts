@@ -7,13 +7,16 @@
 // connects anew, as it does once the server closes its connections for a
 // changed role.
 import type { Vault } from "@nether/storage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { type HeldRole, type RoleMay, readMay, unknownMay } from "./roles.ts";
 import { type Workspace, account } from "./server.ts";
 import type { VaultLink } from "./sync.ts";
 
 const rolesKey = "roles.workspace";
+
+/** How long after an answer a new connection asks nothing more. */
+const recentFor = 10_000;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -29,6 +32,9 @@ export interface WorkspaceRoles {
 
 /** With no word from the server: everything offered, for it to refuse. */
 export const noWord: WorkspaceRoles = { may: unknownMay, customRoles: [], permissions: false };
+
+/** What the app holds to before the server or the vault says: everything, not yet known. */
+const unknown = { ...noWord, known: false };
 
 /** What the workspace's server last said, by workspace; undefined when it has not. */
 export async function knownRoles(
@@ -86,17 +92,22 @@ async function askServer(vault: Vault, link: VaultLink): Promise<WorkspaceRoles 
 /**
  * What the account may do in the workspace the vault syncs with: what the
  * server last said at once, then what it says now; with no link, or no word
- * ever, everything. `connected` is whether sync is connected, which asks
- * again each time it becomes so.
+ * ever, everything. It is asked as the vault opens, and again each time
+ * `connected`, whether sync is connected, becomes so, unless it answered
+ * moments before. `known` is whether the server has said, now or before.
  */
 export function useWorkspaceRoles(
   vault: Vault | undefined,
   link: VaultLink | undefined,
   connected: boolean,
   ask: (vault: Vault, link: VaultLink) => Promise<WorkspaceRoles | undefined> = askServer,
-): WorkspaceRoles & { readonly refresh: () => void } {
-  const [roles, setRoles] = useState<WorkspaceRoles>(noWord);
-  const [round, setRound] = useState(0);
+): WorkspaceRoles & { readonly known: boolean } {
+  const [roles, setRoles] = useState<WorkspaceRoles & { readonly known: boolean }>(unknown);
+  // Each time sync connects anew, as after the server closed its connections for a changed role.
+  const [connects, setConnects] = useState(0);
+  const wasConnected = useRef(connected);
+  // When the server last answered, so a connection right after it asks nothing more.
+  const answeredAt = useRef(0);
   const linkNow = useRef(link);
   linkNow.current = link;
   // Whether the server answered for the vault open now, after which what it kept does not hold.
@@ -105,13 +116,13 @@ export function useWorkspaceRoles(
   const workspaceId = link?.workspaceId;
 
   useEffect(() => {
-    setRoles(noWord);
+    setRoles(unknown);
     answered.current = false;
     const linked = linkNow.current;
     if (vault === undefined || linked === undefined) return;
     let current = true;
     void knownRoles(vault, linked.workspaceId).then((kept) => {
-      if (current && kept !== undefined && !answered.current) setRoles(kept);
+      if (current && kept !== undefined && !answered.current) setRoles({ ...kept, known: true });
     });
     return () => {
       current = false;
@@ -119,14 +130,25 @@ export function useWorkspaceRoles(
   }, [vault, server, workspaceId]);
 
   useEffect(() => {
+    if (connected && !wasConnected.current) setConnects((value) => value + 1);
+    wasConnected.current = connected;
+  }, [connected]);
+
+  useEffect(() => {
+    answeredAt.current = 0;
+  }, [vault, server, workspaceId]);
+
+  useEffect(() => {
     const linked = linkNow.current;
-    if (vault === undefined || linked === undefined || !connected) return;
+    if (vault === undefined || linked === undefined) return;
+    if (Date.now() - answeredAt.current < recentFor) return;
     let current = true;
     ask(vault, linked).then(
       (now) => {
         if (current && now !== undefined) {
           answered.current = true;
-          setRoles(now);
+          answeredAt.current = Date.now();
+          setRoles({ ...now, known: true });
         }
       },
       // What it last said holds.
@@ -135,10 +157,7 @@ export function useWorkspaceRoles(
     return () => {
       current = false;
     };
-  }, [vault, server, workspaceId, connected, round, ask]);
+  }, [vault, server, workspaceId, connects, ask]);
 
-  const refresh = useCallback(() => {
-    setRound((value) => value + 1);
-  }, []);
-  return { ...roles, refresh };
+  return roles;
 }
