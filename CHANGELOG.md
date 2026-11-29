@@ -64,6 +64,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reads. The console gives custom roles on its Workspaces page and maps a
   directory's group at one, and the guide has a page on roles (#221,
   part 3).
+- Connections kept on the server, and the web app's calendar (ADR 0090,
+  part 3). The Connections tab of the web app, and of the desktop app for
+  a vault of a workspace, lists the connections kept with your account on
+  its server, **On nether.example.org**, beside the desktop's own: ICS
+  feeds and CalDAV accounts, which the server checks at the service
+  before it keeps them, their secrets sealed with `NETHER_SECRET_KEY`.
+  Nether's own plugins reach them through the server's relay, which adds
+  the secret and sends the request on, to public addresses only unless
+  `NETHER_INTEGRATIONS_PRIVATE` allows others, and logs nothing of it;
+  `NETHER_INTEGRATIONS=off` keeps and relays nothing. So the Calendar
+  shows in the web app too. The audit log records
+  `integration.connected` and `integration.disconnected` (#223, part 3).
 - Advanced permissions, fourth part: groups granted teamspaces and pages
   on the server. A workspace grants a teamspace or a shared page to a
   group at a level, as to a person: to its own groups, which roles that
@@ -92,6 +104,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   gets its own sheet on the screen. Before, the app went back to the app
   that shared as the first sheet ended, and left the second sheet behind
   it. Now it goes back only after the last sheet (#286).
+- In a comment, keys typed right after a person is picked to mention stay
+  in the order typed. Before, the caret moved after the name a frame
+  later, so on a busy machine the first letters typed could end up after
+  the rest (#289).
 
 ## [0.2.1] - 2026-11-29
 

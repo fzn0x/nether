@@ -42,14 +42,15 @@ describe("commandShown", () => {
       "apiTokens",
       "export",
       "import",
+      // Connections kept on its server (ADR 0090).
+      "connections",
     ] as const) {
       expect(shownIn(web, id)).toBe(true);
     }
-    // Connections come to the web app from its server, in a later part of ADR 0090.
-    for (const id of ["sync", "checkUpdates", "updateChecks", "sendCopy", "connections"] as const) {
+    for (const id of ["sync", "checkUpdates", "updateChecks", "sendCopy"] as const) {
       expect(shownIn(web, id)).toBe(false);
     }
-    expect(commandIds.filter((id) => shownIn(web, id))).toHaveLength(commandIds.length - 5);
+    expect(commandIds.filter((id) => shownIn(web, id))).toHaveLength(commandIds.length - 4);
   });
 
   it("leaves out of the mobile apps what comes to them later, and what stays on the desktop", () => {

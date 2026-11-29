@@ -46,15 +46,9 @@ const syncCommands: ReadonlySet<CommandId> = new Set([
 
 /**
  * What the web app leaves out: linking a vault to a workspace, as each of
- * its vaults is one, updates, which come with its server, and connections,
- * which its server will keep in a later part of ADR 0090.
+ * its vaults is one, and updates, which come with its server.
  */
-const notOnTheWeb: ReadonlySet<CommandId> = new Set([
-  "sync",
-  "checkUpdates",
-  "updateChecks",
-  "connections",
-]);
+const notOnTheWeb: ReadonlySet<CommandId> = new Set(["sync", "checkUpdates", "updateChecks"]);
 
 /**
  * What the mobile apps leave out (ADR 0087): what later parts bring, what

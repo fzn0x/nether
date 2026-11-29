@@ -663,10 +663,10 @@ and names, never what a note says, a search, a password or a token.
 | Kind | What it records |
 | --- | --- |
 | Sign-ins | Signing in, by password, an emailed code, OpenID Connect, single sign-on, an invitation or setup, and each failure with why; signing out; sessions ended; a password changed; a share link opened, or refused |
-| Permission changes | Members joined, removed or leaving, and their roles; a space's or a page's access given or taken; teamspaces, pages shared on their own, private spaces; a note moved where others may open it; an encrypted workspace's key given to a member; workspaces made or changed; API tokens made; enterprise features turned on or off; the security settings, single sign-on's providers and whether it is required, and the approved AI endpoints, each from and to; data policies changed, and legal hold set or taken off; custom roles made, changed and deleted, with their settings from and to |
+| Permission changes | Members joined, removed or leaving, and their roles; a space's or a page's access given or taken; teamspaces, pages shared on their own, private spaces; a note moved where others may open it; an encrypted workspace's key given to a member; workspaces made or changed; API tokens made; enterprise features turned on or off; the security settings, single sign-on's providers and whether it is required, and the approved AI endpoints, each from and to; data policies changed, and legal hold set or taken off; custom roles made, changed and deleted, with their settings from and to; a connection to another service kept on the server, with its service and the account there, never its secret |
 | Shares | Share links made and revoked; sites published, changed and taken down, and their domains; publishing allowed or not; invitations made, revoked and accepted; webhooks |
 | Exports | Each request to the [REST API](../api/) that gives notes' text, rows or search results, naming up to 50 notes and counting the rest; each export the desktop and web apps make from a vault linked to a workspace, with what, in which format and how many notes; the server's backups |
-| Deletions | Notes deleted, in the apps or through the API; API tokens revoked |
+| Deletions | Notes deleted, in the apps or through the API; API tokens revoked; connections to other services removed from the server |
 
 With **Provisioning** on, a directory's changes are recorded too, with the
 directory as who made them: the accounts it makes, takes over, changes,

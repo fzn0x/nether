@@ -499,3 +499,26 @@ it sends, so a name cannot be pointed somewhere private later. To reach a
 service on your own network, as a home server's n8n, the server's admin
 allows its addresses with `NETHER_WEBHOOK_PRIVATE`; those may then use
 `http://`.
+
+## Connections
+
+The apps keep each account's connections to other services on its server,
+for the [integrations](../integrations/). Their routes take the account's
+session, as the apps send it, and not a personal access token: a token
+neither reads nor uses a connection.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/integrations` | `on`, `keepsConnections` and `http`, as the server's admin set them, and the account's `connections`: each one's `id`, `service`, `name`, `account`, `address`, `web` and `origins`, never its secret |
+| `POST /api/integrations/connections` | Adds one: `service`, `ics` or `caldav`, `name`, `address`, and `user` and `password` where it needs them. The server checks it at the service first, and answers `201` with it, `400` for an address it does not reach, or `422` with `problem` when the service does not answer as one. 50 an account at most |
+| `PATCH /api/integrations/connections/{id}` | Renames it: `{ "name": "Work" }` |
+| `DELETE /api/integrations/connections/{id}` | Removes it, and its secret with it |
+| `POST /api/integrations/connections/{id}/origins` | Lets a CalDAV account reach another origin its server named: `{ "origin": "https://p42-caldav.icloud.com" }`, 20 at most |
+| `POST /api/integrations/connections/{id}/fetch` | The relay: sends a plugin's request, its `url`, `method`, `headers`, `body` and `as`, with the connection's secret, by the rules of [requests through the app](../plugins/#connections), and answers its `status`, the `headers` a plugin needs, and its `text` or `base64`. `502` says why it was not sent. 120 requests a minute an account |
+
+Each address is checked as each request is sent, as a webhook's is: the
+relay reaches public addresses only, unless the server's admin allows
+others with `NETHER_INTEGRATIONS_PRIVATE`. It logs nothing of what it
+sends or what comes back. Adding and removing a connection are in the
+[audit log](../admin/#audit-logs) as `integration.connected` and
+`integration.disconnected`, with the service and the account there.

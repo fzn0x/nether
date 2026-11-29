@@ -103,6 +103,9 @@ export const serverActions = [
   "webhook.changed",
   "webhook.deleted",
   "webhook.secret_changed",
+  // Connections to other services kept on the server (ADR 0090).
+  "integration.connected",
+  "integration.disconnected",
   // Exports.
   "note.read_by_api",
   "database.read_by_api",

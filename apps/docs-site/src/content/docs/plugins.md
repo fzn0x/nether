@@ -628,11 +628,11 @@ A manifest asks for a service's connections in its `permissions`, as
 
 | Call | What it does |
 | --- | --- |
-| `connections.list()` | The connections to the services the plugin asked for: each one's `id`, `service`, `name`, `address` and `where`, and its `account` and `web` host when known. Never a secret: an ICS feed's `address` is its host alone |
+| `connections.list()` | The connections to the services the plugin asked for: each one's `id`, `service`, `name`, `address` and `where`, `device` or `server`, and its `account` and `web` host when known. Never a secret: an ICS feed's `address` is its host alone |
 | `connections.add(service)` | Opens the app's Connections tab, to add one |
 | `connections.onChange(listener)` | Calls `listener` with the connections again when they change |
 | `connections.allow(connection, origin)` | Asks the person whether a CalDAV connection may reach another origin its server named, as iCloud's `https://p42-caldav.icloud.com`, with its credential. Resolves `true` once it may, at once when it already may, and `false` when the person says no (API 0.1.2) |
-| `http.fetch(request)` | Sends a request with a connection's credential, and gives its `status`, `headers` and `text`, or `bytes` |
+| `http.fetch(request)` | Sends a request with a connection's credential, and gives its `status`, `headers` and `text`, or `bytes`. A connection kept on the server is reached through the server's relay, which alone holds its secret |
 | `store.get(key)`, `store.set(key, value)`, `store.delete(key)`, `store.keys()` | JSON the plugin keeps on this device for the vault, outside its folder, up to 5 MB |
 
 ```js

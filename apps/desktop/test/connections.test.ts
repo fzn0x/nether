@@ -16,6 +16,7 @@ import { MemoryFiles, MemoryStore, Vault } from "@nether/storage";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConnectionStore } from "../src/backend.ts";
 import { ConnectionsHub, originLimit } from "../src/connections.ts";
+import { CheckFailed, ServerConnections } from "../src/serverConnections.ts";
 import { checkText, connectionLine, hasForm } from "../src/ConnectionsSettings.tsx";
 import { dayOfName, dayOfNote } from "../src/noteDay.ts";
 import { BlockRegistry } from "../src/plugins/blocks.ts";
@@ -115,10 +116,10 @@ describe("ConnectionsHub", () => {
       user: "ada",
       password: "p",
     });
-    await hub.rename(kept, "Office");
+    await hub.rename({ ...kept, where: "device" }, "Office");
     expect((await hub.list()).map((each) => each.name)).toEqual(["Office"]);
     stop();
-    await hub.remove(kept.id);
+    await hub.remove({ id: kept.id, where: "device" });
     expect(await hub.list()).toEqual([]);
     expect(told).toBe(2);
   });
@@ -227,6 +228,227 @@ describe("ConnectionsHub", () => {
     await expect(
       hub.allow(account.id, "http://dav.example.org", () => Promise.resolve(true)),
     ).rejects.toThrow("is not an origin the app reaches.");
+  });
+});
+
+/** A Nether server's integrations, answering as its routes do, and what it heard. */
+function fakeServer() {
+  let connections = [
+    {
+      id: "s1",
+      service: "caldav",
+      name: "Team",
+      account: "ada",
+      address: "https://dav.example.org/dav/",
+      web: "",
+      origins: ["https://dav.example.org"],
+    },
+  ];
+  const heard: { method: string; path: string; authorization: string | null; body: unknown }[] = [];
+  let down = false;
+  const json = (status: number, body?: unknown) =>
+    Promise.resolve(
+      body === undefined ? new Response(null, { status }) : Response.json(body, { status }),
+    );
+  const fetcher: typeof fetch = async (input, init) => {
+    if (down) throw new TypeError("Failed to fetch");
+    const url = new URL(
+      input instanceof URL ? input.href : typeof input === "string" ? input : input.url,
+    );
+    const method = init?.method ?? "GET";
+    const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    heard.push({
+      method,
+      path: url.pathname,
+      authorization: new Headers(init?.headers).get("authorization"),
+      body,
+    });
+    const id = url.pathname.split("/")[4] ?? "";
+    if (method === "GET")
+      return json(200, { on: true, keepsConnections: true, http: false, connections });
+    if (url.pathname === "/api/integrations/connections") {
+      const asked = body as { address: string; name: string };
+      if (asked.address.includes("page")) {
+        return json(422, {
+          message: "That address gives no calendar in iCal format.",
+          problem: { problem: "notCalendar" },
+        });
+      }
+      const made = {
+        id: "s2",
+        service: "ics",
+        name: asked.name === "" ? "calendar.example.org" : asked.name,
+        account: "",
+        address: "calendar.example.org",
+        web: "",
+        origins: ["https://calendar.example.org"],
+      };
+      connections = [...connections, made];
+      return json(201, made);
+    }
+    if (url.pathname.endsWith("/fetch")) {
+      return id === "s1"
+        ? json(200, { status: 207, headers: { dav: "1" }, text: "<multistatus/>" })
+        : json(502, { message: "https://dav.example.org could not be reached." });
+    }
+    if (url.pathname.endsWith("/origins")) {
+      const { origin } = body as { origin: string };
+      connections = connections.map((each) =>
+        each.id === id ? { ...each, origins: [...each.origins, origin] } : each,
+      );
+      return json(
+        200,
+        connections.find((each) => each.id === id),
+      );
+    }
+    if (method === "PATCH") {
+      connections = connections.map((each) =>
+        each.id === id ? { ...each, name: (body as { name: string }).name } : each,
+      );
+      return json(
+        200,
+        connections.find((each) => each.id === id),
+      );
+    }
+    if (method === "DELETE") {
+      connections = connections.filter((each) => each.id !== id);
+      return json(204);
+    }
+    return json(404, { message: "Not found." });
+  };
+  return {
+    server: new ServerConnections(fetcher, "https://nether.example.org", () =>
+      Promise.resolve("t1"),
+    ),
+    heard,
+    set down(value: boolean) {
+      down = value;
+    },
+  };
+}
+
+describe("ConnectionsHub, with the account's server", () => {
+  it("lists the server's beside the device's, adds, renames and removes them there", async () => {
+    const { store } = memoryStore();
+    const hub = new ConnectionsHub(store);
+    await hub.add(feed(), { address: feedUrl });
+    const fake = fakeServer();
+    let told = 0;
+    hub.subscribe(() => {
+      told++;
+    });
+    hub.useServer(fake.server);
+    hub.useServer(fake.server);
+    expect(told).toBe(1);
+    expect(hub.server?.host).toBe("nether.example.org");
+    expect((await hub.list()).map((each) => [each.id, each.where])).toEqual([
+      ["c1", "device"],
+      ["s1", "server"],
+    ]);
+    const made = await hub.addOnServer({
+      service: "ics",
+      name: "Work",
+      address: "https://calendar.example.org/private/basic.ics",
+    });
+    expect(made.id).toBe("s2");
+    await expect(
+      hub.addOnServer({ service: "ics", name: "", address: "https://calendar.example.org/page" }),
+    ).rejects.toBeInstanceOf(CheckFailed);
+    await hub.rename({ ...made, where: "server" }, "Office");
+    await hub.remove({ id: "s1", where: "server" });
+    expect((await hub.list()).map((each) => [each.name, each.where])).toEqual([
+      ["Work", "device"],
+      ["Office", "server"],
+    ]);
+    // Every request with the account's session.
+    expect(new Set(fake.heard.map((each) => each.authorization))).toEqual(new Set(["Bearer t1"]));
+    expect(
+      fake.heard.filter((each) => each.method !== "GET").map((each) => [each.method, each.path]),
+    ).toEqual([
+      ["POST", "/api/integrations/connections"],
+      ["POST", "/api/integrations/connections"],
+      ["PATCH", "/api/integrations/connections/s2"],
+      ["DELETE", "/api/integrations/connections/s1"],
+    ]);
+    // Unreached, the server's show as last listed; with no server, none.
+    fake.down = true;
+    expect((await hub.list()).map((each) => each.id)).toEqual(["c1", "s2"]);
+    await expect(hub.serverState()).rejects.toThrow("cannot be reached");
+    hub.useServer(undefined);
+    expect((await hub.list()).map((each) => each.id)).toEqual(["c1"]);
+  });
+
+  it("sends a server connection's requests through its relay, never with a secret, and asks before another origin", async () => {
+    const hub = new ConnectionsHub();
+    const fake = fakeServer();
+    hub.useServer(fake.server);
+    expect(hub.device).toBe(false);
+    const asked: string[] = [];
+    const host = hub.host(
+      () => undefined,
+      (connection, origin) => {
+        asked.push(`${connection.where} ${connection.name} ${origin}`);
+        return Promise.resolve(true);
+      },
+    );
+    expect(await host.list()).toEqual([
+      {
+        id: "s1",
+        service: "caldav",
+        name: "Team",
+        account: "ada",
+        address: "https://dav.example.org/dav/",
+        where: "server",
+      },
+    ]);
+    const answer = await host.fetch(
+      { connection: "s1", url: "", method: "PROPFIND", headers: { depth: "0" }, as: "text" },
+      new AbortController().signal,
+    );
+    expect(answer).toEqual({ status: 207, headers: { dav: "1" }, text: "<multistatus/>" });
+    const relayed = fake.heard.find((each) => each.path.endsWith("/fetch"));
+    expect(relayed).toMatchObject({
+      method: "POST",
+      path: "/api/integrations/connections/s1/fetch",
+      body: { url: "", method: "PROPFIND", headers: { depth: "0" }, as: "text" },
+    });
+    // The server's https origin, asked once and kept there; an http one, which this server reaches not, refused.
+    expect(await host.allow("s1", "https://p1.example.org")).toBe(true);
+    expect(await host.allow("s1", "https://p1.example.org")).toBe(true);
+    expect(asked).toEqual(["server Team https://p1.example.org"]);
+    await expect(host.allow("s1", "http://p2.example.org")).rejects.toThrow(
+      "is not an origin the app reaches.",
+    );
+    await expect(
+      host.fetch(
+        { connection: "s9", url: "", method: "GET", headers: {}, as: "text" },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow("The plugin has no such connection.");
+    await expect(hub.check(feed(), { address: feedUrl })).rejects.toThrow(
+      "This app keeps no connections on the device.",
+    );
+  });
+
+  it("says why the server would not, in its words or the app's", async () => {
+    const gone = new ServerConnections(
+      () => Promise.reject(new TypeError("offline")),
+      "https://nether.example.org",
+      () => Promise.resolve(""),
+    );
+    await expect(gone.state()).rejects.toThrow("offline");
+    const odd = new ServerConnections(
+      () => Promise.resolve(new Response("<html>", { status: 500 })),
+      "https://nether.example.org",
+      () => Promise.resolve(""),
+    );
+    await expect(odd.remove("s1")).rejects.toThrow("500");
+    await expect(odd.add({ service: "ics", name: "", address: "x" })).rejects.toThrow("500");
+    const hub = new ConnectionsHub();
+    await expect(hub.addOnServer({ service: "ics", name: "", address: "x" })).rejects.toThrow(
+      "This vault has no server to keep connections.",
+    );
+    expect(await hub.serverState()).toBeUndefined();
   });
 });
 

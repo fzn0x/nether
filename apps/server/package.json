@@ -20,6 +20,7 @@
     "@nether/ai": "workspace:*",
     "@nether/core": "workspace:*",
     "@nether/editor": "workspace:*",
+    "@nether/integrations": "workspace:*",
     "@nether/markdown": "workspace:*",
     "@nether/search": "workspace:*",
     "@nether/storage": "workspace:*",

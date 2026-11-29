@@ -1,10 +1,11 @@
 // The Connections tab of the vault's settings (ADR 0090): the person's
-// accounts at other services, which Nether's integrations reach for them,
-// kept on this device with their secrets in the system's keychain. Every
-// vault on the device shares them; each turns the integrations on for
-// itself. A plugin never sees this form, nor a secret. This part adds ICS
-// feeds and CalDAV accounts; the other services come with their
-// integrations.
+// accounts at other services, which Nether's integrations reach for them.
+// On the desktop, those kept on this device, their secrets in the system's
+// keychain, shared by every vault here; and, for a vault of a workspace,
+// those kept on the account's server, their secrets sealed there, as the
+// web app has them alone. Each vault turns the integrations on for itself.
+// A plugin never sees this form, nor a secret. ICS feeds and CalDAV
+// accounts so far; the other services come with their integrations.
 import {
   type AddressProblem,
   type CheckProblem,
@@ -16,8 +17,9 @@ import {
 } from "@nether/integrations";
 import type { Service } from "@nether/plugin-api";
 import { type SyntheticEvent, useCallback, useEffect, useId, useState } from "react";
-import type { ConnectionsHub } from "./connections.ts";
+import type { ConnectionsHub, ListedConnection, Where } from "./connections.ts";
 import { type MessageKey, t } from "./messages.ts";
+import { CheckFailed, type ConnectionInput, type ServerState } from "./serverConnections.ts";
 
 const addressProblems: Readonly<Record<AddressProblem, MessageKey>> = {
   empty: "connectionAddressEmpty",
@@ -61,20 +63,44 @@ export function checkText(problem: CheckProblem, service: FormService = "ics"): 
   }
 }
 
-/** Checks a connection, keeps it when it works, and says how that goes. */
-function useCheckAndAdd(hub: ConnectionsHub, onAdded: (connection: KeptConnection) => void) {
+/** Where a form adds a connection, and whether an address there may be `http:`. */
+interface Target {
+  readonly where: Where;
+  readonly http: boolean;
+}
+
+/** What a form makes: a connection with its secret for the device, and what it sends the server. */
+interface Made {
+  readonly connection: KeptConnection;
+  readonly secret: ConnectionSecret;
+  readonly input: ConnectionInput;
+}
+
+/**
+ * Checks a connection and keeps it when it works, and says how that goes:
+ * on the device, checked here; on the server, which checks it at the
+ * service before it keeps it.
+ */
+function useCheckAndAdd(
+  hub: ConnectionsHub,
+  target: Target,
+  onAdded: (connection: KeptConnection) => void,
+) {
   const [status, setStatus] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const run = (
-    service: FormService,
-    { connection, secret }: { connection: KeptConnection; secret: ConnectionSecret },
-  ) => {
+  const run = (service: FormService, { connection, secret, input }: Made) => {
     setBusy(true);
     setError(undefined);
     setStatus(t(service === "caldav" ? "caldavChecking" : "connectionChecking"));
     void (async () => {
       try {
+        if (target.where === "server") {
+          const kept = await hub.addOnServer(input);
+          setStatus(undefined);
+          onAdded(kept);
+          return;
+        }
         const problem = await hub.check(connection, secret);
         if (problem !== undefined) {
           setStatus(undefined);
@@ -86,7 +112,13 @@ function useCheckAndAdd(hub: ConnectionsHub, onAdded: (connection: KeptConnectio
         onAdded(kept);
       } catch (reason) {
         setStatus(undefined);
-        setError(reason instanceof Error ? reason.message : String(reason));
+        setError(
+          reason instanceof CheckFailed
+            ? checkText(reason.problem, service)
+            : reason instanceof Error
+              ? reason.message
+              : String(reason),
+        );
       } finally {
         setBusy(false);
       }
@@ -105,36 +137,36 @@ interface FeedDraft {
 
 const blank: FeedDraft = { name: "", address: "", password: false, user: "", secret: "" };
 
-function FeedForm(props: {
+/** What either form is given: the hub, where it adds, and what adding or closing it does. */
+interface FormProps {
   readonly hub: ConnectionsHub;
+  readonly target: Target;
   readonly onAdded: (connection: KeptConnection) => void;
   readonly onCancel: () => void;
-}) {
-  const { hub, onAdded, onCancel } = props;
+}
+
+function FeedForm(props: FormProps) {
+  const { hub, target, onAdded, onCancel } = props;
   const id = useId();
   const field = (name: string) => `${id}-${name}`;
   const [draft, setDraft] = useState<FeedDraft>(blank);
-  const { status, error, busy, setError, run } = useCheckAndAdd(hub, onAdded);
+  const { status, error, busy, setError, run } = useCheckAndAdd(hub, target, onAdded);
   const change = (next: Partial<FeedDraft>) => {
     setDraft((current) => ({ ...current, ...next }));
   };
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    const read = readAddress(draft.address, hub.http);
+    const read = readAddress(draft.address, target.http);
     if (read.url === undefined) {
       setError(t(addressProblems[read.problem]));
       return;
     }
-    run(
-      "ics",
-      feedConnection({
-        id: "",
-        name: draft.name,
-        url: read.url,
-        ...(draft.password ? { user: draft.user, password: draft.secret } : {}),
-      }),
-    );
+    const credentials = draft.password ? { user: draft.user, password: draft.secret } : {};
+    run("ics", {
+      ...feedConnection({ id: "", name: draft.name, url: read.url, ...credentials }),
+      input: { service: "ics", name: draft.name, address: read.url.href, ...credentials },
+    });
   };
 
   return (
@@ -231,12 +263,8 @@ interface AccountDraft {
 }
 
 /** A CalDAV account: the server's address, a user name and an app password. */
-function AccountForm(props: {
-  readonly hub: ConnectionsHub;
-  readonly onAdded: (connection: KeptConnection) => void;
-  readonly onCancel: () => void;
-}) {
-  const { hub, onAdded, onCancel } = props;
+function AccountForm(props: FormProps) {
+  const { hub, target, onAdded, onCancel } = props;
   const id = useId();
   const field = (name: string) => `${id}-${name}`;
   const [draft, setDraft] = useState<AccountDraft>({
@@ -245,14 +273,14 @@ function AccountForm(props: {
     user: "",
     secret: "",
   });
-  const { status, error, busy, setError, run } = useCheckAndAdd(hub, onAdded);
+  const { status, error, busy, setError, run } = useCheckAndAdd(hub, target, onAdded);
   const change = (next: Partial<AccountDraft>) => {
     setDraft((current) => ({ ...current, ...next }));
   };
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    const read = readAddress(draft.address, hub.http);
+    const read = readAddress(draft.address, target.http);
     if (read.url === undefined) {
       setError(t(accountProblems[read.problem]));
       return;
@@ -261,16 +289,11 @@ function AccountForm(props: {
       setError(t("caldavCredentialsEmpty"));
       return;
     }
-    run(
-      "caldav",
-      caldavConnection({
-        id: "",
-        name: draft.name,
-        url: read.url,
-        user: draft.user,
-        password: draft.secret,
-      }),
-    );
+    const credentials = { user: draft.user, password: draft.secret };
+    run("caldav", {
+      ...caldavConnection({ id: "", name: draft.name, url: read.url, ...credentials }),
+      input: { service: "caldav", name: draft.name, address: read.url.href, ...credentials },
+    });
   };
 
   return (
@@ -407,6 +430,121 @@ function Renaming(props: {
   );
 }
 
+/** A form open: where it adds, and for which service. */
+interface Adding {
+  readonly where: Where;
+  readonly service: FormService;
+}
+
+/** One place connections are kept: its connections, with what each may do, and its forms. */
+function Kept(props: {
+  readonly hub: ConnectionsHub;
+  readonly target: Target;
+  readonly connections: readonly ListedConnection[];
+  /** Whether connections may be added here. */
+  readonly adds: boolean;
+  readonly adding: Adding | undefined;
+  readonly onAdding: (adding: Adding | undefined) => void;
+  readonly act: (work: () => Promise<void>, done: string) => void;
+  readonly onAdded: (connection: KeptConnection) => void;
+}) {
+  const { hub, target, connections, adds, adding, onAdding, act, onAdded } = props;
+  const [renaming, setRenaming] = useState<string | undefined>();
+  const removed = target.where === "server" ? "connectionRemovedServer" : "connectionRemoved";
+  const form: FormProps = {
+    hub,
+    target,
+    onAdded,
+    onCancel: () => {
+      onAdding(undefined);
+    },
+  };
+  return (
+    <>
+      {connections.length === 0 ? (
+        <p className="hint">{t("connectionsNone")}</p>
+      ) : (
+        <ul className="plugin-list ai-providers">
+          {connections.map((connection) => {
+            const nameId = `connection-name-${connection.id}`;
+            return (
+              <li key={connection.id}>
+                <div className="ai-provider-head">
+                  <strong id={nameId}>{connection.name}</strong>
+                </div>
+                <p className="hint">{connectionLine(connection)}</p>
+                {renaming === connection.id ? (
+                  <Renaming
+                    connection={connection}
+                    onCancel={() => {
+                      setRenaming(undefined);
+                    }}
+                    onSave={(name) => {
+                      setRenaming(undefined);
+                      act(() => hub.rename(connection, name), t("connectionRenamed", { name }));
+                    }}
+                  />
+                ) : (
+                  <div className="ai-provider-actions">
+                    {adds ? (
+                      <button
+                        type="button"
+                        className="quiet"
+                        id={`connection-rename-${connection.id}`}
+                        aria-labelledby={`connection-rename-${connection.id} ${nameId}`}
+                        onClick={() => {
+                          setRenaming(connection.id);
+                        }}
+                      >
+                        {t("renameDo")}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="quiet"
+                      id={`connection-remove-${connection.id}`}
+                      aria-labelledby={`connection-remove-${connection.id} ${nameId}`}
+                      onClick={() => {
+                        act(() => hub.remove(connection), t(removed, { name: connection.name }));
+                      }}
+                    >
+                      {t("connectionRemove")}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!adds ? null : adding?.where !== target.where ? (
+        <div className="ai-provider-actions">
+          <button
+            type="button"
+            onClick={() => {
+              onAdding({ where: target.where, service: "ics" });
+            }}
+          >
+            {t("connectionAddFeed")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onAdding({ where: target.where, service: "caldav" });
+            }}
+          >
+            {t("caldavAdd")}
+          </button>
+        </div>
+      ) : adding.service === "caldav" ? (
+        <AccountForm {...form} />
+      ) : (
+        <FeedForm {...form} />
+      )}
+    </>
+  );
+}
+
 export function ConnectionsSettings(props: {
   readonly hub: ConnectionsHub;
   /** The service a plugin asked to add a connection to, whose form opens. */
@@ -414,18 +552,32 @@ export function ConnectionsSettings(props: {
   readonly onClose: () => void;
 }) {
   const { hub, onClose } = props;
-  const [connections, setConnections] = useState<readonly KeptConnection[] | undefined>();
-  const [adding, setAdding] = useState<FormService | undefined>(
-    hasForm(props.adding) ? props.adding : undefined,
+  const server = hub.server;
+  const [device, setDevice] = useState<readonly ListedConnection[] | undefined>();
+  const [kept, setKept] = useState<
+    { readonly state: ServerState } | { readonly error: string } | undefined
+  >();
+  // A plugin's ask opens the device's form on the desktop, and the server's in the web app.
+  const [adding, setAdding] = useState<Adding | undefined>(
+    hasForm(props.adding)
+      ? { where: hub.device ? "device" : "server", service: props.adding }
+      : undefined,
   );
-  const [renaming, setRenaming] = useState<string | undefined>();
   const [status, setStatus] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
 
   const load = useCallback(() => {
-    hub.list().then(setConnections, (reason: unknown) => {
+    hub.onDevice().then(setDevice, (reason: unknown) => {
       setError(reason instanceof Error ? reason.message : String(reason));
     });
+    hub.serverState().then(
+      (state) => {
+        setKept(state === undefined ? undefined : { state });
+      },
+      (reason: unknown) => {
+        setKept({ error: reason instanceof Error ? reason.message : String(reason) });
+      },
+    );
   }, [hub]);
   useEffect(() => {
     load();
@@ -443,107 +595,65 @@ export function ConnectionsSettings(props: {
       },
     );
   };
-
-  /** What either form is given: where it adds, and what closing it does. */
-  const form = {
+  const shared = {
     hub,
-    onCancel: () => {
-      setAdding(undefined);
+    adding,
+    act,
+    onAdding: (next: Adding | undefined) => {
+      setStatus(undefined);
+      setAdding(next);
     },
     onAdded: (connection: KeptConnection) => {
       setAdding(undefined);
       setStatus(t("connectionAdded", { name: connection.name }));
     },
   };
+  const state = kept !== undefined && "state" in kept ? kept.state : undefined;
 
   return (
     <div className="settings-form ai-settings">
       <h3>{t("connectionsTab")}</h3>
       <div className="dialog-body">
-        <p className="hint">{t("connectionsIntro")}</p>
-        <h4>{t("connectionsOnDevice")}</h4>
-        {connections === undefined ? null : connections.length === 0 ? (
-          <p className="hint">{t("connectionsNone")}</p>
-        ) : (
-          <ul className="plugin-list ai-providers">
-            {connections.map((connection) => {
-              const nameId = `connection-name-${connection.id}`;
-              return (
-                <li key={connection.id}>
-                  <div className="ai-provider-head">
-                    <strong id={nameId}>{connection.name}</strong>
-                  </div>
-                  <p className="hint">{connectionLine(connection)}</p>
-                  {renaming === connection.id ? (
-                    <Renaming
-                      connection={connection}
-                      onCancel={() => {
-                        setRenaming(undefined);
-                      }}
-                      onSave={(name) => {
-                        setRenaming(undefined);
-                        act(() => hub.rename(connection, name), t("connectionRenamed", { name }));
-                      }}
-                    />
-                  ) : (
-                    <div className="ai-provider-actions">
-                      <button
-                        type="button"
-                        className="quiet"
-                        id={`connection-rename-${connection.id}`}
-                        aria-labelledby={`connection-rename-${connection.id} ${nameId}`}
-                        onClick={() => {
-                          setRenaming(connection.id);
-                        }}
-                      >
-                        {t("renameDo")}
-                      </button>
-                      <button
-                        type="button"
-                        className="quiet"
-                        id={`connection-remove-${connection.id}`}
-                        aria-labelledby={`connection-remove-${connection.id} ${nameId}`}
-                        onClick={() => {
-                          act(
-                            () => hub.remove(connection.id),
-                            t("connectionRemoved", { name: connection.name }),
-                          );
-                        }}
-                      >
-                        {t("connectionRemove")}
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {adding === undefined ? (
-          <div className="ai-provider-actions">
-            <button
-              type="button"
-              onClick={() => {
-                setStatus(undefined);
-                setAdding("ics");
-              }}
-            >
-              {t("connectionAddFeed")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStatus(undefined);
-                setAdding("caldav");
-              }}
-            >
-              {t("caldavAdd")}
-            </button>
-          </div>
-        ) : adding === "caldav" ? (
-          <AccountForm {...form} />
-        ) : (
-          <FeedForm {...form} />
+        {hub.device ? (
+          <>
+            <p className="hint">{t("connectionsIntro")}</p>
+            <h4>{t("connectionsOnDevice")}</h4>
+            {device === undefined ? null : (
+              <Kept
+                {...shared}
+                target={{ where: "device", http: hub.http }}
+                connections={device}
+                adds
+              />
+            )}
+          </>
+        ) : null}
+        {server === undefined ? null : (
+          <>
+            <h4>{t("connectionsOnServer", { server: server.host })}</h4>
+            <p className="hint">{t("connectionsServerIntro", { server: server.host })}</p>
+            {kept !== undefined && "error" in kept ? (
+              <p role="alert">{t("connectionsServerUnreachable", { reason: kept.error })}</p>
+            ) : null}
+            {state === undefined ? null : (
+              <>
+                {!state.on ? (
+                  <p className="hint">{t("connectionsServerOff")}</p>
+                ) : !state.keeps ? (
+                  <p className="hint">{t("connectionsServerNoKey")}</p>
+                ) : null}
+                <Kept
+                  {...shared}
+                  target={{ where: "server", http: state.http }}
+                  connections={state.connections.map((each) => ({
+                    ...each,
+                    where: "server" as const,
+                  }))}
+                  adds={state.on && state.keeps}
+                />
+              </>
+            )}
+          </>
         )}
         {status === undefined ? null : <p role="status">{status}</p>}
         {error === undefined ? null : <p role="alert">{error}</p>}

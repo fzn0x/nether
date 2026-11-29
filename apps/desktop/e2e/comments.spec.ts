@@ -196,10 +196,28 @@ test("mentions someone picked as @ is typed, and lists the notifications that co
   const picker = comments.getByRole("listbox", { name: "People to mention" });
   await expect(picker.getByRole("option")).toHaveText(["Bea Lane"]);
   expect(await violations(page)).toEqual([]);
+  // A busy page draws its next frame late, and keys typed before it still
+  // follow the name picked, in the order typed (#289). Frames are held back
+  // here while the first word is typed.
+  await page.evaluate(() => {
+    const held: FrameRequestCallback[] = [];
+    const draw = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => held.push(callback);
+    (window as unknown as { drawHeld: () => void }).drawHeld = () => {
+      window.requestAnimationFrame = draw;
+      for (const callback of held) draw(callback);
+    };
+  });
   await page.keyboard.press("Enter");
   await expect(picker).toBeHidden();
   await expect(box).toHaveValue("Ask @Bea Lane ");
-  await page.keyboard.type("to check.");
+  await page.keyboard.type("to");
+  await page.evaluate(() => {
+    (window as unknown as { drawHeld: () => void }).drawHeld();
+  });
+  await settle(page);
+  await page.keyboard.type(" check.");
+  await expect(box).toHaveValue("Ask @Bea Lane to check.");
   await page.keyboard.press("Control+Enter");
 
   const thread = comments.getByRole("listitem", { name: "Comments on “Welcome to Nether”" });

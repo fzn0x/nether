@@ -7,8 +7,9 @@
 // emails sent, a new person in the workspace, the provider's sign-in, done
 // as the provider's own page would, the requests the model heard, the
 // second server's setup code, and TXT records for sites' custom domains,
-// which the server looks up here instead of in DNS (ADR 0077). Run by
-// Playwright: node e2e/server.ts
+// which the server looks up here instead of in DNS (ADR 0077); and an ICS
+// feed with an event today, which the integrations' relay may reach (ADR
+// 0090). Run by Playwright: node e2e/server.ts
 import { mkdtemp } from "node:fs/promises";
 import { type IncomingMessage, createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -106,6 +107,8 @@ const app = await buildApp(
     NETHER_SIGN_IN_TRIES_ADDRESS: "300",
     // Single sign-on's providers may be on this machine, as Keycloak is in CI.
     NETHER_SSO_PRIVATE: "loopback",
+    // And the connections' services, as the feed here (ADR 0090).
+    NETHER_INTEGRATIONS_PRIVATE: "loopback",
   }),
   {
     db,
@@ -187,13 +190,49 @@ function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
   });
 }
 
+/** A day of this machine's calendar as an ICS date, as `20261117`. */
+function icsDay(date: Date): string {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part, at) => String(part).padStart(at === 0 ? 4 : 2, "0"))
+    .join("");
+}
+
+/** The feed: a standup today, at 10:00 where this machine is, which is the browser's. */
+function feed(): string {
+  const today = icsDay(new Date());
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "BEGIN:VEVENT",
+    "UID:standup@example.test",
+    `DTSTART:${today}T100000`,
+    `DTEND:${today}T103000`,
+    "SUMMARY:Standup",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
+/** Who read the feed, by the credential each request carried. */
+const feedReaders: (string | null)[] = [];
+
 const control = createServer((request, response) => {
   void (async () => {
     try {
+      // The feed, read by the server's relay, not by the page.
+      if (request.method === "GET" && request.url === "/calendar/private-abc/basic.ics") {
+        feedReaders.push(request.headers.authorization ?? null);
+        response.writeHead(200, { "content-type": "text/calendar" }).end(feed());
+        return;
+      }
       const body = await readBody(request);
       let answer: unknown;
       if (request.url === "/mail") {
         answer = mailer.sent;
+      } else if (request.url === "/feed") {
+        // Who read the feed.
+        answer = feedReaders;
       } else if (request.url === "/model") {
         // What the model heard, from the server's relay.
         answer = heard;
