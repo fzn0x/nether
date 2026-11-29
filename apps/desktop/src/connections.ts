@@ -1,8 +1,10 @@
 // The person's connections in this app (ADR 0090), which every vault's
-// plugins share: kept by the backend, on this device for now, listed for
-// the Connections tab and for Nether's own plugins, and used to send their
-// requests, the secret read from the keychain as each is sent and never
-// handed to a plugin.
+// plugins share: those kept on this device, by the backend, their secrets
+// in the keychain, read as each request is sent; and those kept on the
+// account's server, for the vault open, whose requests go through the
+// server's relay, which alone holds their secrets. Listed for the
+// Connections tab and for Nether's own plugins; a secret is never handed
+// to a plugin.
 import {
   type Answer,
   type CheckProblem,
@@ -19,30 +21,63 @@ import {
 import type { Connection, Service } from "@nether/plugin-api";
 import type { ConnectionStore } from "./backend.ts";
 import type { HostConnections } from "./plugins/connections.ts";
+import type { ConnectionInput, ServerConnections, ServerState } from "./serverConnections.ts";
 
-/** The most origins a connection reaches, as the desktop's Go service keeps them. */
+/** The most origins a connection reaches, as the desktop's Go service and the server keep them. */
 export const originLimit = 20;
 
+/** Where a connection is kept: on this device, or on the account's server. */
+export type Where = Connection["where"];
+
+/** A connection as the hub lists it, with where it is kept. */
+export interface ListedConnection extends KeptConnection {
+  readonly where: Where;
+}
+
+/** A listed connection as its store keeps it, without where. */
+function keptOf(connection: ListedConnection): KeptConnection {
+  const { id, service, name, account, address, web, origins } = connection;
+  return { id, service, name, account, address, web, origins };
+}
+
 /** Asks the person whether a connection may reach another origin; true when they allow it. */
-export type AskToAllow = (connection: KeptConnection, origin: string) => Promise<boolean>;
+export type AskToAllow = (connection: ListedConnection, origin: string) => Promise<boolean>;
 
 export class ConnectionsHub {
-  readonly #store: ConnectionStore;
+  readonly #store: ConnectionStore | undefined;
+  #server: ServerConnections | undefined;
+  /** What the server last said, its connections shown while it cannot be reached. */
+  #serverState: ServerState | undefined;
   readonly #listeners = new Set<() => void>();
   /** The questions being asked, by connection and origin, so a plugin asking twice asks once. */
   readonly #asking = new Map<string, Promise<boolean>>();
 
-  constructor(store: ConnectionStore) {
+  /** `store` keeps connections on this device; none in the web app, which keeps them on its server. */
+  constructor(store?: ConnectionStore) {
     this.#store = store;
   }
 
-  /** Whether `http:` addresses may be typed, as on the desktop. */
-  get http(): boolean {
-    return this.#store.http;
+  /** Whether this device keeps connections. */
+  get device(): boolean {
+    return this.#store !== undefined;
   }
 
-  list(): Promise<readonly KeptConnection[]> {
-    return this.#store.list();
+  /** Whether `http:` addresses may be typed for the device, as on the desktop. */
+  get http(): boolean {
+    return this.#store?.http ?? false;
+  }
+
+  /** The account's server whose connections show, for the vault open; none for a vault of no workspace. */
+  get server(): ServerConnections | undefined {
+    return this.#server;
+  }
+
+  /** Shows the connections of another server, or of none. */
+  useServer(server: ServerConnections | undefined): void {
+    if (server?.base === this.#server?.base) return;
+    this.#server = server;
+    this.#serverState = undefined;
+    this.#changed();
   }
 
   /** Calls `listener` when a connection is added, changed or removed; gives the way to stop. */
@@ -57,34 +92,106 @@ export class ConnectionsHub {
     for (const listener of this.#listeners) listener();
   }
 
-  /** Checks a connection before it is kept; undefined when it works. */
-  check(connection: KeptConnection, secret: ConnectionSecret): Promise<CheckProblem | undefined> {
-    return checkConnection(connection, secret, this.#store.fetch, this.#store.http);
+  /** Tells of a change made on the server, once what it keeps is read again. */
+  async #changedOnServer(): Promise<void> {
+    await this.serverState().catch(() => undefined);
+    this.#changed();
   }
 
-  /** Keeps a connection with its secret, a new one when its ID is empty; gives it as kept. */
+  /** The connections kept on this device. */
+  async onDevice(): Promise<readonly ListedConnection[]> {
+    if (this.#store === undefined) return [];
+    return (await this.#store.list()).map((each) => ({ ...each, where: "device" as const }));
+  }
+
+  /** What the server says of its connections, read again; rejects when it cannot be reached. */
+  async serverState(): Promise<ServerState | undefined> {
+    const server = this.#server;
+    if (server === undefined) return undefined;
+    const state = await server.state();
+    if (server === this.#server) this.#serverState = state;
+    return state;
+  }
+
+  /** The server's connections as last listed: none while it turned integrations off. */
+  #lastOnServer(): readonly ListedConnection[] {
+    const state = this.#serverState;
+    if (state?.on !== true) return [];
+    return state.connections.map((each) => ({ ...each, where: "server" as const }));
+  }
+
+  /** The server's connections, or as last listed when it cannot be reached. */
+  async #onServer(): Promise<readonly ListedConnection[]> {
+    if (this.#server !== undefined) await this.serverState().catch(() => undefined);
+    return this.#lastOnServer();
+  }
+
+  /** Every connection, this device's and then the server's. */
+  async list(): Promise<readonly ListedConnection[]> {
+    return [...(await this.onDevice()), ...(await this.#onServer())];
+  }
+
+  #device(): ConnectionStore {
+    if (this.#store === undefined) throw new Error("This app keeps no connections on the device.");
+    return this.#store;
+  }
+
+  #onTheServer(): ServerConnections {
+    if (this.#server === undefined)
+      throw new Error("This vault has no server to keep connections.");
+    return this.#server;
+  }
+
+  /** Checks a connection before it is kept on the device; undefined when it works. */
+  async check(
+    connection: KeptConnection,
+    secret: ConnectionSecret,
+  ): Promise<CheckProblem | undefined> {
+    const store = this.#device();
+    return await checkConnection(connection, secret, store.fetch, store.http);
+  }
+
+  /** Keeps a connection on the device with its secret, a new one when its ID is empty; gives it as kept. */
   async add(connection: KeptConnection, secret: ConnectionSecret): Promise<KeptConnection> {
-    const kept = await this.#store.save(connection);
+    const store = this.#device();
+    const kept = await store.save(connection);
     try {
-      await this.#store.setSecret(kept.id, writeSecret(secret));
+      await store.setSecret(kept.id, writeSecret(secret));
     } catch (error) {
       // A connection without its secret would reach nothing.
-      await this.#store.remove(kept.id);
+      await store.remove(kept.id);
       throw error;
     }
     this.#changed();
     return kept;
   }
 
-  /** Renames a connection. */
-  async rename(connection: KeptConnection, name: string): Promise<void> {
-    await this.#store.save({ ...connection, name });
+  /** Adds a connection on the server, which checks it at the service first and seals its secret. */
+  async addOnServer(input: ConnectionInput): Promise<KeptConnection> {
+    const kept = await this.#onTheServer().add(input);
+    await this.#changedOnServer();
+    return kept;
+  }
+
+  /** Renames a connection, where it is kept. */
+  async rename(connection: ListedConnection, name: string): Promise<void> {
+    if (connection.where === "server") {
+      await this.#onTheServer().rename(connection.id, name);
+      await this.#changedOnServer();
+      return;
+    }
+    await this.#device().save({ ...keptOf(connection), name });
     this.#changed();
   }
 
-  /** Forgets a connection, and its secret leaves the keychain. */
-  async remove(id: string): Promise<void> {
-    await this.#store.remove(id);
+  /** Forgets a connection, and its secret leaves the keychain, or the server. */
+  async remove(connection: Pick<ListedConnection, "id" | "where">): Promise<void> {
+    if (connection.where === "server") {
+      await this.#onTheServer().remove(connection.id);
+      await this.#changedOnServer();
+      return;
+    }
+    await this.#device().remove(connection.id);
     this.#changed();
   }
 
@@ -99,7 +206,8 @@ export class ConnectionsHub {
     if (connection.service !== "caldav") {
       throw new Error("Only a CalDAV connection may reach another origin.");
     }
-    if (!isOrigin(origin) || !(origin.startsWith("https:") || this.#store.http)) {
+    const http = connection.where === "device" ? this.http : this.#serverState?.http;
+    if (!isOrigin(origin) || !(origin.startsWith("https:") || http === true)) {
       throw new Error(`${JSON.stringify(origin)} is not an origin the app reaches.`);
     }
     if (connection.origins.includes(origin)) return true;
@@ -112,12 +220,16 @@ export class ConnectionsHub {
     const answer = (async () => {
       try {
         if (!(await ask(connection, origin))) return false;
-        // As it is now, which may have changed while the person was asked.
-        const now = await this.#find(id);
-        if (!now.origins.includes(origin)) {
-          await this.#store.save({ ...now, origins: [...now.origins, origin] });
-          this.#changed();
+        if (connection.where === "server") {
+          await this.#onTheServer().allow(id, origin);
+          await this.#changedOnServer();
+          return true;
         }
+        // As it is now, which may have changed while the person was asked.
+        const now = keptOf(await this.#find(id));
+        if (now.origins.includes(origin)) return true;
+        await this.#device().save({ ...now, origins: [...now.origins, origin] });
+        this.#changed();
         return true;
       } finally {
         this.#asking.delete(key);
@@ -127,10 +239,14 @@ export class ConnectionsHub {
     return answer;
   }
 
-  async #find(id: string): Promise<KeptConnection> {
-    const connection = (await this.#store.list()).find((each) => each.id === id);
-    if (connection === undefined) throw new Error("The plugin has no such connection.");
-    return connection;
+  /** A connection by its ID: the device's, or the server's as last listed, else as listed anew. */
+  async #find(id: string): Promise<ListedConnection> {
+    const device = (await this.onDevice()).find((each) => each.id === id);
+    if (device !== undefined) return device;
+    const known = this.#lastOnServer().find((each) => each.id === id);
+    const server = known ?? (await this.#onServer()).find((each) => each.id === id);
+    if (server === undefined) throw new Error("The plugin has no such connection.");
+    return server;
   }
 
   /**
@@ -140,7 +256,7 @@ export class ConnectionsHub {
   host(add: (service: Service) => void, ask: AskToAllow): HostConnections {
     return {
       list: async (): Promise<readonly Connection[]> =>
-        (await this.#store.list()).map((each) => shownConnection(each, "device")),
+        (await this.list()).map((each) => shownConnection(each, each.where)),
       subscribe: (listener) => this.subscribe(listener),
       fetch: (request, signal) => this.#send(request, signal),
       add,
@@ -149,14 +265,17 @@ export class ConnectionsHub {
   }
 
   async #send(request: PluginRequest, signal: AbortSignal): Promise<Answer> {
-    const connection = await this.#find(request.connection);
-    const secret = readSecret(await this.#store.secret(connection.id));
+    const { where, ...connection } = await this.#find(request.connection);
+    // The server's relay adds a secret it keeps; the device's is read here, and sent through Go.
+    if (where === "server") return this.#onTheServer().fetch(request, signal);
+    const store = this.#device();
+    const secret = readSecret(await store.secret(connection.id));
     return sendRequest({
       connection,
       secret,
       request,
-      fetch: this.#store.fetch,
-      http: this.#store.http,
+      fetch: store.fetch,
+      http: store.http,
       signal,
     });
   }
