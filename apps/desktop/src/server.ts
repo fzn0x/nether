@@ -5,6 +5,7 @@
 // backend's fetch: Go makes them in the desktop app, so the page's CORS
 // does not apply, and the browser does in the preview.
 import { type MessageKey, t } from "./messages.ts";
+import { type HeldRole, type RoleMay, type RoleName, builtInMay, mayOf, readMay } from "./roles.ts";
 
 /** The account signed in to a server as. */
 export interface ServerUser {
@@ -50,6 +51,10 @@ export interface Workspace {
   readonly trashDays: number | null;
   /** Whether its server's policy holds it: nothing of it deleted for good. */
   readonly legalHold: boolean;
+  /** What the account's roles may do there (ADR 0089), for the apps to offer only that. */
+  readonly may: RoleMay;
+  /** The custom roles that hold for the account there, its own and its groups'. */
+  readonly customRoles: readonly HeldRole[];
 }
 
 /** A number of days a policy keeps something, or null for none it sets. */
@@ -453,6 +458,8 @@ export async function account(
   user: ServerUser;
   workspaces: Workspace[];
   aiEndpoints: readonly string[] | null;
+  /** Whether the server's advanced permissions are on, so its workspaces have custom roles. */
+  permissions: boolean;
 }> {
   const answer = record(await request(fetcher, base, "/api/me", { token }));
   const workspaces = Array.isArray(answer.workspaces) ? (answer.workspaces as unknown[]) : [];
@@ -471,6 +478,9 @@ export async function account(
         exportAllowed: record(workspace.policies).export !== false,
         trashDays: daysOf(record(workspace.policies).trashDays),
         legalHold: record(workspace.policies).legalHold === true,
+        // A server from before ADR 0089 gives the role's own settings.
+        may: readMay(workspace.may, mayOf(text(workspace.role, base))),
+        customRoles: heldRoles(workspace.customRoles),
       };
     }),
     // A server from before the lock locks nothing.
@@ -479,7 +489,26 @@ export async function account(
           (endpoint): endpoint is string => typeof endpoint === "string",
         )
       : null,
+    permissions: answer.permissions === true,
   };
+}
+
+/** A custom role an answer names, or null for none, or one it names oddly. */
+function roleNameOf(value: unknown): RoleName | null {
+  const role = record(value);
+  return typeof role.id === "string" && typeof role.name === "string"
+    ? { id: role.id, name: role.name }
+    : null;
+}
+
+/** The custom roles that hold for an account, as /api/me gives them; none from an older server. */
+function heldRoles(value: unknown): HeldRole[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((each: unknown) => {
+    const named = roleNameOf(each);
+    if (named === null) return [];
+    return [{ ...named, group: roleNameOf(record(each).group) }];
+  });
 }
 
 /** Turns AI on or off for a workspace's members, as its owners and admins may. */
@@ -583,6 +612,9 @@ export async function makeWorkspace(
     exportAllowed: true,
     trashDays: null,
     legalHold: false,
+    // Its maker owns it, with no custom role.
+    may: mayOf(text(answer.role, base)),
+    customRoles: [],
   };
 }
 
@@ -649,10 +681,18 @@ export interface Member {
   readonly name: string;
   readonly email: string;
   readonly role: string;
+  /** Its own custom role, on `role` as its base, while advanced permissions are on (ADR 0089). */
+  readonly customRole: RoleName | null;
   /** Whether a directory deactivated the account, which then signs in no way (ADR 0085). */
   readonly deactivated: boolean;
   /** The groups that give it a place, the highest role first: below it, its role is the directory's. */
-  readonly groups: readonly { readonly id: string; readonly name: string; readonly role: string }[];
+  readonly groups: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly role: string;
+    /** The custom role the group gives, on `role` as its base. */
+    readonly customRole: RoleName | null;
+  }[];
 }
 
 /** A workspace's members, by name; a guest is refused the list. */
@@ -673,6 +713,7 @@ export async function members(
       name: text(member.name, base),
       email: text(member.email, base),
       role: text(member.role, base),
+      customRole: roleNameOf(member.customRole),
       deactivated: member.deactivated === true,
       groups: Array.isArray(member.groups)
         ? (member.groups as unknown[]).map((each) => {
@@ -681,6 +722,7 @@ export async function members(
               id: text(group.id, base),
               name: text(group.name, base),
               role: text(group.role, base),
+              customRole: roleNameOf(group.customRole),
             };
           })
         : [],
@@ -688,7 +730,10 @@ export async function members(
   });
 }
 
-/** Changes a member's role, as an owner or admin may. */
+/**
+ * Changes a member's role, as an owner or admin may: a built-in role, or a
+ * custom role of the workspace on it as its base (ADR 0089).
+ */
 export async function setMemberRole(
   fetcher: Fetch,
   base: string,
@@ -696,11 +741,12 @@ export async function setMemberRole(
   workspaceId: string,
   userId: string,
   role: string,
+  customRole: string | null = null,
 ): Promise<void> {
   await request(fetcher, base, `/api/workspaces/${workspaceId}/members/${userId}`, {
     method: "PATCH",
     token,
-    body: { role },
+    body: customRole === null ? { role } : { role, customRole },
   });
 }
 
@@ -718,10 +764,110 @@ export async function removeMember(
   });
 }
 
+/** The bases a custom role may have: never an owner's. */
+export const customBases = ["admin", "member", "guest"] as const;
+export type CustomBase = (typeof customBases)[number];
+
+/** A workspace's custom role, as those who see its members see it (ADR 0089). */
+export interface CustomRole {
+  readonly id: string;
+  readonly name: string;
+  /** The built-in role it adjusts, and acts as while advanced permissions are off. */
+  readonly base: CustomBase;
+  readonly settings: RoleMay;
+  /** How many members hold it as their own. */
+  readonly members: number;
+  /** How many of a directory's groups give it. */
+  readonly groups: number;
+}
+
+function customRoleOf(value: unknown, base: string): CustomRole {
+  const role = record(value);
+  const kind = customBases.find((each) => each === role.base) ?? "guest";
+  return {
+    id: text(role.id, base),
+    name: text(role.name, base),
+    base: kind,
+    settings: readMay(role.settings, builtInMay[kind]),
+    members: typeof role.members === "number" ? role.members : 0,
+    groups: typeof role.groups === "number" ? role.groups : 0,
+  };
+}
+
+/**
+ * A workspace's custom roles, by name; undefined while the server's
+ * advanced permissions are off, or it has none, as an older server.
+ */
+export async function customRoles(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+): Promise<CustomRole[] | undefined> {
+  let answer: unknown;
+  try {
+    answer = await request(fetcher, base, `/api/workspaces/${workspaceId}/roles`, { token });
+  } catch (error) {
+    if (error instanceof ServerError && error.status === 404) return undefined;
+    throw error;
+  }
+  const list = record(answer).roles;
+  return Array.isArray(list) ? list.map((each: unknown) => customRoleOf(each, base)) : [];
+}
+
+/** Makes a custom role, as a workspace's owners do. */
+export async function makeRole(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  role: { readonly name: string; readonly base: CustomBase; readonly settings: RoleMay },
+): Promise<CustomRole> {
+  return customRoleOf(
+    await request(fetcher, base, `/api/workspaces/${workspaceId}/roles`, { token, body: role }),
+    base,
+  );
+}
+
+/** Renames a custom role, or changes its settings, for everyone who holds it at once. */
+export async function changeRole(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  roleId: string,
+  change: { readonly name?: string; readonly settings?: RoleMay },
+): Promise<CustomRole> {
+  return customRoleOf(
+    await request(fetcher, base, `/api/workspaces/${workspaceId}/roles/${roleId}`, {
+      method: "PATCH",
+      token,
+      body: change,
+    }),
+    base,
+  );
+}
+
+/** Deletes a custom role no one holds. */
+export async function deleteRole(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  roleId: string,
+): Promise<void> {
+  await request(fetcher, base, `/api/workspaces/${workspaceId}/roles/${roleId}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
 /** An invitation waiting to be accepted. */
 export interface Invitation {
   readonly id: string;
   readonly role: string;
+  /** The custom role it gives, on `role` as its base (ADR 0089). */
+  readonly customRole: RoleName | null;
   /** The address it is for; none when anyone with its link may accept it. */
   readonly email: string | null;
   readonly expiresAt: string;
@@ -735,11 +881,16 @@ export async function invite(
   workspaceId: string,
   role: string,
   email: string,
+  customRole: string | null = null,
 ): Promise<Invitation & { readonly token: string }> {
   const answer = record(
     await request(fetcher, base, `/api/workspaces/${workspaceId}/invitations`, {
       token,
-      body: email.trim() === "" ? { role } : { role, email: email.trim() },
+      body: {
+        role,
+        ...(email.trim() === "" ? {} : { email: email.trim() }),
+        ...(customRole === null ? {} : { customRole }),
+      },
     }),
   );
   return { ...invitationOf(answer, base), token: text(answer.token, base) };
@@ -750,6 +901,7 @@ function invitationOf(value: unknown, base: string): Invitation {
   return {
     id: text(invitation.id, base),
     role: text(invitation.role, base),
+    customRole: roleNameOf(invitation.customRole),
     email: typeof invitation.email === "string" ? invitation.email : null,
     expiresAt: text(invitation.expiresAt, base),
   };
@@ -819,6 +971,8 @@ export function readInvitationLink(
 export interface InvitationOffer {
   readonly workspace: { readonly id: string; readonly name: string };
   readonly role: string;
+  /** The custom role it gives, on `role` as its base (ADR 0089). */
+  readonly customRole: RoleName | null;
   readonly email: string | null;
   readonly invitedBy: string | null;
 }
@@ -835,6 +989,7 @@ export async function lookUpInvitation(
   return {
     workspace: { id: text(workspace.id, base), name: text(workspace.name, base) },
     role: text(answer.role, base),
+    customRole: roleNameOf(answer.customRole),
     email: typeof answer.email === "string" ? answer.email : null,
     invitedBy: typeof answer.invitedBy === "string" ? answer.invitedBy : null,
   };
@@ -875,6 +1030,11 @@ export function roleName(role: string): string {
     default:
       return role;
   }
+}
+
+/** A custom role as a role list offers it: its name, then its base (ADR 0089). */
+export function customRoleLabel(role: { readonly name: string; readonly base: string }): string {
+  return t("roleCustom", { name: role.name, base: roleName(role.base) });
 }
 
 /** A unit the account opens (ADR 0042): General, a teamspace, its private space or a shared page. */
@@ -952,6 +1112,7 @@ export async function unitAccess(
       return {
         id: text(invitation.id, base),
         role: "guest",
+        customRole: null,
         email: typeof invitation.email === "string" ? invitation.email : null,
         expiresAt: text(invitation.expiresAt, base),
       };

@@ -1,10 +1,13 @@
 // The admin console's Workspaces page (ADR 0083): every workspace on the
 // server, a page at a time, found by its name or a member's; and one opened
 // to its members, whose roles an instance admin sets, keeping an owner. An
-// account a directory deactivated is marked (ADR 0085).
+// account a directory deactivated is marked (ADR 0085). While advanced
+// permissions are on, the workspace's custom roles are given here too, each
+// on its base (ADR 0089).
 import { useCallback, useEffect, useState } from "react";
 import { t } from "./messages.ts";
-import { roleName } from "./server.ts";
+import { choiceOf, readChoice } from "./roles.ts";
+import { customRoleLabel, roleName } from "./server.ts";
 import { messageOf, webFetch, webServer } from "./web.ts";
 
 interface Owner {
@@ -41,8 +44,17 @@ interface Member {
   readonly name: string;
   readonly email: string;
   readonly role: string;
+  /** Its own custom role, on `role` as its base; none from an older server. */
+  readonly customRole?: { readonly id: string; readonly name: string } | null;
   readonly joinedAt: string;
   readonly deactivated: boolean;
+}
+
+/** A workspace's custom role, as the console offers it. */
+interface CustomRole {
+  readonly id: string;
+  readonly name: string;
+  readonly base: string;
 }
 
 interface Page {
@@ -53,6 +65,14 @@ interface Page {
 interface Opened {
   readonly workspace: WorkspaceSummary;
   readonly members: readonly Member[];
+  /** Its custom roles, while advanced permissions are on; none from an older server. */
+  readonly customRoles?: readonly CustomRole[];
+}
+
+/** A role as the list offers it, and what it gives. */
+interface Choice {
+  readonly value: string;
+  readonly label: string;
 }
 
 const roles = ["owner", "admin", "member", "guest"] as const;
@@ -171,11 +191,18 @@ function List(props: {
 function Members(props: {
   readonly opened: Opened;
   readonly busy: boolean;
-  readonly onRole: (member: Member, role: string) => void;
+  readonly onRole: (member: Member, choice: Choice) => void;
   readonly onBack: () => void;
 }) {
   const { opened, busy, onRole, onBack } = props;
   const { workspace } = opened;
+  const choices: Choice[] = [
+    ...roles.map((role) => ({ value: role, label: roleName(role) })),
+    ...(opened.customRoles ?? []).map((role) => ({
+      value: choiceOf(role.base, role.id),
+      label: customRoleLabel(role),
+    })),
+  ];
   return (
     <div className="admin-workspace">
       <button type="button" className="quiet" onClick={onBack}>
@@ -213,15 +240,20 @@ function Members(props: {
                 <td>
                   <select
                     aria-label={t("membersRoleOf", { name: member.name })}
-                    value={member.role}
+                    value={choiceOf(
+                      (opened.customRoles ?? []).find((role) => role.id === member.customRole?.id)
+                        ?.base ?? member.role,
+                      member.customRole?.id ?? null,
+                    )}
                     disabled={busy}
                     onChange={(event) => {
-                      onRole(member, event.target.value);
+                      const chosen = choices.find((choice) => choice.value === event.target.value);
+                      if (chosen !== undefined) onRole(member, chosen);
                     }}
                   >
-                    {roles.map((role) => (
-                      <option key={role} value={role}>
-                        {roleName(role)}
+                    {choices.map((choice) => (
+                      <option key={choice.value} value={choice.value}>
+                        {choice.label}
                       </option>
                     ))}
                   </select>
@@ -300,21 +332,31 @@ export function WorkspacesPage() {
     find(asked.search, asked.ownerless);
   };
 
-  const setRole = (member: Member, role: string) => {
+  const setRole = (member: Member, choice: Choice) => {
     if (opened === undefined) return;
     const { workspace } = opened;
+    const { role, customRole } = readChoice(choice.value);
+    const custom = opened.customRoles?.find((each) => each.id === customRole);
     setBusy(true);
     setError(undefined);
     setStatus(undefined);
     // The role shows at once, and as the server has it after.
     setOpened({
       ...opened,
-      members: opened.members.map((each) => (each.id === member.id ? { ...each, role } : each)),
+      members: opened.members.map((each) =>
+        each.id === member.id
+          ? {
+              ...each,
+              role,
+              customRole: custom === undefined ? null : { id: custom.id, name: custom.name },
+            }
+          : each,
+      ),
     });
     webFetch(`${webServer}/api/admin/workspaces/${workspace.id}/members/${member.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ role }),
+      body: JSON.stringify(customRole === null ? { role } : { role, customRole }),
     })
       .then(async (answer) => {
         await answered<unknown>(answer);
@@ -322,7 +364,7 @@ export function WorkspacesPage() {
           t("adminRoleChanged", {
             name: member.name,
             workspace: workspace.name,
-            role: roleName(role),
+            role: choice.label,
           }),
         );
       })

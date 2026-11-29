@@ -545,8 +545,17 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
           ORDER BY lower(g.name), g.id`,
         [id],
       );
+      // Each with the custom roles a group may give there, on a role a group gives (ADR 0089).
+      const customOn = await permissions.on();
       const workspaces = await db.query(
-        `SELECT id, name FROM workspaces ORDER BY lower(name), id LIMIT ${String(mostWorkspaces)}`,
+        `SELECT w.id, w.name,
+                coalesce((SELECT json_agg(json_build_object('id', r.id, 'name', r.name, 'base', r.base)
+                                          ORDER BY lower(r.name), r.id)
+                            FROM custom_roles r
+                           WHERE $1::boolean AND r.workspace_id = w.id AND r.base <> 'guest'), '[]'::json)
+                  AS custom_roles
+           FROM workspaces w ORDER BY lower(w.name), w.id LIMIT ${String(mostWorkspaces)}`,
+        [customOn],
       );
       return {
         groups: rows.map((row) => ({
@@ -559,6 +568,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
         workspaces: workspaces.rows.map((row) => ({
           id: readText(row, "id"),
           name: readText(row, "name"),
+          customRoles: Array.isArray(row.custom_roles) ? row.custom_roles : [],
         })),
       };
     },

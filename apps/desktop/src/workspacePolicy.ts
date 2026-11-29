@@ -20,6 +20,7 @@ import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
 import { type ExportMade, account, reportExport } from "./server.ts";
 import { type VaultLink, hostOf } from "./sync.ts";
+import { keepRoles, knownRoles, rolesOf } from "./workspaceRoles.ts";
 
 const policyKey = "policy.workspace";
 
@@ -82,7 +83,7 @@ export async function keepPolicy(vault: Vault, workspaceId: string, policy: Work
 async function askServer(vault: Vault, link: VaultLink): Promise<WorkspacePolicy | undefined> {
   const token = await backend.serverToken(link.server);
   if (token === undefined) return undefined;
-  const { workspaces } = await account(backend.serverFetch, link.server, token);
+  const { workspaces, permissions } = await account(backend.serverFetch, link.server, token);
   const found = workspaces.find((workspace) => workspace.id === link.workspaceId);
   if (found === undefined) return undefined;
   const policy = {
@@ -91,6 +92,8 @@ async function askServer(vault: Vault, link: VaultLink): Promise<WorkspacePolicy
     legalHold: found.legalHold,
   };
   await keepPolicy(vault, link.workspaceId, policy);
+  // What the account's roles may do, from the same answer (ADR 0089).
+  await keepRoles(vault, link.workspaceId, rolesOf(found, permissions));
   return policy;
 }
 
@@ -252,7 +255,13 @@ export function useExportPolicy(
     const { vault: open, link: linked } = asked;
     if (open === undefined || linked === undefined) return undefined;
     const exportable = await exportAllowedNow(open, linked);
-    const why = exportable ? undefined : t("exportPolicyOff", { server: hostOf(linked.server) });
+    // The role's export, as the server said with the policy, or last said (ADR 0089).
+    const roleExports = (await knownRoles(open, linked.workspaceId))?.may.export !== false;
+    const why = !exportable
+      ? t("exportPolicyOff", { server: hostOf(linked.server) })
+      : roleExports
+        ? undefined
+        : t("exportRoleOff", { workspace: linked.workspaceName });
     if (current.current.vault === open && current.current.link === linked) setBlocked(why);
     return why;
   }, []);

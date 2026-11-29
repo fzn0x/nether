@@ -3977,6 +3977,14 @@ kbd {
   }
 }
 
+/* A note's properties, in a group that only reads where the note does. */
+.note-properties {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* A workspace's members: a row each, then inviting, then invitations waiting. */
 .members-dialog {
   width: min(40rem, calc(100vw - 2rem));
