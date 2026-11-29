@@ -507,8 +507,8 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
     }
     const { created, groups, userId } = outcome.done;
     places.push(...groups.places);
-    // A custom role a group gives changes what they may do, though their role stays (ADR 0089).
-    if (groups.customRole) closing.add(userId);
+    // A custom role or a grant a group gives changes what they may do, though their role stays (ADR 0089).
+    if (groups.access) closing.add(userId);
     counts.membersAdded += groups.added;
     counts.membersRemoved += groups.removed;
     if (item.account === undefined) {
@@ -540,7 +540,7 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
       closing.add(account.userId);
     }
     places.push(...groups.places);
-    if (groups.customRole) closing.add(account.userId);
+    if (groups.access) closing.add(account.userId);
     counts.membersRemoved += groups.removed;
   });
 

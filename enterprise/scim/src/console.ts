@@ -380,9 +380,17 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
     async (request, reply) => {
       const { id } = request.params;
       return refusing(reply, async () => {
-        await db.transaction(async (tx) => {
+        const closing = await db.transaction(async (tx) => {
           const kept = await findDirectory(tx, id, true);
           if (kept === undefined) throw new Refused(404, "There is no such directory.");
+          // Those its groups' grants reach lose them with the groups (ADR 0089).
+          const { rows: granted } = await tx.query(
+            `SELECT DISTINCT gm.user_id FROM unit_group_grants gg
+               JOIN groups g ON g.id = gg.group_id
+               JOIN group_members gm ON gm.group_id = g.id
+              WHERE g.directory_id = $1`,
+            [id],
+          );
           // What its groups gave becomes each account's own, at the role it has,
           // with the custom role of the group that gave it, unless one gives
           // that role as it is built in, which gives more (ADR 0089).
@@ -441,7 +449,9 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
             },
             originOf(request),
           );
+          return granted.map((row) => readText(row, "user_id"));
         });
+        for (const user of closing) disconnect(user);
         return reply.code(204).send();
       });
     },

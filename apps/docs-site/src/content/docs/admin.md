@@ -657,11 +657,34 @@ gives one.
   role takes away.
 - Turn the feature on once every node runs this version (see
   [Nodes](#nodes)). Turned off, each custom role acts as its base, and
-  is kept for when it is on again.
+  is kept for when it is on again. Before it turns the feature off,
+  **Features** says how many members hold custom roles and how many
+  grants are groups', and asks.
 
 A workspace's owners make them under **Roles** in **Workspace members**,
 and give them there; you give them on the **Workspaces** page, and to a
 directory's groups. [Roles](../roles/) has each setting and the form.
+
+**Groups are granted teamspaces and pages**, as people are, by anyone with
+full access to them. A workspace grants to its own groups, which roles
+that manage members make from its members and guests, and which give no
+role; and to your directories' groups placed in it, or offered to it for
+access alone, which places no one.
+
+- A grant reaches each of the group's members who is in the workspace and
+  may open the place: a teamspace takes a role that joins teamspaces. It
+  counts on a page restricted to its own people too.
+- A teamspace, or a restricted page, keeps a person with full access: a
+  group's full access does not count, since its members change outside
+  the workspace.
+- Changing the members of a workspace's own group takes full access to
+  everything it is granted, so no one adds themselves to a group granted a
+  page kept from them. Someone who leaves the workspace leaves its groups.
+- Taking a directory's group out of a workspace, or its offer back, takes
+  its grants there with it. Turned off, groups' grants open nothing.
+
+The apps' Share and Members dialogs and the console's offers come in a
+later release; the server's routes have them now.
 
 ## Audit logs
 

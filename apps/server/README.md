@@ -88,6 +88,9 @@ token as `Authorization: Bearer <token>`. Every error is
 | `PUT /api/admin/data-policies` | instance admin | Sets every workspace's policy, all six settings; closes the visits of the links it narrows; tells of `policy.changed`, and of `policy.hold_set` or `policy.hold_removed` |
 | `PUT /api/admin/data-policies/workspaces/:id` | instance admin | Sets a workspace apart with its own policy; 404 for no such workspace |
 | `DELETE /api/admin/data-policies/workspaces/:id` | instance admin | Puts a workspace back under every workspace's policy; 404 when it was not apart |
+| `GET /api/admin/group-offers` | instance admin | With the `permissions` feature on: the directories' groups offered to workspaces for access alone, and the groups and workspaces to offer (ADR 0089) |
+| `PUT /api/admin/group-offers/:group/:workspace`, `DELETE` | instance admin | Offers a directory's group to a workspace, which may then grant to it, placing no one; or takes the offer back, with the group's grants there unless it is mapped there |
+| `GET /api/admin/permissions/held` | instance admin | What turning advanced permissions off changes: how many members hold a custom role, their own or a group's (`customRoles`), and how many grants are groups' (`groupGrants`) |
 | `GET /api/setup`, `POST /api/setup` | | First-run setup, above |
 | `GET /api/sign-in-methods` | | Which ways to sign in this server offers: `password`, `emailCode` when it can send email, and `oidc` with the provider's name |
 | `POST /api/sessions` | | Signs in with `email` and `password`; gives `token` and `expiresAt` |
@@ -111,6 +114,14 @@ token as `Authorization: Bearer <token>`. Every error is
 | `POST /api/workspaces/:id/roles` | owner | Makes a custom role: a `name`, 1 to 60 characters, unique without regard to case and none of the built-in roles'; a `base`, `admin`, `member` or `guest`; and `settings`, each one missing its base's. 400 for settings that contradict each other, 409 past 30 roles |
 | `PATCH /api/workspaces/:id/roles/:role` | owner | Renames it, or changes its `settings`, and closes the connections of those who hold it; 409 when that would leave a teamspace or a restricted page with no one at full access |
 | `DELETE /api/workspaces/:id/roles/:role` | owner | Deletes it; 409, saying how many, while a member, a group's mapping or an open invitation holds it |
+| `GET /api/workspaces/:id/groups` | member | With the `permissions` feature on: the groups the workspace may grant to, its own and a directory's mapped (with its `role`) or offered to it, each with how many of its `members` are here; its own groups name their `people` to roles that manage members |
+| `POST /api/workspaces/:id/groups` | manages members | Makes one of the workspace's own groups: a `name`, unique in it without regard to case, and its `members`, among the workspace's members and guests; 200 at most |
+| `PATCH /api/workspaces/:id/groups/:group` | manages members | Renames it |
+| `PUT /api/workspaces/:id/groups/:group/members/:user`, `DELETE` | manages members, full on all it is granted | Adds a member to the group, or takes them out; closes their connections when the group is granted anything |
+| `DELETE /api/workspaces/:id/groups/:group` | manages members, full on all it is granted | Deletes the group, with its grants |
+| `GET /api/workspaces/:id/units/:unit/groups` | in the unit | The groups granted it, each with its `level` |
+| `PUT /api/workspaces/:id/units/:unit/groups/:group` | full | Grants a group the workspace may grant to a `level` in a teamspace or shared page; closes its members' connections |
+| `DELETE /api/workspaces/:id/units/:unit/groups/:group` | full | Takes the group's grant away |
 | `GET /api/workspaces/:id/units` | member | The units the account opens: `general`, teamspaces and its private space, each with its `level` and vault `document` |
 | `POST /api/workspaces/:id/teamspaces` | member | Makes a teamspace named `name`, its maker at full access |
 | `PATCH /api/workspaces/:id/teamspaces/:unit` | full | Renames it |
@@ -217,6 +228,17 @@ account's settings are the most of each across its own role and its
 groups' roles, and At most cuts the level of every unit it opens but its
 private space. Changing a role's settings closes the connections of those
 who hold it. While the feature is off, a custom role acts as its base.
+
+**Groups' grants** (ADR 0089), while advanced permissions are on: a
+teamspace or a shared page is granted to a group at a level, by anyone with
+full access to it, as to a person. A workspace grants to its own groups,
+which give no role, and to a directory's groups mapped or offered to it.
+A grant reaches each of the group's members who is in the workspace and
+may open the unit, and counts on a restricted page; a group's full access
+keeps no unit managed. A member who leaves the workspace leaves its own
+groups. Changing a group's grants or members closes the connections of
+those it reaches. Removing a mapping or an offer takes the group's grants
+in that workspace. While the feature is off, groups' grants open nothing.
 Someone removed from an encrypted workspace loses their copy of its key on
 the server; what their devices decrypted before stays with them.
 
@@ -564,7 +586,7 @@ machine.
 | `NETHER_LDAP_PRIVATE` | `off` | Addresses that are not public where the LDAP directories the console names may be, as Active Directory on your own network: `on` for any, or addresses and ranges such as `10.0.0.5, 192.168.0.0/16`. A connection is always encrypted (ADR 0085) |
 | `NETHER_ENTERPRISE_AUDIT` | unset | Audit logs |
 | `NETHER_ENTERPRISE_POLICIES` | unset | Data policies |
-| `NETHER_ENTERPRISE_PERMISSIONS` | unset | Advanced permissions: custom roles, then groups' access and sharing domains (ADR 0089), which come in parts. Turn it on once every node runs this version: an older node reads a custom role as its base, and a pin beside one is said in the log |
+| `NETHER_ENTERPRISE_PERMISSIONS` | unset | Advanced permissions: custom roles and groups' grants, then sharing domains (ADR 0089), which come in parts. Turn it on once every node runs this version: an older node reads a custom role as its base, and a pin beside one is said in the log |
 | `NETHER_ENTERPRISE_ADMIN` | unset | The admin console's usage, workspaces and security pages |
 | `NETHER_ENTERPRISE_HA` | `off` | High availability, set here alone and read as the server starts: `on` makes this node one of several (ADR 0082). It needs `NETHER_REDIS_URL`, attachments every node reads, and `NETHER_SETUP_CODE` while the server has no account; missing one, the server stops, saying which |
 | `NETHER_SESSION_IDLE_DAYS` | unset, 30 | Days a session lasts unused, from 1 to 365 |
