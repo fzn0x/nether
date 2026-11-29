@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { serverVersion } from "../src/app.ts";
 import { ProcessBus } from "../src/cluster.ts";
-import type { Database } from "../src/db.ts";
+import type { Database, Queryable } from "../src/db.ts";
 import {
   type EnterpriseModule,
   EnterpriseSwitches,
@@ -175,6 +175,56 @@ describe("EnterpriseSwitches", () => {
     now.mockReturnValue(1_006_000);
     await switches.on("audit");
     expect(reads.count).toBe(2);
+  });
+
+  /**
+   * A database that keeps a choice only as its transaction commits, as
+   * PostgreSQL does: a read from outside the transaction sees the choice before.
+   */
+  function committing() {
+    const committed = new Map<string, boolean>();
+    const rows = (values: ReadonlyMap<string, boolean>) =>
+      Promise.resolve({ rows: [...values].map(([key, value]) => ({ key, value })) });
+    const db = {
+      query: () => rows(committed),
+      async transaction<T>(work: (tx: Queryable) => Promise<T>): Promise<T> {
+        const own = new Map(committed);
+        const result = await work({
+          query: (text: string, params?: readonly unknown[]) => {
+            if (text.startsWith("INSERT")) own.set(String(params?.[0]), params?.[1] === true);
+            return rows(own);
+          },
+        });
+        for (const [key, value] of own) committed.set(key, value);
+        return result;
+      },
+    } as unknown as Database;
+    return db;
+  }
+
+  it("sees a choice once it commits, though a read from outside came meanwhile (#296)", async () => {
+    const db = committing();
+    const switches = new EnterpriseSwitches(db, { ...none } as never, ["audit"]);
+    expect(await switches.on("audit")).toBe(false);
+    await switches.set("audit", true, async (tx) => {
+      // As the SIEM sender's timer may, every 2 seconds: it sees the choice before.
+      expect(await switches.on("audit")).toBe(false);
+      // The transaction sees its own.
+      expect(await switches.on("audit", tx)).toBe(true);
+    });
+    expect(await switches.on("audit")).toBe(true);
+  });
+
+  it("forgets a choice its transaction did not keep", async () => {
+    const db = committing();
+    const switches = new EnterpriseSwitches(db, { ...none } as never, ["audit"]);
+    await expect(
+      switches.set("audit", true, async (tx) => {
+        expect(await switches.on("audit", tx)).toBe(true);
+        throw new Error("Refused.");
+      }),
+    ).rejects.toThrow("Refused.");
+    expect(await switches.on("audit")).toBe(false);
   });
 
   it("asks the database nothing for a feature pinned, or one with no module", async () => {

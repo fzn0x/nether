@@ -119,8 +119,7 @@ export function registerFeatures(
           );
         }
       }
-      await db.transaction(async (tx) => {
-        await switches.set(feature, request.body.on, tx);
+      await switches.set(feature, request.body.on, async (tx) => {
         if (was === request.body.on) return;
         await events.emit(
           tx,
