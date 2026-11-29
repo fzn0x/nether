@@ -476,6 +476,15 @@ jobs:
       # and so does a download the notes do not name.
       - name: The release has its files and no others, and the notes name each download
         run: bash .github/scripts/check-release.sh "$(jq -r .version apps/desktop/mygo.json)" release notes.md
+      # The Homebrew cask and the Scoop manifest of this release, which the
+      # packages job puts in the tap and the bucket. A dry run keeps them.
+      - name: The Homebrew cask and the Scoop manifest
+        run: bash apps/desktop/packaging/render-packages.sh "$(jq -r .version apps/desktop/mygo.json)" release "$RUNNER_TEMP/packages"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
       - name: Publish the release, the manifests last
         if: github.event_name == 'push'
         env:
@@ -498,3 +507,65 @@ jobs:
             release/!(update-*.json)
           # Apps read a manifest, then download what it names: those are up first.
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" release/update-*.json
+
+  # Puts the release's Homebrew cask in the tap fzn0x/homebrew-tap and its
+  # Scoop manifest in the bucket fzn0x/scoop-bucket, once the release is
+  # out. The secret PACKAGES_TOKEN is a fine-grained personal access token
+  # with read and write access to the contents of those two repositories
+  # only. Without it the job says so and changes nothing; run it again
+  # once the secret is there. A dry run never runs it.
+  packages:
+    name: Homebrew and Scoop
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+          path: packages
+      - name: The token
+        id: token
+        env:
+          TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::There is no PACKAGES_TOKEN secret, so the tap and the bucket keep their Nether. Add the secret, then run this job again."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      # gh clones with the token; this lets git push with it too.
+      - name: Let git use the token
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: gh auth setup-git
+      - name: Update the Homebrew tap
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          gh repo clone fzn0x/homebrew-tap tap
+          mkdir -p tap/Casks && cp packages/nether.rb tap/Casks/nether.rb
+          git -C tap add Casks/nether.rb
+          if git -C tap diff --cached --quiet; then
+            echo "The tap has this cask already."
+          else
+            git -C tap -c user.name=fzn0x -c user.email=fncolon@pm.me commit -m "nether $GITHUB_REF_NAME"
+            git -C tap push
+          fi
+      - name: Update the Scoop bucket
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          gh repo clone fzn0x/scoop-bucket bucket
+          mkdir -p bucket/bucket && cp packages/nether.json bucket/bucket/nether.json
+          git -C bucket add bucket/nether.json
+          if git -C bucket diff --cached --quiet; then
+            echo "The bucket has this manifest already."
+          else
+            git -C bucket -c user.name=fzn0x -c user.email=fncolon@pm.me commit -m "nether $GITHUB_REF_NAME"
+            git -C bucket push
+          fi
