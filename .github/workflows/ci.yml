@@ -95,6 +95,10 @@ jobs:
           done
           docker logs ad
           exit 1
+      # The calendar's CalDAV tests read a real Radicale (ADR 0090), installed
+      # from PyPI with every file's hash pinned; it answers on 5232.
+      - name: Start the test CalDAV server
+        run: sh apps/desktop/test/radicale/start.sh "$RUNNER_TEMP/radicale"
       - name: Unit tests
         run: pnpm test
         env:
@@ -104,6 +108,7 @@ jobs:
           NETHER_TEST_REDIS_URL: redis://localhost:6379
           NETHER_TEST_LDAP: ${{ runner.temp }}/ldap
           NETHER_TEST_AD: ${{ runner.temp }}/ad
+          NETHER_TEST_RADICALE: http://127.0.0.1:5232
       - name: Build the server, the desktop page and the documentation site
         run: pnpm build
       # The Phase 0 gate: the server runs with every enterprise feature off.

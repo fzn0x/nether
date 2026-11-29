@@ -4,7 +4,8 @@
 // notes open, made the first time from theirs.
 import type { NoteId, Period } from "@nether/core";
 import type { NoteEntry, Vault, VaultSettings } from "@nether/storage";
-import { localize } from "@nether/plugin-api";
+import type { KeptConnection } from "@nether/integrations";
+import { type Service, localize } from "@nether/plugin-api";
 import {
   type CSSProperties,
   Suspense,
@@ -29,6 +30,7 @@ import { askIcon, assistIcon, buildIcon, commandIcons, itemIcons, menuIcons } fr
 import { NewFolderDialog } from "./NewFolderDialog.tsx";
 import { TextPromptDialog } from "./TextPromptDialog.tsx";
 import { myName, setMyName } from "./people.ts";
+import { AllowOriginDialog } from "./AllowOriginDialog.tsx";
 import { DeleteFolderDialog } from "./DeleteFolderDialog.tsx";
 import { build, commandShown, shownEntries } from "./features.ts";
 import { noteDocuments } from "./noteDocuments.ts";
@@ -325,6 +327,13 @@ const builtins = readBuiltins(
 /** The person's connections, which every vault's plugins share; none where the app keeps none. */
 const connectionsHub =
   backend.connections === undefined ? undefined : new ConnectionsHub(backend.connections);
+
+/** A plugin's question whether a connection may reach another origin, and where its answer goes. */
+interface Allowing {
+  readonly connection: KeptConnection;
+  readonly origin: string;
+  readonly answer: (allowed: boolean) => void;
+}
 const builtinIds: ReadonlySet<string> = new Set(builtins.map((each) => each.manifest.id));
 
 /** The built-in graph plugin's view, which the app's Graph command opens. */
@@ -624,7 +633,9 @@ export function VaultView(props: {
   // Where plugins keep what they keep on this device, and whether a plugin
   // asked to add a connection, which opens the Connections tab's form (ADR 0090).
   const reachSettings = useRef<VaultSettings | undefined>(undefined);
-  const [addingConnection, setAddingConnection] = useState(false);
+  const [addingConnection, setAddingConnection] = useState<Service | undefined>();
+  // What plugins asked to let a connection reach, one question at a time (ADR 0090).
+  const [allowing, setAllowing] = useState<readonly Allowing[]>([]);
   const [host] = useState(
     () =>
       new PluginHost(plugins, {
@@ -639,11 +650,17 @@ export function VaultView(props: {
         ...(connectionsHub === undefined
           ? {}
           : {
-              connections: connectionsHub.host(() => {
-                setAddingConnection(true);
-                setSettingsTab("connections");
-                setDialog("settings");
-              }),
+              connections: connectionsHub.host(
+                (service) => {
+                  setAddingConnection(service);
+                  setSettingsTab("connections");
+                  setDialog("settings");
+                },
+                (connection, origin) =>
+                  new Promise<boolean>((answer) => {
+                    setAllowing((current) => [...current, { connection, origin, answer }]);
+                  }),
+              ),
             }),
       }),
   );
@@ -1654,7 +1671,7 @@ export function VaultView(props: {
 
   const closeDialog = () => {
     setDialog(undefined);
-    setAddingConnection(false);
+    setAddingConnection(undefined);
   };
   /** The settings' tabs: the app's own, Plugins, then each plugin's on that has settings. */
   const settingsTabs = (open: Vault): SettingsTab[] => [
@@ -2624,6 +2641,18 @@ export function VaultView(props: {
               at={folderMenu.at}
               entries={folderEntries(folderMenu.path)}
               onClose={closeFolderMenu}
+            />
+          )}
+          {allowing[0] === undefined ? null : (
+            <AllowOriginDialog
+              key={`${allowing[0].connection.id} ${allowing[0].origin}`}
+              name={allowing[0].connection.name}
+              address={allowing[0].connection.address}
+              origin={allowing[0].origin}
+              onAnswer={(allowed) => {
+                allowing[0]?.answer(allowed);
+                setAllowing((current) => current.slice(1));
+              }}
             />
           )}
           {deletingFolder === undefined || state.status !== "open" ? null : (

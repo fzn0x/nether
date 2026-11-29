@@ -343,6 +343,8 @@ interface PreviewShare {
 interface CaptureHooks {
   shortcut(id: string): void;
   share(given: PreviewShare): void;
+  /** How often the app went back to the app that shared. */
+  left(): number;
 }
 
 /** Chooses one of the app icon's shortcuts, once the page listens for them. */
@@ -359,6 +361,13 @@ async function shareToApp(page: Page, given: PreviewShare) {
   await page.evaluate((shared) => {
     (window as unknown as { netherCaptures: CaptureHooks }).netherCaptures.share(shared);
   }, given);
+}
+
+/** How often the app went back to the app that shared, as Android's does after a share's sheet. */
+async function timesLeft(page: Page): Promise<number> {
+  return page.evaluate(() =>
+    (window as unknown as { netherCaptures: CaptureHooks }).netherCaptures.left(),
+  );
 }
 
 /** A file of the preview's vault, as its text, or undefined when it is not there. */
@@ -430,6 +439,26 @@ test("a share opens the sheet with what was shared, and its note keeps the link 
   await sheet.getByRole("button", { name: "Cancel" }).tap();
   await expect(sheet).toBeHidden();
   expect(await vaultText(page, "Inbox/Dropped.md")).toBeUndefined();
+});
+
+test("a share that came in while another's sheet showed gets its sheet, and the app goes back after the last", async ({
+  page,
+}) => {
+  await openVault(page);
+  await shareToApp(page, { text: "First share" });
+  await shareToApp(page, { text: "Second share" });
+  const sheet = page.getByRole("dialog", { name: "Save to Nether" });
+  const note = sheet.getByRole("textbox", { name: "Note" });
+  await expect(note).toHaveValue("First share");
+  await sheet.getByRole("button", { name: "Save" }).tap();
+  // The second share's sheet shows, and the app stays on the screen for it.
+  await expect(note).toHaveValue("Second share");
+  expect(await timesLeft(page)).toBe(0);
+  await sheet.getByRole("button", { name: "Save" }).tap();
+  await expect(sheet).toBeHidden();
+  await expect.poll(() => timesLeft(page)).toBe(1);
+  await expect.poll(() => vaultText(page, "Inbox/First share.md")).toContain("First share\n");
+  await expect.poll(() => vaultText(page, "Inbox/Second share.md")).toContain("Second share\n");
 });
 
 test("the New note shortcut opens the vault opened last at its command", async ({ page }) => {

@@ -1,12 +1,13 @@
 ---
 title: Integrations
-description: How to connect Nether to your other services, starting with calendars from ICS feeds, whose events show in your daily notes, with every secret kept in your system's keychain.
+description: How to connect Nether to your other services, starting with calendars from ICS feeds and CalDAV accounts, whose events show in your daily notes, with every secret kept in your system's keychain.
 ---
 
 Nether's integrations bring what you keep at other services into your
 notes. They start with calendars: the events of an ICS feed, such as
-Google Calendar's secret address, show beside a note and in your daily
-notes. CalDAV, GitHub, Google Drive and Slack come next, as the
+Google Calendar's secret address, and of the calendars of a CalDAV
+account, show beside a note and in your daily notes. GitHub, Google
+Drive and Slack come next, as the
 [roadmap](https://github.com/fzn0x/nether/blob/main/docs/roadmap.md)
 says.
 
@@ -47,14 +48,47 @@ a public calendar's link. Click **Add an ICS feed**:
 calendar. In the desktop app, an address on your own network may start
 with `http://`.
 
+### A CalDAV account
+
+A CalDAV account gives every calendar you keep at a server that speaks
+CalDAV, and lets Nether read only what changed since it last read them.
+Click **Add a CalDAV account**:
+
+- **Server address**: the server's host, as `https://caldav.fastmail.com`
+  or `https://caldav.icloud.com`, or where your calendars are on it, as
+  Nextcloud's `https://cloud.example.org/remote.php/dav`. A server on
+  your own network may start with `http://`.
+- **Name**: what the account is called here, as "Home". The server's host
+  if you leave it empty.
+- **User name** and **App password**: most servers ask for a password
+  made for one app, in your account's security settings, rather than your
+  own. Make one for Nether there.
+
+**Check and add** asks the server who you are, from its
+`/.well-known/caldav` address when you typed its host alone, and adds the
+account only if it answers as a CalDAV server does. A wrong password
+says so. The password is kept in the keychain; the address shows, as
+"CalDAV at https://caldav.fastmail.com/. As ada.".
+
+Some servers keep your calendars at another host than the one you typed:
+iCloud's are at a `pNN-caldav.icloud.com` host. The first time the
+calendar reads such an account, Nether asks: "Let Home reach
+p42-caldav.icloud.com?" Your user name and password go there too, so it
+asks first, and **Don't allow** is chosen unless you choose **Allow**.
+Allowed, the host is kept with the account, and its line in the tab says
+"Also reaches p42-caldav.icloud.com.". Not allowed, the calendar says so,
+and asks again when you click **Refresh**.
+
 ## Calendar
 
 Turn on **Calendar** in the **Plugins** tab of a vault's settings, under
-**Integrations**. It asks for your ICS feeds, and to read and change the
-vault's notes, to add events to a note when you ask.
+**Integrations**. It asks for your ICS feeds and CalDAV calendars, and
+to read and change the vault's notes, to add events to a note when you
+ask.
 
 **Beside a note**, the **Events** panel shows the day's events from every
-feed: a daily note's day, or today beside any other note. Each event
+feed and every calendar of your accounts: a daily note's day, or today
+beside any other note. Each event
 shows its time, its title and its place. **Add to the note** adds them to
 the end of the note as a list any Markdown app reads:
 
@@ -78,7 +112,9 @@ calendars: Work, Home
   note's block shows the note's day, so a daily note template can hold
   the block with nothing in it; any other note's shows today.
 - `days`: how many days, from 1 to 31; 1 unless it says.
-- `calendars`: the feeds it shows, by their names; every feed unless it
+- `calendars`: the calendars it shows, by their names: a feed's name,
+  a CalDAV account's for all its calendars, or one of the account's
+  calendars by the name its server gives it. Every calendar unless it
   says.
 
 In Obsidian, or with the plugin off, the block stays readable text.
@@ -87,27 +123,32 @@ A block shows the events of whoever opens the note: in a shared daily
 note, each member sees their own calendars. Only **Add to the note**
 writes events where others can read them.
 
-### When feeds are read
+### When calendars are read
 
-Nothing is read until a block or the panel shows. Then a feed is read
+Nothing is read until a block or the panel shows. Then a calendar is read
 again when what was kept of it is older than the plugin's **Refresh
 every** setting, 15 minutes unless you change it, and when you click
 **Refresh** in the panel. A feed that has not changed sends nothing again.
+A CalDAV account sends only the events that changed, were added or were
+removed, where its server keeps sync tokens, as most do. The account's
+calendars are looked for again once a day and on **Refresh**, so a
+calendar you add at the server shows then.
 
 The calendar keeps the events from a month back to a year ahead on this
 computer, in the vault's index, outside its folder: it never syncs. A day
 outside them is read when it is shown. Offline, the calendar shows what it
-kept, and when it was read; a feed that could not be read says why.
+kept, and when it was read; a calendar that could not be read says why.
 
 Recurring events, the occurrences moved or left out of them, and time
-zones are read as the feed writes them. Times show in your computer's
-time zone.
+zones are read as the feed or the server writes them. Times show in
+your computer's time zone.
 
 ## Where integrations run
 
 Integrations run in the [sandbox](../plugins/#the-sandbox), apart from
-the app, as a plugin from a vault does: what a feed says cannot reach the
-app, and what the plugin draws is cleaned before it shows. Each one on
+the app, as a plugin from a vault does: what a feed or a server says
+cannot reach the app, and what the plugin draws is cleaned before it
+shows. Each one on
 costs a few megabytes while you use it, and nothing while it is off.
 
 The web app and the mobile apps have no integrations yet: the web app's

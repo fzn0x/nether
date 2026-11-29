@@ -527,6 +527,34 @@ describe("startPlugin", () => {
     app.close();
   });
 
+  it("asks the app whether a connection may reach another origin, and reads only true as yes", async () => {
+    const { app, pluginSide, told } = fakeApp();
+    const answers: Json[] = [true, false, "yes"];
+    app.handle("connections.allow", (...args) => {
+      told.push(`allow ${JSON.stringify(args)}`);
+      return answers.shift() ?? null;
+    });
+    let reached: PluginContext["connections"] | undefined;
+    const endpoint = await startPlugin(
+      definePlugin({
+        activate(context) {
+          reached = context.connections;
+        },
+      }),
+      pluginSide,
+    );
+    if (reached === undefined) throw new Error("No connections.");
+    const origin = "https://p42-caldav.icloud.com";
+    expect(await reached.allow("c1", origin)).toBe(true);
+    expect(await reached.allow("c1", origin)).toBe(false);
+    expect(await reached.allow("c1", origin)).toBe(false);
+    expect(told.filter((each) => each.startsWith("allow"))).toEqual(
+      Array.from({ length: 3 }, () => `allow ["c1","${origin}"]`),
+    );
+    endpoint.close();
+    app.close();
+  });
+
   it("sends requests through the app, and reads its answers as text or bytes", async () => {
     const { app, pluginSide } = fakeApp();
     const sent: Json[] = [];

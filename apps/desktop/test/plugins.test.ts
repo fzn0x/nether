@@ -1016,7 +1016,7 @@ describe("PluginHost, adding", () => {
   it("keeps out a plugin whose manifest is wrong, or which needs another API", () => {
     expect(plugins().add({ manifest: { id: "x" }, load })).toContain("name is not a name.");
     expect(plugins().add({ manifest: { ...manifest, api: "^9.0" }, load })).toEqual([
-      "It works with API ^9.0, and the app speaks 0.1.1.",
+      "It works with API ^9.0, and the app speaks 0.1.2.",
     ]);
   });
 

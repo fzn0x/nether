@@ -41,6 +41,17 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   version
   ([ADR 0089](docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md))
   (#221, part 2).
+- Calendars from CalDAV (ADR 0090, part 2): **Add a CalDAV account** in
+  the Connections tab takes a server's address, a user name and an app
+  password, checked before the account is kept, its password in the
+  keychain. The Calendar plugin finds the account's calendars from its
+  address, as CalDAV clients do, reads their events for the days it
+  keeps, and then only what changed, by the server's sync tokens where it
+  keeps them. A server that keeps its calendars at another host, as
+  iCloud does, reaches it once you allow it, since your user name and
+  password go there too. A block's `calendars` names an account or one
+  of its calendars. The plugin API, now 0.1.2, gains
+  `connections.allow`, which asks you for that (#223, part 2).
 - Advanced permissions, third part: custom roles in the apps. The Members
   dialog lists the workspace's custom roles beside the built-in ones,
   each with its base, for members and invitations, and its owners make,
@@ -61,6 +72,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and the kubeconform download with curl's retries. The Android job keeps
   Gradle's downloads between runs, so most fetch nothing from Maven
   Central. A missing file still fails at once (#281).
+
+### Fixed
+
+- On Android, a share that comes in while another share's sheet closes
+  gets its own sheet on the screen. Before, the app went back to the app
+  that shared as the first sheet ended, and left the second sheet behind
+  it. Now it goes back only after the last sheet (#286).
 
 ## [0.2.1] - 2026-11-29
 

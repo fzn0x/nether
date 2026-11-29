@@ -100,8 +100,9 @@ upgraded one at a time, on Kubernetes with the
 keep vaults on the phone, sync while they are open, and
 [capture](../writing/#quick-capture-on-a-phone) from their icon's
 shortcuts and the share sheet. The first [integration](../integrations/),
-calendars from ICS feeds, shows a day's events beside a daily note in the
-desktop app, each feed's secret kept in the system's keychain.
+calendars from ICS feeds and CalDAV accounts, shows a day's events beside
+a daily note in the desktop app, each secret kept in the system's
+keychain.
 
 The full requirements, the architecture and the decision records live in
 the [repository](https://github.com/fzn0x/nether/tree/main/docs).

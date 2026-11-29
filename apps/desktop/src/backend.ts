@@ -784,11 +784,17 @@ function previewCaptures(): Captures {
   const kept = new Map<string, Uint8Array>();
   const encoder = new TextEncoder();
   let count = 0;
+  // How often the app went back to the app that shared, as Android's does:
+  // counted, for the tests.
+  let left = 0;
   const hand = (capture: Capture) => {
     if (listeners.size === 0) waiting.push(capture);
     for (const listener of listeners) listener(capture);
   };
   const hooks = {
+    left() {
+      return left;
+    },
     share(given: PreviewShare) {
       count += 1;
       const id = `shared-${String(count)}`;
@@ -839,6 +845,9 @@ function previewCaptures(): Captures {
     },
     filed() {
       // The preview's files tell the vault of each change themselves.
+    },
+    leave() {
+      left += 1;
     },
     setShortcuts: () => Promise.resolve(),
   };
