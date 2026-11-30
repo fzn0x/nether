@@ -9,7 +9,11 @@ policies, advanced permissions, the admin console's own pages and high
 availability. Every
 server has them all, each off until you turn it on. There is no license
 key, no seat limit, and nothing the server reports to anyone: they work
-air-gapped.
+air-gapped. Nether's CI proves it on every change: it starts the server
+with PostgreSQL, Valkey and Keycloak on a network with no route out,
+turns single sign-on and audit logs on by the server's settings alone,
+signs someone in through Keycloak, and finds the sign-in in the audit log
+(`deploy/docker/gate.mjs`).
 
 ## Opening it
 

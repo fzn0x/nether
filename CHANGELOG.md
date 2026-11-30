@@ -179,6 +179,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and the kubeconform download with curl's retries. The Android job keeps
   Gradle's downloads between runs, so most fetch nothing from Maven
   Central. A missing file still fails at once (#281).
+- CI checks Phase 5's gate on every change: the server's image runs with
+  PostgreSQL, Valkey and Keycloak on a network with no route out, single
+  sign-on and audit logs turned on by its settings alone, and no license
+  key. Someone at Keycloak's domain signs in through it, and the audit log
+  records the sign-in (`deploy/docker/gate.mjs`, #312).
 
 ### Fixed
 
