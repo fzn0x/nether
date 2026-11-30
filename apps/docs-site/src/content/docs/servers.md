@@ -186,6 +186,25 @@ add and take out its members, rename it or delete it. A group given
 access somewhere is changed only by someone with full access to all of
 it. Someone who leaves the workspace leaves its groups.
 
+With advanced permissions on, a workspace's owners may keep its sharing
+to the addresses at its email domains. Under **Sharing** in **Workspace
+members**, give them in **Share only with addresses at**, such as
+`example.com`, between commas, then **Save the domains**. Leave it empty
+to share with anyone. A domain matches exactly: `example.com` does not
+allow `eu.example.com`. While it has domains:
+
+- an invitation names an address at them, and the app refuses one that
+  does not before sending it;
+- people outside them are marked **outside the sharing domains**, and
+  listed under **Outside the domains**;
+- **Remove those outside** takes away the place of everyone there whose
+  place is their own, keeping an active owner. Someone a directory's
+  group places stays, until the directory changes the group.
+
+An instance admin may set the domains instead, for every workspace or for
+this one: **Sharing** then says so, and its owners cannot change them.
+Published sites stay public, whatever the domains.
+
 ## Editing together
 
 When others have a note open that you have open too, each edit reaches
@@ -268,6 +287,12 @@ members in the workspace who may open it. Each group shows how many of its
 members are here, and a person a group reaches too is marked **also
 through** it.
 
+While the workspace has sharing domains, access goes only to people at
+them. Someone outside them who was given access before is marked
+**outside the sharing domains**. The app refuses to give access to
+someone outside them, and to invite a guest outside them, or with no
+address.
+
 ### Share links
 
 A page shared on its own can also be opened by anyone with its link, with
@@ -293,6 +318,16 @@ link** copies it again, and **Revoke** stops it, which ends what it
 opened. A server opens links only when it serves the web app. Its admin
 may let a workspace's links only view, or open nothing, by a
 [data policy](../admin/#data-policies).
+
+While the workspace has sharing domains, a new link opens only for
+someone signed in with an address at them that the server has seen
+proved: by a sign-in with an emailed code, a provider that vouches for
+it, or an invitation that named it. Its page asks them to **Sign in**, and
+opens once they have. The visit is their account's: no name is asked,
+and their comments carry theirs. Such a link is marked **Only for people
+signed in**, and stays so once the domains go: it opens for anyone signed
+in to the server, never for someone who is not. Links made for anyone
+are kept, marked paused, and open nothing until the domains go.
 
 ### Publishing
 

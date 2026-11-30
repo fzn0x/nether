@@ -140,6 +140,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `NETHER_GOOGLE_CLIENT_SECRET`, sets the organization's Google app,
   which connects each service with its own consent and scope. The
   plugin API, now 0.1.4, gains `vault.writeFile` (#223, part 5).
+- Advanced permissions, seventh part: sharing domains in the apps. A
+  workspace's owners set its domains under **Sharing** in **Workspace
+  members**, which lists those outside them, marks them in the members
+  list, and has **Remove those outside**; an instance admin's setting is
+  shown there instead. The Members and Share dialogs refuse an invitation,
+  access or a guest outside the domains before sending it, and the Share
+  dialog lists links **Only for people signed in** and links for anyone
+  paused. A link for the domains asks the web app's visitor to sign in,
+  then opens as their account's visit, with no name asked. The console's
+  new **Sharing domains** page sets them for every workspace and sets
+  workspaces apart. A link refused for the domains says why by a
+  `reason`, which the link page tells in its own words, and
+  `/api/admin/sharing` lists the workspaces to set apart (#221, part 7).
 
 ### Changed
 
