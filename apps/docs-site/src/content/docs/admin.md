@@ -144,11 +144,17 @@ your organization, **From scratch**:
 4. For members in more than one workspace, turn on **Manage
    Distribution**; otherwise the app is installed in your workspace alone.
 
+5. For **Add to Slack**, turn on **Incoming Webhooks** in the app. The
+   server asks for `incoming-webhook` alone, a bot scope, when a
+   workspace's owner adds Nether to a channel, and keeps only the address
+   Slack gives, as a webhook of Slack's format.
+
 Then give its **Client ID** and **Client Secret**, from **Basic
 Information**, here. The secret is never shown again. The server asks for
 the user scopes alone, with PKCE, and revokes a connection's token at
 Slack when it is removed or cancelled. **Remove** stops anyone connecting
-through the app; connections made through it stay.
+through the app; connections made through it, and webhooks added to Slack
+through it, stay.
 
 `NETHER_SLACK_CLIENT_ID` and `NETHER_SLACK_CLIENT_SECRET` in the
 server's settings set the app instead, and the page shows it as set by

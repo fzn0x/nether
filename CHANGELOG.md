@@ -150,6 +150,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `NETHER_SLACK_CLIENT_ID` and `NETHER_SLACK_CLIENT_SECRET`, sets the
   organization's Slack app, which asks for user scopes alone, with PKCE,
   refreshes a rotating token and revokes it when removed (#223, part 6).
+- Slack notifications (ADR 0090, part 7). A webhook may send Slack's
+  format, a line of text that Slack's and Mattermost's incoming webhooks
+  post, as "Launch plan was changed, in Projects, in Acme", with a note's
+  title and folder and never its text, unsigned, its address listed
+  without its last part. A webhook may tell of one folder's notes alone.
+  In the Webhooks dialog, **Add to Slack** makes one for a channel picked
+  at Slack, through the organization's Slack app, after a question on the
+  server's page. This finishes the integrations (#223, part 7).
 
 ### Changed
 
