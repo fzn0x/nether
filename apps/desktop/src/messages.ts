@@ -1809,6 +1809,37 @@ export const messages = {
     "This workspace shares only with addresses at {domains}: a new link opens for people signed in at them.",
   shareLinkSignedIn: "For people signed in.",
   shareLinkPaused: "Paused while the workspace shares only within its domains: it opens nothing.",
+  sharingTitle: "Sharing",
+  sharingSetApartAnyone:
+    "An instance admin lets this workspace share with anyone, whatever every other workspace does.",
+  sharingSetEvery: "An instance admin has every workspace share only with addresses at {domains}.",
+  sharingSetApart: "An instance admin has this workspace share only with addresses at {domains}.",
+  sharingDomains: "Share only with addresses at",
+  sharingDomainsHint:
+    "Domains such as example.com, between commas. Leave it empty to share with anyone.",
+  sharingDomainsOffered:
+    "Domains between commas; this server's are {domains}. Leave it empty to share with anyone.",
+  sharingSave: "Save the domains",
+  sharingAnyoneNow: "The workspace shares with anyone now.",
+  sharingDomainsNow:
+    "The workspace shares only with addresses at {domains} now. Links for anyone are paused.",
+  sharingSitesPublic: "Published sites stay public: the domains do not change them.",
+  sharingOutsideTitle: "Outside the domains",
+  sharingOutsideByGroup: "{email}, placed by a directory's group",
+  sharingRemoveSure:
+    "Remove everyone outside the domains whose place is their own? An active owner stays.",
+  sharingRemove: "Remove those outside",
+  sharingRemoved: "{count} people outside the domains are removed.",
+  sharedSignIn: "This link opens for people signed in to this server.",
+  sharedSignInFor: "This link opens for people signed in with an address at {domains}.",
+  sharedSignInDo: "Sign in",
+  sharedSignedInAs: "You are signed in as {name}.",
+  sharedPaused:
+    "This link is paused: its workspace shares only within its domains now. Ask for a new link.",
+  sharedOutside:
+    "This link opens only for addresses at {domains}, and the account signed in here is not at one of them.",
+  sharedProve:
+    "This link opens for addresses at {domains} that this server has seen proved. Sign in with a code sent to yours, then open the link again.",
   providerOutsideDomains:
     "The invitation's workspace shares only with addresses at its domains, and yours is not at one of them.",
   syncRefused: "Synced with {workspace}, but for {file}, which the server would not take.",
