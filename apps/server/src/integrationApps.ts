@@ -12,7 +12,9 @@
 // never spend a refresh token that rotates, and revoked when removed. One
 // Google app connects both Google Calendar and Google Drive, each its own
 // start, consent and scope, through one callback. Slack's app gives a user
-// token, with the user scopes alone, which acts as the person.
+// token, with the user scopes alone, which acts as the person; and, for a
+// workspace's owner, Add to Slack: an incoming webhook to a channel they
+// pick, which the server keeps as a webhook of Slack's format.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   type ConnectionSecret,
@@ -40,16 +42,22 @@ import {
   slack,
   slackAuthorizeUrl,
   slackConnection,
+  slackInstall,
+  slackInstallUrl,
   slackTokens,
   slackWho,
   writeSecret,
 } from "@nether/integrations";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AppPin } from "./config.ts";
 import { type Database, type Queryable, type Row, readText, readTextOrNull } from "./db.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
 import { fail, uuidField } from "./http.ts";
 import { relayFetch } from "./integrations.ts";
+import { newSecret } from "./outbound.ts";
+import { eventTypes } from "./outbox.ts";
+import type { Permissions } from "./places.ts";
+import { insertWebhook, webhookManager } from "./webhooks.ts";
 import { type PrivatePolicy, type Resolver, checkedFetch } from "./outbound.ts";
 import { type Seal, SealedElsewhere, sealWith } from "./secrets.ts";
 import { accountOf, signedIn } from "./sessions.ts";
@@ -59,12 +67,13 @@ export const appServices = ["github", "google", "slack"] as const;
 export type AppService = (typeof appServices)[number];
 
 /** The services a person connects to through an app, each its own start: one Google app gives both of Google's. */
-export const startServices = ["github", ...googleServices, "slack"] as const;
+export const startServices = ["github", ...googleServices, "slack", "slack-webhook"] as const;
 export type StartService = (typeof startServices)[number];
 
 /** The app a connection's service is made through. */
 export function appFor(service: string): AppService | undefined {
   if (service === "github" || service === "slack") return service;
+  if (service === "slack-webhook") return "slack";
   return isGoogle(service) ? "google" : undefined;
 }
 
@@ -85,12 +94,15 @@ const useOf: Readonly<Record<StartService, string>> = {
   "google-calendar": "Nether reads your calendars with it, for you alone, and never changes them.",
   "google-drive": "Nether reads the Drive files you link with it, for you alone.",
   slack: "Nether reads the messages and threads you link with it, for you alone.",
+  "slack-webhook":
+    "Nether posts the titles and paths of the notes changed there, and never their text, to that channel.",
 };
 const serviceNames: Readonly<Record<StartService, string>> = {
   github: "GitHub",
   "google-calendar": "Google Calendar",
   "google-drive": "Google Drive",
   slack: "Slack",
+  "slack-webhook": "Slack",
 };
 
 export interface AppsOptions {
@@ -111,6 +123,8 @@ export interface AppsOptions {
   readonly google?: GooglePlace;
   /** Where Slack's OAuth and Web API are: Slack's own, unless a test gives a fake's. */
   readonly slack?: SlackPlace;
+  /** Whether advanced permissions hold (ADR 0089), which say who manages a workspace's webhooks. */
+  readonly permissions?: Permissions;
 }
 
 /** How long a start may take, from the app's ask to the callback page's answer. */
@@ -146,6 +160,7 @@ function githubAt(url: string): {
 }
 
 const hash = (value: string) => createHash("sha256").update(value).digest("base64url");
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const random = () => randomBytes(32).toString("base64url");
 
 /** Tokens as a service gave them. */
@@ -155,6 +170,10 @@ interface Tokens {
   readonly expires?: number;
   /** The web host the account is at, where the service says which, as a Slack workspace's. */
   readonly web?: string;
+  /** Add to Slack's incoming webhook, its channel and its Slack workspace. */
+  readonly webhook?: string;
+  readonly channel?: string;
+  readonly team?: string;
 }
 
 /** Tokens as a connection keeps them, without what only the start needs. */
@@ -221,6 +240,11 @@ export function registerIntegrationApps(
     ...(options.resolve === undefined ? {} : { resolve: options.resolve }),
   });
   const googlePlace = options.google ?? google;
+  const permissionsOf = (): Permissions => {
+    if (options.permissions === undefined)
+      throw new Error("Webhooks need the server's permissions.");
+    return options.permissions;
+  };
   // Google's calls, through the relay's checks: its token endpoint and its APIs.
   const googleFetch = relayFetch(options.privatePolicy, options.resolve);
   const slackPlace = options.slack ?? slack;
@@ -391,7 +415,7 @@ export function registerIntegrationApps(
     try {
       const opened = seal.open(row.tokens_box, `start ${readText(row, "id")}`);
       const secret = readSecret(opened);
-      const web = (JSON.parse(opened) as { web?: unknown }).web;
+      const { web, webhook, channel, team } = JSON.parse(opened) as Record<string, unknown>;
       return secret.token === undefined
         ? undefined
         : {
@@ -399,6 +423,9 @@ export function registerIntegrationApps(
             ...(secret.refresh === undefined ? {} : { refresh: secret.refresh }),
             ...(secret.expires === undefined ? {} : { expires: secret.expires }),
             ...(typeof web === "string" ? { web } : {}),
+            ...(typeof webhook === "string" ? { webhook } : {}),
+            ...(typeof channel === "string" ? { channel } : {}),
+            ...(typeof team === "string" ? { team } : {}),
           };
     } catch {
       return undefined;
@@ -623,16 +650,46 @@ export function registerIntegrationApps(
       if (seal === undefined || callback === null || made === undefined) {
         return fail(reply, 409, `This server's admin has set up no ${appNames[which]} app.`);
       }
+      // Add to Slack is for a workspace whose webhooks the person manages.
+      let workspace: string | null = null;
+      if (service === "slack-webhook") {
+        const asked = (request.body as { workspace?: unknown } | undefined)?.workspace;
+        if (typeof asked !== "string" || !uuidPattern.test(asked)) {
+          return fail(reply, 400, "Add to Slack names the workspace whose notes it tells of.");
+        }
+        const managed = await webhookManager(db, permissionsOf(), me.id, asked);
+        if (typeof managed !== "string") return fail(reply, managed[0], managed[1]);
+        workspace = managed;
+      }
       await expire();
       const id = randomUUID();
       const state = random();
       const verifier = random();
       await db.query(
-        `INSERT INTO integration_starts (id, user_id, service, state_hash, verifier_box, expires_at)
-         VALUES ($1, $2, $3, $4, $5, now() + $6::integer * interval '1 minute')`,
-        [id, me.id, service, hash(state), seal.seal(verifier, `start ${id}`), startMinutes],
+        `INSERT INTO integration_starts
+           (id, user_id, service, state_hash, verifier_box, expires_at, workspace_id)
+         VALUES ($1, $2, $3, $4, $5, now() + $6::integer * interval '1 minute', $7)`,
+        [
+          id,
+          me.id,
+          service,
+          hash(state),
+          seal.seal(verifier, `start ${id}`),
+          startMinutes,
+          workspace,
+        ],
       );
       const challenge = createHash("sha256").update(verifier).digest("base64url");
+      if (service === "slack-webhook") {
+        const address = slackInstallUrl({
+          place: slackPlace,
+          clientId: made.clientId,
+          redirect: callback,
+          state,
+          challenge,
+        });
+        return reply.code(201).send({ id, address });
+      }
       if (service === "slack") {
         const address = slackAuthorizeUrl({
           place: slackPlace,
@@ -721,6 +778,23 @@ export function registerIntegrationApps(
         throw error;
       }
     }
+    if (service === "slack-webhook") {
+      const given = await slackInstall(
+        slackPlace,
+        { id: made.clientId, secret: made.clientSecret },
+        { code, redirect_uri: callback, code_verifier: verifier },
+        googleFetch,
+      );
+      return {
+        tokens: {
+          token: given.token,
+          webhook: given.webhook,
+          channel: given.channel,
+          team: given.team,
+        },
+        account: given.channel,
+      };
+    }
     if (service === "slack") {
       const given = await slackTokens(
         slackPlace,
@@ -766,7 +840,7 @@ export function registerIntegrationApps(
       const { rows } = await db.query(
         `UPDATE integration_starts SET state_hash = state_hash || '.taken'
           WHERE state_hash = $1 AND service = ANY($2::text[]) AND outcome IS NULL AND expires_at > now()
-          RETURNING id, user_id, service, verifier_box`,
+          RETURNING id, user_id, service, verifier_box, workspace_id`,
         [hash(state), startServices.filter((each) => appFor(each) === which)],
       );
       const row = rows[0];
@@ -810,6 +884,21 @@ export function registerIntegrationApps(
       const form = (choice: string, label: string) =>
         `<form method="post" action="${action}"><input type="hidden" name="answer" value="${answer}"><input type="hidden" name="choice" value="${choice}"><button type="submit">${label}</button></form>`;
       const whose = appNames[which];
+      if (service === "slack-webhook") {
+        const { rows: named } = await db.query("SELECT name FROM workspaces WHERE id = $1", [
+          readTextOrNull(row, "workspace_id"),
+        ]);
+        const workspace = named[0] === undefined ? "" : readText(named[0], "name");
+        return page(
+          reply,
+          200,
+          `Post to ${login}?`,
+          `<p>Post the notes changed in <strong>${escapeHtml(workspace)}</strong> on ${escapeHtml(host)} to <strong>${escapeHtml(login)}</strong>, in Slack workspace ${escapeHtml(tokens.team ?? "")}?</p>` +
+            `<p>${escapeHtml(useOf[service])} If you did not just ask for this in Nether, cancel.</p>` +
+            form("connect", "Add") +
+            form("cancel", "Cancel"),
+        );
+      }
       return page(
         reply,
         200,
@@ -884,7 +973,7 @@ export function registerIntegrationApps(
         const { rows } = await db.query(
           `UPDATE integration_starts SET answer_hash = NULL
             WHERE id = $1 AND answer_hash = $2 AND outcome IS NULL AND expires_at > now()
-            RETURNING id, user_id, service, tokens_box, account`,
+            RETURNING id, user_id, service, tokens_box, account, workspace_id`,
           [id, hash(answer)],
         );
         const row = rows[0];
@@ -914,6 +1003,17 @@ export function registerIntegrationApps(
         }
         const login = readText(row, "account");
         const user = readText(row, "user_id");
+        if (service === "slack-webhook") {
+          return addToSlack(
+            request,
+            reply,
+            id,
+            user,
+            readTextOrNull(row, "workspace_id"),
+            tokens,
+            login,
+          );
+        }
         const connectionId = randomUUID();
         const connection: KeptConnection = connectionOf(
           service,
@@ -961,6 +1061,77 @@ export function registerIntegrationApps(
     );
     ready();
   });
+
+  /**
+   * Add to Slack, answered Add: a webhook of Slack's format, to the channel
+   * Slack's address posts to, for every note of the workspace, made by the
+   * person if they still manage its webhooks and it has room for one more.
+   * The app's token goes unused and unkept, as revoking it may remove the
+   * app, and with it the channel's address.
+   */
+  async function addToSlack(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    start: string,
+    user: string,
+    workspace: string | null,
+    tokens: Tokens,
+    channel: string,
+  ): Promise<FastifyReply> {
+    const said = (title: string, message: string) =>
+      page(reply, 200, title, `<p>${escapeHtml(message)}</p><p>Go back to Nether.</p>`);
+    const webhook = randomUUID();
+    const made = await db.transaction(async (tx: Queryable) => {
+      const managed =
+        workspace === null ? undefined : await webhookManager(tx, permissionsOf(), user, workspace);
+      if (typeof managed !== "string" || tokens.webhook === undefined) {
+        return "You no longer manage this workspace's webhooks.";
+      }
+      const kept = await insertWebhook(tx, {
+        id: webhook,
+        workspace: managed,
+        maker: user,
+        url: tokens.webhook,
+        secret: newSecret(),
+        events: eventTypes,
+        format: "slack",
+        folder: "",
+      });
+      if (!kept) return "This workspace has as many webhooks as it may.";
+      await tx.query(
+        `UPDATE integration_starts SET outcome = 'connected', connection_id = $2, tokens_box = NULL
+          WHERE id = $1`,
+        [start, webhook],
+      );
+      await events.emit(
+        tx,
+        {
+          action: "webhook.created",
+          actor: accountActor(user),
+          workspace: managed,
+          target: { type: "webhook", id: webhook },
+          details: {
+            to: new URL(tokens.webhook).origin,
+            events: [...eventTypes],
+            format: "slack",
+            channel,
+            through: "app",
+          },
+        },
+        originOf(request),
+      );
+      return undefined;
+    });
+    if (made !== undefined) {
+      await db.query(
+        "UPDATE integration_starts SET outcome = 'failed', message = $2, tokens_box = NULL WHERE id = $1",
+        [start, made],
+      );
+      await revokeWith("slack-webhook", tokens);
+      return said("Not added", made);
+    }
+    return said("Added", `Notes changed there now post to ${channel}.`);
+  }
 
   /** A refresh token's new tokens, at the app the connection was made through. */
   async function refreshAt(which: AppService, made: App, refresh: string): Promise<Tokens> {

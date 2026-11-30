@@ -420,6 +420,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     events,
     ...(services.googlePlace === undefined ? {} : { google: services.googlePlace }),
     ...(services.slackPlace === undefined ? {} : { slack: services.slackPlace }),
+    permissions,
     ...(services.integrationsResolve === undefined
       ? {}
       : { resolve: services.integrationsResolve }),
