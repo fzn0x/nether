@@ -296,7 +296,7 @@ test("the share dialog refuses access outside the domains, and lists its links f
   await expect(listed.first()).toContainText(
     "Paused while the workspace shares only within its domains: it opens nothing.",
   );
-  await expect(listed.nth(1)).toContainText("For people signed in.");
+  await expect(listed.nth(1)).toContainText("Only for people signed in.");
   await expect(listed.nth(1)).not.toContainText("Paused");
   expect(await violations(page)).toEqual([]);
   expect(pageErrors(errors).filter((error) => !error.includes("WebSocket"))).toEqual([]);

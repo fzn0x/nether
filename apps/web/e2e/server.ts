@@ -275,6 +275,14 @@ const control = createServer((request, response) => {
         });
         if (!accepted.ok) throw new Error(`accept: ${String(accepted.status)}`);
         answer = { email, password };
+      } else if (request.url === "/sharing") {
+        // Team's sharing domains, as Ada sets them, so a test leaves them as it found them.
+        const set = await fetch(`${url}/api/workspaces/${setup.workspace.id}/sharing`, {
+          method: "PUT",
+          headers: { "content-type": "application/json", authorization: `Bearer ${setup.token}` },
+          body: JSON.stringify({ domains: Array.isArray(body.domains) ? body.domains : [] }),
+        });
+        answer = { status: set.status };
       } else if (request.url === "/provider") {
         // Who the provider signs in next, and its page: signing in at the address the popup opened.
         provider.person = {

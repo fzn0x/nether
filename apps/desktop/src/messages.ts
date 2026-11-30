@@ -1807,7 +1807,7 @@ export const messages = {
     "This workspace shares only with addresses at {domains}: name the address the invitation is for.",
   shareLinksDomains:
     "This workspace shares only with addresses at {domains}: a new link opens for people signed in at them.",
-  shareLinkSignedIn: "For people signed in.",
+  shareLinkSignedIn: "Only for people signed in.",
   shareLinkPaused: "Paused while the workspace shares only within its domains: it opens nothing.",
   sharingTitle: "Sharing",
   sharingSetApartAnyone:
@@ -1851,7 +1851,7 @@ export const messages = {
   adminSharingApartDone: "{workspace} shares only with addresses at {domains} now.",
   adminSharingApartAnyoneDone: "{workspace} shares with anyone now.",
   adminSharingPutBack: "Put back",
-  adminSharingPutBackLabel: "Put {workspace} back with the others",
+  adminSharingPutBackLabel: "Put back {workspace} with the others",
   adminSharingPutBackDone: "{workspace} is back with the others.",
   sharedSignIn: "This link opens for people signed in to this server.",
   sharedSignInFor: "This link opens for people signed in with an address at {domains}.",
