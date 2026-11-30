@@ -407,6 +407,7 @@ describe("a workspace's sharing domains", () => {
     expect((await call(test, owner(test), "GET", "/api/admin/sharing")).json()).toMatchObject({
       every: ["corp.example"],
       apart: [{ workspace: { id: test.workspaceId, name: "Team" }, domains: [] }],
+      workspaces: [{ id: test.workspaceId, name: "Team" }],
     });
     expect((await call(test, owner(test), "DELETE", path)).statusCode).toBe(204);
     expect((await call(test, owner(test), "DELETE", path)).statusCode).toBe(404);
