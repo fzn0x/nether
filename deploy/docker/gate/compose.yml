@@ -1,0 +1,76 @@
+# Phase 5's gate (#312): a self-hosted install that runs air-gapped, with
+# single sign-on and audit logs on and no license key. The server,
+# PostgreSQL, Valkey and Keycloak share one network with no route out;
+# the environment alone turns single sign-on and audit logs on. The driver,
+# a run of the server's own image, signs in from inside the same closed
+# network. deploy/docker/gate.mjs runs it all, and CI runs that.
+name: nether-gate
+
+networks:
+  closed:
+    internal: true
+
+services:
+  server:
+    image: ghcr.io/fzn0x/nether-server:${NETHER_VERSION:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      NETHER_DATABASE_URL: postgres://nether:nether@postgres:5432/nether
+      NETHER_REDIS_URL: redis://valkey:6379
+      NETHER_HOST: 0.0.0.0
+      NETHER_PORT: "3000"
+      NETHER_PUBLIC_URL: http://server:3000
+      # Made fresh for each run by gate.mjs: it seals the provider's secret.
+      NETHER_SECRET_KEY: ${NETHER_GATE_SECRET_KEY:?gate.mjs sets it}
+      NETHER_ENTERPRISE_SSO: "on"
+      NETHER_ENTERPRISE_AUDIT: "on"
+      # Keycloak's address on the closed network is a private one.
+      NETHER_SSO_PRIVATE: uniquelocal
+    networks: [closed]
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: nether
+      POSTGRES_PASSWORD: nether
+      POSTGRES_DB: nether
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nether", "-d", "nether"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [closed]
+
+  valkey:
+    image: valkey/valkey:9-alpine
+    command: ["--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [closed]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./realm.json:/opt/keycloak/data/import/gate-realm.json:ro
+    networks: [closed]
+
+  driver:
+    image: ghcr.io/fzn0x/nether-server:${NETHER_VERSION:-latest}
+    profiles: [drive]
+    entrypoint: ["node", "/gate/drive.mjs"]
+    environment:
+      NETHER_GATE_SETUP_CODE: ${NETHER_GATE_SETUP_CODE:-}
+    volumes:
+      - ./drive.mjs:/gate/drive.mjs:ro
+    networks: [closed]
