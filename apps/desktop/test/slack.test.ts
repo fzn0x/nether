@@ -272,11 +272,7 @@ describe("what the plugin shows and clips", () => {
         { id: "clip-thread", name: "Clip the thread" },
       ],
     });
-    const alone = cardOf(
-      { ...message, replies: 0, thread: undefined, text: "x".repeat(300) },
-      "D1",
-      names,
-    );
+    const alone = cardOf({ ts: first, user: "U1", replies: 0, text: "x".repeat(300) }, "D1", names);
     expect(alone.site).toBe("a direct message");
     expect(alone.description).toHaveLength(200);
     expect(alone.actions).toEqual([{ id: "clip", name: "Clip into the note" }]);
