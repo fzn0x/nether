@@ -15,6 +15,7 @@ import { SsoPage } from "./AdminSso.tsx";
 import { WorkspacesPage } from "./AdminWorkspaces.tsx";
 import { AdminAudit } from "./AdminAudit.tsx";
 import { PermissionsPage } from "./AdminPermissions.tsx";
+import { SharingDomainsPage } from "./AdminSharing.tsx";
 import { t } from "./messages.ts";
 import { messageOf, webFetch, webServer } from "./web.ts";
 
@@ -350,7 +351,12 @@ export function AdminPage() {
               <DataPoliciesPage />
             </>
           ) : null}
-          {permissionsOn ? <PermissionsPage /> : null}
+          {permissionsOn ? (
+            <>
+              <PermissionsPage />
+              <SharingDomainsPage />
+            </>
+          ) : null}
           {auditOn ? <AdminAudit /> : null}
         </>
       ) : null}
