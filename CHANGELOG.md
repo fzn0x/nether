@@ -140,6 +140,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `NETHER_GOOGLE_CLIENT_SECRET`, sets the organization's Google app,
   which connects each service with its own consent and scope. The
   plugin API, now 0.1.4, gains `vault.writeFile` (#223, part 5).
+- Slack clips (ADR 0090, part 6). A new Slack plugin, off by default,
+  previews links to Slack messages with their author, channel, time,
+  replies and the start of their text, and its **Clip into the note** and
+  **Clip the thread** put the message, or its whole thread, in the link's
+  place as a quote callout, Slack's marks and mentions as Markdown. On the
+  desktop, the user token of a person's own Slack app connects a
+  workspace; on a server, the console's Integrations page, or
+  `NETHER_SLACK_CLIENT_ID` and `NETHER_SLACK_CLIENT_SECRET`, sets the
+  organization's Slack app, which asks for user scopes alone, with PKCE,
+  refreshes a rotating token and revokes it when removed (#223, part 6).
 
 ### Changed
 
