@@ -12,7 +12,12 @@ import { createHash, randomBytes } from "node:crypto";
 const server = "http://server:3000";
 const issuer = "http://keycloak:8080/realms/gate";
 const code = process.env.NETHER_GATE_SETUP_CODE ?? "";
-const admin = { name: "Ada", email: "ada@example.org", password: "a long password for the gate" };
+const admin = {
+  name: "Ada",
+  email: "ada@example.org",
+  password: "a long password for the gate",
+  workspace: "Team",
+};
 const grace = {
   username: "grace",
   email: "grace@corp.example",
@@ -109,15 +114,14 @@ const challenge = base64url(createHash("sha256").update(verifier).digest());
 const flow = await call("POST", "/api/sso/keycloak/flows", {
   json: { redirect: `${server}/?gate`, challenge },
 });
-check(flow.status === 200, `a sign-in through Keycloak starts (${String(flow.status)})`);
+check(flow.status === 201, `a sign-in through Keycloak starts (${String(flow.status)})`);
 const { url } = await flow.json();
 check(url.startsWith(`${issuer}/`), "it goes to Keycloak's realm on the closed network");
 
 const login = await browse(url);
 const page = await login.text();
-const action = /<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"/
-  .exec(page)?.[1]
-  ?.replaceAll("&amp;", "&");
+// The page's one form, whichever theme draws it; its address is HTML-escaped.
+const action = /<form\b[^>]*\baction="([^"]+)"/.exec(page)?.[1]?.replaceAll("&amp;", "&");
 check(login.status === 200 && action !== undefined, "Keycloak shows its login form");
 
 const signedIn = await browse(action, {
