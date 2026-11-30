@@ -1800,6 +1800,8 @@ export const messages = {
   adminOfferWithdraw: "Take back",
   adminOfferWithdrawLabel: "Take back the offer of {group} to {workspace}",
   adminOfferWithdrawn: "{group} is no longer offered to {workspace}.",
+  providerOutsideDomains:
+    "The invitation's workspace shares only with addresses at its domains, and yours is not at one of them.",
   syncRefused: "Synced with {workspace}, but for {file}, which the server would not take.",
   syncRefusedMore:
     "Synced with {workspace}, but for {file} and {count} other files, which the server would not take.",

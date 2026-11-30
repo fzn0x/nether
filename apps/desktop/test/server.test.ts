@@ -21,9 +21,11 @@ import {
   setGroupGrant,
   setGroupMember,
   setMemberRole,
+  setWorkspaceDomains,
   invitationLink,
   pkce,
   readInvitationLink,
+  removeOutside,
   reportExport,
   request,
   serverAddress,
@@ -36,6 +38,7 @@ import {
   ssoProviders,
   unitGroups,
   workspaceGroups,
+  workspaceSharing,
 } from "../src/server.ts";
 import { builtInMay } from "../src/roles.ts";
 
@@ -182,6 +185,7 @@ describe("request", () => {
           legalHold: false,
           may: builtInMay.owner,
           customRoles: [],
+          sharingDomains: null,
         },
         {
           id: "w2",
@@ -194,6 +198,7 @@ describe("request", () => {
           legalHold: false,
           may: builtInMay.member,
           customRoles: [],
+          sharingDomains: null,
         },
       ],
       aiEndpoints: null,
@@ -233,6 +238,48 @@ describe("request", () => {
     await expect(account(odd.fetcher, base, "t0k")).rejects.toThrow(
       "https://nether.example.org gave an answer Nether cannot read.",
     );
+  });
+});
+
+describe("sharing domains (ADR 0089)", () => {
+  it("reads, sets and acts on a workspace's domains, none while advanced permissions are off", async () => {
+    const { fetcher, sent } = fakeFetch({
+      "GET /api/workspaces/w1/sharing": () =>
+        json(200, {
+          domains: ["example.org"],
+          holds: ["corp.example"],
+          setBy: "every",
+          outside: [
+            { id: "u3", name: "Otto", email: "otto@outside.example", role: "member", own: true },
+          ],
+          offered: ["corp.example"],
+        }),
+      "PUT /api/workspaces/w1/sharing": () => json(200, { domains: ["example.org"] }),
+      "POST /api/workspaces/w1/sharing/remove-outside": () => json(200, { removed: 2 }),
+      "GET /api/workspaces/w2/sharing": () => json(404, { message: "Route GET:/x not found" }),
+      "GET /api/me": () =>
+        json(200, {
+          user,
+          workspaces: [{ id: "w1", name: "Team", role: "owner", sharingDomains: ["example.org"] }],
+        }),
+    });
+    await expect(workspaceSharing(fetcher, base, "t0k", "w1")).resolves.toEqual({
+      domains: ["example.org"],
+      holds: ["corp.example"],
+      setBy: "every",
+      outside: [
+        { id: "u3", name: "Otto", email: "otto@outside.example", role: "member", own: true },
+      ],
+      offered: ["corp.example"],
+    });
+    await expect(workspaceSharing(fetcher, base, "t0k", "w2")).resolves.toBeUndefined();
+    await expect(setWorkspaceDomains(fetcher, base, "t0k", "w1", ["example.org"])).resolves.toEqual(
+      ["example.org"],
+    );
+    await expect(removeOutside(fetcher, base, "t0k", "w1")).resolves.toBe(2);
+    expect(sent.find((each) => each.method === "PUT")?.body).toEqual({ domains: ["example.org"] });
+    const found = await account(fetcher, base, "t0k");
+    expect(found.workspaces[0]?.sharingDomains).toEqual(["example.org"]);
   });
 });
 
@@ -498,11 +545,21 @@ describe("a page's share links", () => {
       createdBy: "Ada",
     };
     const viewOnly = fakeFetch({
-      "GET /api/workspaces/w1/units/u1/links": () => json(200, { links: [link], policy: "view" }),
+      "GET /api/workspaces/w1/units/u1/links": () =>
+        json(200, {
+          links: [link, { ...link, id: "l2", audience: "domains" }],
+          policy: "view",
+          domains: ["example.org"],
+        }),
     });
+    // A link from before sharing domains opens for anyone, and pauses while they hold (ADR 0089).
     await expect(shareLinks(viewOnly.fetcher, base, "t0k", "w1", "u1")).resolves.toEqual({
-      links: [link],
+      links: [
+        { ...link, audience: "anyone", paused: false },
+        { ...link, id: "l2", audience: "domains", paused: false },
+      ],
       policy: "view",
+      domains: ["example.org"],
     });
     // A server from before data policies lets links do anything (ADR 0088).
     const older = fakeFetch({
@@ -511,6 +568,7 @@ describe("a page's share links", () => {
     await expect(shareLinks(older.fetcher, base, "t0k", "w1", "u1")).resolves.toEqual({
       links: [],
       policy: "on",
+      domains: null,
     });
   });
 });

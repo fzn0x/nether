@@ -55,6 +55,8 @@ export interface Workspace {
   readonly may: RoleMay;
   /** The custom roles that hold for the account there, its own and its groups'. */
   readonly customRoles: readonly HeldRole[];
+  /** The domains it shares within, or null for anyone (ADR 0089). */
+  readonly sharingDomains: readonly string[] | null;
 }
 
 /** A number of days a policy keeps something, or null for none it sets. */
@@ -393,6 +395,7 @@ const providerErrors: Readonly<Record<string, MessageKey>> = {
   other_address: "providerOtherAddress",
   no_address: "providerNoAddress",
   provider_error: "providerFailed",
+  outside_domains: "providerOutsideDomains",
   sso_required: "providerSsoRequired",
 };
 
@@ -481,6 +484,7 @@ export async function account(
         // A server from before ADR 0089 gives the role's own settings.
         may: readMay(workspace.may, mayOf(text(workspace.role, base))),
         customRoles: heldRoles(workspace.customRoles),
+        sharingDomains: domainsOf(workspace.sharingDomains),
       };
     }),
     // A server from before the lock locks nothing.
@@ -491,6 +495,13 @@ export async function account(
       : null,
     permissions: answer.permissions === true,
   };
+}
+
+/** Domains as an answer gives them, or null for none, as from an older server. */
+export function domainsOf(value: unknown): string[] | null {
+  return Array.isArray(value)
+    ? value.filter((each): each is string => typeof each === "string")
+    : null;
 }
 
 /** A custom role an answer names, or null for none, or one it names oddly. */
@@ -615,6 +626,7 @@ export async function makeWorkspace(
     // Its maker owns it, with no custom role.
     may: mayOf(text(answer.role, base)),
     customRoles: [],
+    sharingDomains: null,
   };
 }
 
@@ -1034,6 +1046,92 @@ export async function setGroupGrant(
   });
 }
 
+/** A workspace's sharing domains, as its owners see them (ADR 0089). */
+export interface WorkspaceSharing {
+  /** Its owners' own domains. */
+  readonly domains: readonly string[];
+  /** The domains that hold now, or null for anyone. */
+  readonly holds: readonly string[] | null;
+  /** Who set the domains that hold: its owners, or an instance admin for it or for every workspace. */
+  readonly setBy: "owners" | "instance" | "every" | null;
+  /** The members whose address is outside the domains that hold. */
+  readonly outside: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly email: string;
+    readonly role: string;
+    /** Whether their place is their own, which Remove those outside takes. */
+    readonly own: boolean;
+  }[];
+  /** The server's own domains, its single sign-on providers' and directories', to pick from. */
+  readonly offered: readonly string[];
+}
+
+/** A workspace's sharing domains, for its owners; undefined while advanced permissions are off. */
+export async function workspaceSharing(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+): Promise<WorkspaceSharing | undefined> {
+  const answer = await whilePermissions(() =>
+    request(fetcher, base, `/api/workspaces/${workspaceId}/sharing`, { token }),
+  );
+  if (answer === undefined) return undefined;
+  const found = record(answer);
+  const setBy = found.setBy;
+  return {
+    domains: domainsOf(found.domains) ?? [],
+    holds: domainsOf(found.holds),
+    setBy: setBy === "owners" || setBy === "instance" || setBy === "every" ? setBy : null,
+    outside: (Array.isArray(found.outside) ? (found.outside as unknown[]) : []).map((each) => {
+      const person = record(each);
+      return {
+        id: text(person.id, base),
+        name: text(person.name, base),
+        email: text(person.email, base),
+        role: text(person.role, base),
+        own: person.own !== false,
+      };
+    }),
+    offered: domainsOf(found.offered) ?? [],
+  };
+}
+
+/** Sets a workspace's own sharing domains, as its owners do; none shares with anyone. */
+export async function setWorkspaceDomains(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+  domains: readonly string[],
+): Promise<readonly string[]> {
+  const answer = record(
+    await request(fetcher, base, `/api/workspaces/${workspaceId}/sharing`, {
+      method: "PUT",
+      token,
+      body: { domains },
+    }),
+  );
+  return domainsOf(answer.domains) ?? [];
+}
+
+/** Removes everyone outside a workspace's domains whose place is their own; gives how many. */
+export async function removeOutside(
+  fetcher: Fetch,
+  base: string,
+  token: string,
+  workspaceId: string,
+): Promise<number> {
+  const answer = record(
+    await request(fetcher, base, `/api/workspaces/${workspaceId}/sharing/remove-outside`, {
+      token,
+      body: {},
+    }),
+  );
+  return typeof answer.removed === "number" ? answer.removed : 0;
+}
+
 /** An invitation waiting to be accepted. */
 export interface Invitation {
   readonly id: string;
@@ -1391,6 +1489,10 @@ export interface ShareLink {
   readonly password: boolean;
   readonly expiresAt: string | null;
   readonly createdBy: string | null;
+  /** Whom it opens for: anyone with it, or someone signed in at the workspace's domains (ADR 0089). */
+  readonly audience: "anyone" | "domains";
+  /** A link for anyone while its workspace shares within its domains: kept, opening nothing. */
+  readonly paused: boolean;
 }
 
 function shareLinkOf(value: unknown, base: string): ShareLink {
@@ -1402,6 +1504,8 @@ function shareLinkOf(value: unknown, base: string): ShareLink {
     password: link.password === true,
     expiresAt: typeof link.expiresAt === "string" ? link.expiresAt : null,
     createdBy: typeof link.createdBy === "string" ? link.createdBy : null,
+    audience: link.audience === "domains" ? "domains" : "anyone",
+    paused: link.paused === true,
   };
 }
 
@@ -1412,7 +1516,12 @@ export async function shareLinks(
   token: string,
   workspaceId: string,
   unit: string,
-): Promise<{ readonly links: ShareLink[]; readonly policy: LinksPolicy }> {
+): Promise<{
+  readonly links: ShareLink[];
+  readonly policy: LinksPolicy;
+  /** The domains its workspace shares within, or null for anyone (ADR 0089). */
+  readonly domains: readonly string[] | null;
+}> {
   const answer = record(
     await workspaceRequest(fetcher, base, token, workspaceId, `/units/${unit}/links`),
   );
@@ -1421,6 +1530,8 @@ export async function shareLinks(
     links: (Array.isArray(answer.links) ? answer.links : []).map((each) => shareLinkOf(each, base)),
     // A server from before data policies lets them do anything.
     policy: policy === "view" || policy === "off" ? policy : "on",
+    // One from before sharing domains has none.
+    domains: domainsOf(answer.domains),
   };
 }
 
