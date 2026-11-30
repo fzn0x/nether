@@ -1833,7 +1833,6 @@ export const messages = {
   sharedSignIn: "This link opens for people signed in to this server.",
   sharedSignInFor: "This link opens for people signed in with an address at {domains}.",
   sharedSignInDo: "Sign in",
-  sharedSignedInAs: "You are signed in as {name}.",
   sharedPaused:
     "This link is paused: its workspace shares only within its domains now. Ask for a new link.",
   sharedOutside:
