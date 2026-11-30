@@ -109,6 +109,8 @@ const app = await buildApp(
     NETHER_SSO_PRIVATE: "loopback",
     // And the connections' services, as the feed here (ADR 0090).
     NETHER_INTEGRATIONS_PRIVATE: "loopback",
+    // This machine stands as the proxy: each person made accepts from an address of their own.
+    NETHER_TRUST_PROXY: "loopback",
   }),
   {
     db,
@@ -214,6 +216,9 @@ function feed(): string {
   ].join("\r\n");
 }
 
+/** How many people the tests have made, each accepting from an address of their own. */
+let people = 0;
+
 /** Who read the feed, by the credential each request carried. */
 const feedReaders: (string | null)[] = [];
 
@@ -261,7 +266,10 @@ const control = createServer((request, response) => {
         // A link to Team, for anyone, as Ada would share it.
         answer = await api(`/api/workspaces/${setup.workspace.id}/invitations`, { role: "member" });
       } else if (request.url === "/person") {
-        // Someone in Team, with an account of their own.
+        // Someone in Team, with an account of their own, accepting from an
+        // address of their own, as people do: the suite makes more than one
+        // address may accept in 15 minutes.
+        people += 1;
         const name = String(body.name);
         const email = String(body.email);
         const { token } = await api(`/api/workspaces/${setup.workspace.id}/invitations`, {
@@ -270,11 +278,22 @@ const control = createServer((request, response) => {
         });
         const accepted = await fetch(`${url}/api/invitations/accept`, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": `10.0.${String(people >> 8)}.${String(people & 255)}`,
+          },
           body: JSON.stringify({ token, name, email, password }),
         });
         if (!accepted.ok) throw new Error(`accept: ${String(accepted.status)}`);
         answer = { email, password };
+      } else if (request.url === "/sharing") {
+        // Team's sharing domains, as Ada sets them, so a test leaves them as it found them.
+        const set = await fetch(`${url}/api/workspaces/${setup.workspace.id}/sharing`, {
+          method: "PUT",
+          headers: { "content-type": "application/json", authorization: `Bearer ${setup.token}` },
+          body: JSON.stringify({ domains: Array.isArray(body.domains) ? body.domains : [] }),
+        });
+        answer = { status: set.status };
       } else if (request.url === "/provider") {
         // Who the provider signs in next, and its page: signing in at the address the popup opened.
         provider.person = {

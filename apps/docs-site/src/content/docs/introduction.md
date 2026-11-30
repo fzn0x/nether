@@ -91,6 +91,9 @@ through SAML and OpenID Connect providers, and can be required.
 retention and legal hold. [Provisioning](../admin/#provisioning) makes,
 changes and deactivates accounts and groups from Okta or Entra ID by
 SCIM, or by reading Active Directory or OpenLDAP.
+[Advanced permissions](../admin/#advanced-permissions) bring custom roles,
+groups given teamspaces and pages, and workspaces that share only within
+their email domains.
 [Audit logs](../admin/#audit-logs) record every
 sign-in, permission change, share, export and deletion, chained so a
 change shows, and send them to a SIEM by syslog or a webhook. And

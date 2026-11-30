@@ -16,6 +16,7 @@ const viewer: WorkspaceRoles = {
   may: { ...builtInMay.member, general: "view", atMost: "view" },
   customRoles: [{ id: "r1", name: "Viewer", group: null }],
   permissions: true,
+  sharingDomains: ["example.org"],
 };
 
 describe("what a vault keeps of its roles", () => {

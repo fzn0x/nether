@@ -786,8 +786,15 @@ outside** takes away the places of everyone outside them whose place is
 their own, keeping an active owner. Published sites are public, and the
 domains do not touch them.
 
-The apps' **Workspace members** dialog and the console's **Permissions**
-page set the domains in a later release; the server's routes have them now.
+A workspace's owners set its domains under **Sharing** in the apps'
+**Workspace members** dialog, which lists those outside them. On the
+console's **Sharing domains** page, fill in **Every workspace shares only
+with addresses at** and **Save for every workspace**; leave it empty for
+each workspace's owners to decide. To set a workspace apart, choose it,
+give **Its domains**, or none to let it share with anyone, then **Set it
+apart**. **Put back** returns it to the others. The page names the
+server's own domains, its single sign-on providers' and directories', to
+pick from.
 
 ## Audit logs
 

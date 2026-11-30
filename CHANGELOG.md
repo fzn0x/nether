@@ -150,6 +150,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `NETHER_SLACK_CLIENT_ID` and `NETHER_SLACK_CLIENT_SECRET`, sets the
   organization's Slack app, which asks for user scopes alone, with PKCE,
   refreshes a rotating token and revokes it when removed (#223, part 6).
+- Advanced permissions, seventh part: sharing domains in the apps. A
+  workspace's owners set its domains under **Sharing** in **Workspace
+  members**, which lists those outside them, marks them in the members
+  list, and has **Remove those outside**; an instance admin's setting is
+  shown there instead. The Members and Share dialogs refuse an invitation,
+  access or a guest outside the domains before sending it, and the Share
+  dialog lists links **Only for people signed in** and links for anyone
+  paused. A link for the domains asks the web app's visitor to sign in,
+  then opens as their account's visit, with no name asked. The console's
+  new **Sharing domains** page sets them for every workspace and sets
+  workspaces apart. A link refused for the domains says why by a
+  `reason`, which the link page tells in its own words, and
+  `/api/admin/sharing` lists the workspaces to set apart (#221, part 7).
 - Slack notifications (ADR 0090, part 7). A webhook may send Slack's
   format, a line of text that Slack's and Mattermost's incoming webhooks
   post, as "Launch plan was changed, in Projects, in Acme", with a note's

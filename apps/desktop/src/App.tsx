@@ -8,7 +8,7 @@ import { build } from "./features.ts";
 import { t } from "./messages.ts";
 import { type AppInfo, Desktop, type ServerAccount, type VaultInfo } from "./mygo.ts";
 import { ServerError, type Workspace, makeWorkspace, redeemCode } from "./server.ts";
-import { webFetch, webServer, webWorkspaces } from "./web.ts";
+import { signedInAccount, webFetch, webServer, webWorkspaces } from "./web.ts";
 
 const platforms: Partial<Record<string, string>> = {
   darwin: "macOS",
@@ -185,7 +185,8 @@ function leaveLink(): void {
  * The web app's start (ADR 0053): signing in to its server, then the
  * account's workspaces, each a vault. It takes the links the server sends:
  * an invitation, at /invite#..., and a code to sign in with, at
- * /sign-in#email=...&code=....
+ * /sign-in#email=...&code=.... A share link's page sends its visitor here,
+ * at /?link, to sign in, and back to it once signed in (ADR 0089).
  */
 function WebWelcome(props: { readonly onOpen: (vault: VaultInfo) => void }) {
   const { onOpen } = props;
@@ -196,7 +197,9 @@ function WebWelcome(props: { readonly onOpen: (vault: VaultInfo) => void }) {
   const [invitation, setInvitation] = useState(
     location.pathname === "/invite" ? location.href : undefined,
   );
-  const [dialog, setDialog] = useState(invitation !== undefined);
+  // Read before the address is left: a share link's page waits for a sign-in.
+  const [forLink] = useState(() => new URLSearchParams(location.search).has("link"));
+  const [dialog, setDialog] = useState(invitation !== undefined || forLink);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -364,7 +367,9 @@ function WebWelcome(props: { readonly onOpen: (vault: VaultInfo) => void }) {
             only={webServer}
             {...(invitation === undefined ? {} : { invitation })}
             onAccount={() => {
-              void load();
+              // Signed in for a share link: back to its page, which opens it.
+              if (forLink && signedInAccount() !== undefined) location.assign("/s");
+              else void load();
             }}
             onClose={() => {
               setDialog(false);

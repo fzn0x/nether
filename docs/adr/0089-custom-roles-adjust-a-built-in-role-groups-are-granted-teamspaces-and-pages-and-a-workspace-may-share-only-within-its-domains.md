@@ -448,11 +448,13 @@ The desktop and web apps share these, and the mobile apps with them:
   workspace's settings and webhooks. The apps keep the last answer for
   when the server cannot be reached, as they keep a data policy.
 - **The web app's link page** asks to sign in for a link for the domains,
-  and says which domains.
+  and says which domains; once signed in, it opens the link as the
+  account's visit. The server says why it refused by a `reason`, which
+  the page tells in its own words.
 - **The console**: the Features page has Advanced permissions; its
-  Permissions page sets sharing domains and offers groups; the Workspaces
-  page lists custom roles and gives them; and the directory's page maps a
-  group at a custom role.
+  Permissions page offers groups, and its Sharing domains page, beside
+  it, sets sharing domains; the Workspaces page lists custom roles and
+  gives them; and the directory's page maps a group at a custom role.
 
 ### Audit events
 
@@ -542,7 +544,7 @@ Each from `origin/main`, one PR each, its guide pages in the same PR:
    `/api/me`; the audit names.
 7. **Sharing domains in the apps.** The Members dialog's sharing; the
    Share dialog's refusals and links; the web app's link page; the
-   console's Permissions page; the guides. It ticks the roadmap item.
+   console's Sharing domains page; the guides. It ticks the roadmap item.
 
 ## Alternatives
 

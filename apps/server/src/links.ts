@@ -250,6 +250,32 @@ export function signInFor(domains: readonly string[]): string {
 export function proveFor(domains: readonly string[]): string {
   return `This link opens for addresses at ${domains.join(", ")} that this server has seen proved: sign in with a code sent to yours, then open it again.`;
 }
+
+/** Why a link refused for its workspace's domains, which its page tells in its own words (ADR 0089). */
+type DomainsRefusal = "paused" | "sign_in_needed" | "outside_domains" | "address_not_proved";
+
+/**
+ * Refuses a link for its workspace's domains, saying why by its reason and
+ * the domains that hold, so the web app's page tells it in the visitor's
+ * language, and offers to sign in when that is what it takes.
+ */
+function refuseForDomains(
+  reply: FastifyReply,
+  statusCode: 401 | 403,
+  message: string,
+  reason: DomainsRefusal,
+  domains: readonly string[] | null,
+): FastifyReply {
+  return reply.code(statusCode).send({
+    statusCode,
+    error: statusCode === 401 ? "Unauthorized" : "Forbidden",
+    message,
+    reason,
+    domains,
+    ...(reason === "sign_in_needed" ? { signIn: true } : {}),
+  });
+}
+
 export const needsPassword = "This link takes a password.";
 export const wrongLinkPassword = "That password is not this link's.";
 
@@ -571,7 +597,7 @@ export function registerLinks(
       const id = readText(row, "id");
       if (row.audience !== "domains" && domains !== null) {
         await refused("paused", id, workspace);
-        return fail(reply, 403, linkPaused);
+        return refuseForDomains(reply, 403, linkPaused, "paused", domains);
       }
       if (row.audience === "domains") {
         const session = requestToken(request);
@@ -581,7 +607,14 @@ export function registerLinks(
             : await sessionAccount(db, session.token);
         if (signed === undefined) {
           await refused("sign_in_needed", id, workspace);
-          return fail(reply, 401, domains === null ? signInToOpen : signInFor(domains));
+          // Said so the web app's link page offers to sign in, then comes back (ADR 0089).
+          return refuseForDomains(
+            reply,
+            401,
+            domains === null ? signInToOpen : signInFor(domains),
+            "sign_in_needed",
+            domains,
+          );
         }
         if (domains !== null) {
           const { rows: proved } = await db.query(
@@ -590,11 +623,17 @@ export function registerLinks(
           );
           if (!withinDomains(signed.email, domains)) {
             await refused("outside_domains", id, workspace, signed.id);
-            return fail(reply, 403, outsideDomains(domains));
+            return refuseForDomains(
+              reply,
+              403,
+              outsideDomains(domains),
+              "outside_domains",
+              domains,
+            );
           }
           if (proved[0]?.proved !== true) {
             await refused("address_not_proved", id, workspace, signed.id);
-            return fail(reply, 403, proveFor(domains));
+            return refuseForDomains(reply, 403, proveFor(domains), "address_not_proved", domains);
           }
         }
         visitorAccount = signed.id;
@@ -647,6 +686,8 @@ export function registerLinks(
         level,
         page,
         expiresAt: ends.toISOString(),
+        // Whose visit it is, for a link for the domains: their comments and caret carry their name.
+        visitor: await visitorOf(db, visitorAccount),
       };
     },
   );
@@ -666,8 +707,19 @@ export function registerLinks(
       document: vaultDocument(visit.unit),
       level,
       page: visit.page,
+      visitor: await visitorOf(db, visit.account),
     };
   });
+}
+
+/** The account a visit is, as its page names it; none for a visit of a link for anyone. */
+async function visitorOf(
+  db: Queryable,
+  account: string | null,
+): Promise<{ readonly id: string; readonly name: string } | null> {
+  if (account === null) return null;
+  const { rows } = await db.query("SELECT name FROM users WHERE id = $1", [account]);
+  return rows[0] === undefined ? null : { id: account, name: readText(rows[0], "name") };
 }
 
 /** The user ID a visit's connections carry, for its link's revoking to close them. */

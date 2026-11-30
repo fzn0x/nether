@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
 import { type RoleMay, seesMembers } from "./roles.ts";
+import { withinDomains } from "./sharingDomains.ts";
 import {
   type Member,
   type UnitAccess,
@@ -42,8 +43,25 @@ export function UnitPeople(props: {
   readonly onChanged?: () => void;
   /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
   readonly groups?: boolean;
+  /** The domains the workspace shares within, or null for anyone: no one outside them is given access (ADR 0089). */
+  readonly domains?: readonly string[] | null;
 }) {
-  const { link, unit, kind, may, onStatus, onError, onChanged, groups: groupsOn = false } = props;
+  const {
+    link,
+    unit,
+    kind,
+    may,
+    onStatus,
+    onError,
+    onChanged,
+    groups: groupsOn = false,
+    domains = null,
+  } = props;
+  /** Why someone at an address may not be given access here, refused before it is sent; none when they may. */
+  const outsideWhy = (email: string) =>
+    withinDomains(email, domains)
+      ? undefined
+      : t("sharingOutside", { domains: (domains ?? []).join(", ") });
   const sees = seesMembers(may);
   const [access, setAccess] = useState<UnitAccess | undefined>();
   const [everyone, setEveryone] = useState<readonly Member[]>([]);
@@ -130,6 +148,9 @@ export function UnitPeople(props: {
               )}
             </span>
             <span className="hint">{grant.email}</span>
+            {withinDomains(grant.email, domains) ? null : (
+              <span className="hint">{t("sharingOutsideMark")}</span>
+            )}
             <select
               aria-label={t("levelOf", { name: grant.name })}
               value={grant.level}
@@ -186,6 +207,11 @@ export function UnitPeople(props: {
             event.preventDefault();
             const member = others.find((item) => item.id === adding) ?? others[0];
             if (member === undefined) return;
+            const why = outsideWhy(member.email);
+            if (why !== undefined) {
+              onError(why);
+              return;
+            }
             act(async (session) => {
               await setGrant(
                 backend.serverFetch,
@@ -212,7 +238,9 @@ export function UnitPeople(props: {
                 <option key={member.id} value={member.id}>
                   {member.deactivated
                     ? t("accountDeactivatedName", { name: member.name })
-                    : member.name}
+                    : withinDomains(member.email, domains)
+                      ? member.name
+                      : t("sharingOutsideName", { name: member.name })}
                 </option>
               ))}
             </select>
@@ -359,6 +387,17 @@ export function UnitPeople(props: {
           className="unit-add"
           onSubmit={(event) => {
             event.preventDefault();
+            // While the workspace has domains, a guest is invited by an address at them.
+            if (domains !== null) {
+              const why =
+                guestEmail.trim() === ""
+                  ? t("sharingNameAddress", { domains: domains.join(", ") })
+                  : outsideWhy(guestEmail);
+              if (why !== undefined) {
+                onError(why);
+                return;
+              }
+            }
             act(async (session) => {
               const invited = await inviteGuest(
                 backend.serverFetch,

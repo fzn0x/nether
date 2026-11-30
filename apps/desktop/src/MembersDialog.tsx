@@ -6,12 +6,15 @@
 // role lists hold the workspace's custom roles, each with its base, and its
 // owners make, change and delete them under Roles, and its groups are
 // under Groups (ADR 0089). What the account's roles may do decides what is
-// offered, as the server decides.
+// offered, as the server decides. While the workspace shares only within
+// its domains, those outside them are marked, an invitation names an address
+// at them, and its owners set the domains under Sharing.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
 import { MemberGroups } from "./MemberGroups.tsx";
 import { MemberRoles } from "./MemberRoles.tsx";
+import { MemberSharing } from "./MemberSharing.tsx";
 import {
   type RoleMay,
   builtInMay,
@@ -26,6 +29,7 @@ import {
   type Invitation,
   type Member,
   type WorkspaceGroup,
+  type WorkspaceSharing,
   customRoleLabel,
   customRoles,
   invitationLink,
@@ -37,7 +41,9 @@ import {
   setMemberRole,
   withdrawInvitation,
   workspaceGroups,
+  workspaceSharing,
 } from "./server.ts";
+import { withinDomains } from "./sharingDomains.ts";
 import { type VaultLink, hostOf } from "./sync.ts";
 import { useModal } from "./useModal.ts";
 import type { WorkspaceRoles } from "./workspaceRoles.ts";
@@ -127,6 +133,7 @@ export function MembersDialog(props: {
   const [waiting, setWaiting] = useState<readonly Invitation[]>([]);
   const [custom, setCustom] = useState<readonly CustomRole[] | undefined>();
   const [groups, setGroups] = useState<readonly WorkspaceGroup[] | undefined>();
+  const [sharing, setSharing] = useState<WorkspaceSharing | undefined>();
   const [inviteValue, setInviteValue] = useState("member");
   const [inviteEmail, setInviteEmail] = useState("");
   const [made, setMade] = useState<string | undefined>();
@@ -152,13 +159,15 @@ export function MembersDialog(props: {
   const load = useCallback(async () => {
     const session = await token();
     const accounts = await backend.servers();
-    setMe(accounts.find((account) => account.url === server)?.user.id);
+    const meId = accounts.find((account) => account.url === server)?.user.id;
+    setMe(meId);
     // A role that sees no one is not refused a list it is not asked for.
     if (!sees) {
       setList([]);
       return;
     }
-    setList(await members(backend.serverFetch, server, session, link.workspaceId));
+    const found = await members(backend.serverFetch, server, session, link.workspaceId);
+    setList(found);
     setCustom(
       customOn
         ? ((await customRoles(backend.serverFetch, server, session, link.workspaceId)) ?? [])
@@ -170,6 +179,13 @@ export function MembersDialog(props: {
     setGroups(
       customOn
         ? await workspaceGroups(backend.serverFetch, server, session, link.workspaceId)
+        : undefined,
+    );
+    // Only its owners are told its sharing, and set it.
+    const owns = found.some((member) => member.id === meId && member.role === "owner");
+    setSharing(
+      customOn && owns
+        ? await workspaceSharing(backend.serverFetch, server, session, link.workspaceId)
         : undefined,
     );
   }, [token, server, link.workspaceId, sees, invites, customOn]);
@@ -199,6 +215,8 @@ export function MembersDialog(props: {
   const inviteChoices = invites ? invitesTo(myRole, may, known) : [];
   const inviting =
     inviteChoices.find((choice) => choice.value === inviteValue)?.value ?? inviteChoices[0]?.value;
+  // The domains that hold: as the owners last read them here, else as the server last said.
+  const domains = sharing === undefined ? mine.sharingDomains : sharing.holds;
 
   return (
     <div
@@ -245,6 +263,9 @@ export function MembersDialog(props: {
                     {member.deactivated ? (
                       <span className="hint">{t("accountDeactivated")}</span>
                     ) : null}
+                    {withinDomains(member.email, domains) ? null : (
+                      <span className="hint">{t("sharingOutsideMark")}</span>
+                    )}
                     {member.groups.length === 0 ? null : (
                       <span className="hint">
                         {t("membersThroughGroup", {
@@ -321,6 +342,16 @@ export function MembersDialog(props: {
             onSubmit={(event) => {
               event.preventDefault();
               const { role, customRole } = readChoice(inviting);
+              // Refused here as the server would: while domains hold, an address at them.
+              if (domains !== null && !withinDomains(inviteEmail, domains)) {
+                setStatus(undefined);
+                setError(
+                  t(inviteEmail.trim() === "" ? "sharingNameAddress" : "sharingOutside", {
+                    domains: domains.join(", "),
+                  }),
+                );
+                return;
+              }
               act(async () => {
                 const created = await invite(
                   backend.serverFetch,
@@ -366,7 +397,9 @@ export function MembersDialog(props: {
                   }}
                 />
                 <span id="invite-email-hint" className="hint">
-                  {t("membersInviteEmailHint")}
+                  {domains === null
+                    ? t("membersInviteEmailHint")
+                    : t("sharingOutside", { domains: domains.join(", ") })}
                 </span>
               </label>
               <button type="submit">{t("membersInviteMake")}</button>
@@ -477,6 +510,23 @@ export function MembersDialog(props: {
             }}
           />
         ) : null}
+        {sharing === undefined ? null : (
+          <MemberSharing
+            // Read again, the field starts from the domains saved.
+            key={sharing.domains.join(",")}
+            link={link}
+            sharing={sharing}
+            busy={busy}
+            token={token}
+            act={(work) => {
+              act(async () => {
+                const said = await work();
+                await load();
+                setStatus(said);
+              });
+            }}
+          />
+        )}
         {status === undefined ? null : <p role="status">{status}</p>}
         {error === undefined ? null : <p role="alert">{error}</p>}
         <div className="dialog-actions">
