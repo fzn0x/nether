@@ -490,6 +490,64 @@ func TestWatchReportsChangesUntilStopped(t *testing.T) {
 	}
 }
 
+// A vault too large to follow file by file soon, as 50,000 notes on Windows
+// (#310), is followed by its folders from the moment the budget runs out.
+func TestWatchFollowsFoldersWhenFollowingEveryFileIsSlow(t *testing.T) {
+	vaults, info := newVault(t, map[string]string{"a.md": "A"})
+	budget, start := watchStartBudget, watchFiles
+	t.Cleanup(func() { watchStartBudget, watchFiles = budget, start })
+	watchStartBudget = 100 * time.Millisecond
+	slowStarts := make(chan struct{}, 1)
+	watchFiles = func(ctx context.Context, root string, options mygo.FileWatchOptions) (*mygo.FileWatcher, error) {
+		if !options.HintsOnly {
+			// As the real one on a large vault: still looking at files when
+			// its budget runs out, and stopping once its start is cancelled.
+			<-ctx.Done()
+			slowStarts <- struct{}{}
+			return nil, ctx.Err()
+		}
+		return start(ctx, root, options)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	events := make(chan []FileEvent, 16)
+	done := make(chan error, 1)
+	go func() {
+		done <- vaults.watch(ctx, info.ID, func(batch []FileEvent) error {
+			events <- batch
+			return nil
+		})
+	}()
+	select {
+	case <-slowStarts:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the slow start was never cancelled")
+	}
+	// Give the folders' watch time to start before changing files.
+	time.Sleep(300 * time.Millisecond)
+	if err := os.WriteFile(filepath.Join(info.Path, "b.md"), []byte("B"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case batch := <-events:
+			for _, event := range batch {
+				if event.Op == FileRescan && event.Path == "" && event.IsDir {
+					cancel()
+					if err := <-done; err != nil {
+						t.Fatalf("watch ended with %v", err)
+					}
+					return
+				}
+				t.Logf("other event: %+v", event)
+			}
+		case <-deadline:
+			t.Fatal("no rescan of the vault's folder after b.md was written")
+		}
+	}
+}
+
 func TestFileEventMapsEveryOperation(t *testing.T) {
 	cases := []struct {
 		in    mygo.FileEvent

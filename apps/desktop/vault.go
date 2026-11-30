@@ -721,23 +721,28 @@ func (v *Vaults) watch(ctx context.Context, id string, send func([]FileEvent) er
 	}
 	hints := false
 	for {
-		watcher, err := mygo.WatchFiles(ctx, root, mygo.FileWatchOptions{
+		attempt, stop := context.WithCancel(ctx)
+		watcher, err := startWatch(attempt, root, mygo.FileWatchOptions{
 			Recursive:  true,
 			Ignore:     ignore,
 			MaxEntries: maxWatched,
 			HintsOnly:  hints,
 		})
 		if err != nil && !hints {
-			// Too many files for the system to follow one by one: follow
-			// the folders instead, and list again what they say changed.
+			// Too many files for the system to follow one by one, or too
+			// many to start following soon: follow the folders instead, and
+			// list again what they say changed.
+			stop()
 			hints = true
 			continue
 		}
 		if err != nil {
+			stop()
 			return err
 		}
 		err = followWatch(ctx, watcher, hints, send)
 		watcher.Close()
+		stop()
 		if errors.Is(err, mygo.ErrWatchLimit) && !hints {
 			hints = true
 			if err := send([]FileEvent{{Op: FileRescan, IsDir: true}}); err != nil {
@@ -746,6 +751,50 @@ func (v *Vaults) watch(ctx context.Context, id string, send func([]FileEvent) er
 			continue
 		}
 		return err
+	}
+}
+
+// watchFiles starts a watch: mygo.WatchFiles, or a stand-in in tests.
+var watchFiles = mygo.WatchFiles
+
+// watchStartBudget is how long a watch that follows every file may take to
+// start. It first looks at every file, which on Windows opens each one: a
+// vault of 50,000 notes took minutes, and went unwatched all that time
+// (#310). Past the budget the vault is followed by its folders instead,
+// which starts at once.
+var watchStartBudget = time.Second
+
+// errWatchSlow is what startWatch says of a watch that missed its budget.
+var errWatchSlow = errors.New("the watch did not start in time")
+
+// startWatch starts a watch of root, giving one that follows every file
+// watchStartBudget. Past it, it returns errWatchSlow; the caller then
+// cancels ctx, which ends the start, and a watch that starts anyway is closed.
+func startWatch(ctx context.Context, root string, options mygo.FileWatchOptions) (*mygo.FileWatcher, error) {
+	if options.HintsOnly {
+		return watchFiles(ctx, root, options)
+	}
+	type started struct {
+		watcher *mygo.FileWatcher
+		err     error
+	}
+	result := make(chan started, 1)
+	go func() {
+		watcher, err := watchFiles(ctx, root, options)
+		result <- started{watcher, err}
+	}()
+	budget := time.NewTimer(watchStartBudget)
+	defer budget.Stop()
+	select {
+	case r := <-result:
+		return r.watcher, r.err
+	case <-budget.C:
+		go func() {
+			if r := <-result; r.watcher != nil {
+				r.watcher.Close()
+			}
+		}()
+		return nil, errWatchSlow
 	}
 }
 

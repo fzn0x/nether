@@ -195,6 +195,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   in the order typed. Before, the caret moved after the name a frame
   later, so on a busy machine the first letters typed could end up after
   the rest (#289).
+- On the desktop, a large vault notices another app's edits from the start.
+  Before, the watch first opened every file to know it, which on Windows
+  left a vault of 50,000 notes unwatched for minutes. Now a vault that
+  cannot be followed file by file within a second is followed by its
+  folders, and a note another app writes is in the index in about 230 ms
+  (#310).
 
 ## [0.2.1] - 2026-11-29
 
