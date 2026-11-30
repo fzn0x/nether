@@ -589,6 +589,97 @@ test("a share link opens its page to someone with no account, until it is revoke
   expect(problems).toEqual([]);
 });
 
+test("a link for the workspace's domains asks to sign in, then opens as the account's visit", async ({
+  page,
+  browser,
+}) => {
+  const problems = problemsOf(page);
+  const bea = await person("Bea");
+  await signIn(page, { email: "ada@example.org", password: "a long password" });
+  await page.goto("/admin");
+  const advanced = page
+    .getByRole("region", { name: "Features" })
+    .getByRole("checkbox", { name: "Advanced permissions" });
+  await advanced.check();
+  await expect(page.getByText("Advanced permissions: on.")).toBeVisible();
+  const visitor = await browser.newContext();
+  try {
+    await page.goto("/");
+    await openTeam(page);
+    // Team's owner keeps its sharing to example.org.
+    await page.keyboard.press("Control+p");
+    await page.keyboard.type("Workspace members");
+    await page.keyboard.press("Enter");
+    const members = page.getByRole("dialog", { name: "Members of Team" });
+    const sharing = members.getByRole("region", { name: "Sharing" });
+    await sharing
+      .getByRole("textbox", { name: "Share only with addresses at" })
+      .fill("example.org");
+    await sharing.getByRole("button", { name: "Save the domains" }).click();
+    await expect(members.getByRole("status")).toHaveText(
+      "The workspace shares only with addresses at example.org now. Links for anyone are paused.",
+    );
+    expect(await violations(page)).toEqual([]);
+    await members.getByRole("button", { name: "Close" }).click();
+
+    await newNote(page, "Domain plan", "Read by those at example.org.");
+    await expect
+      .poll(() => fileText(page, "Domain plan.md"))
+      .toBe("Read by those at example.org.\n");
+    await page.keyboard.press("Control+p");
+    await page.keyboard.type("Share this page");
+    await page.keyboard.press("Enter");
+    const share = page.getByRole("dialog", { name: "Share Domain plan" });
+    await share.getByRole("button", { name: "Share it on its own, with its subpages" }).click();
+    await expect(share.getByRole("status")).toHaveText("Domain plan is shared on its own.");
+    const links = share.getByRole("region", { name: "Anyone with the link" });
+    await expect(links).toContainText(
+      "This workspace shares only with addresses at example.org: a new link opens for people signed in at them.",
+    );
+    await links.getByRole("combobox", { name: "Access" }).selectOption("comment");
+    await links.getByRole("button", { name: "Make a link" }).click();
+    await expect(share.getByRole("status")).toHaveText("The link is made, and copied.");
+    await expect(links.getByRole("listitem")).toContainText(["Only for people signed in."]);
+    const url = await links.getByRole("textbox", { name: "Link" }).inputValue();
+
+    // Someone signed out is asked to sign in, and comes back to the page as their account.
+    const reader = await visitor.newPage();
+    const readerProblems = problemsOf(reader);
+    await reader.goto(url);
+    await expect(
+      reader.getByText("This link opens for people signed in with an address at example.org."),
+    ).toBeVisible();
+    expect(await violations(reader)).toEqual([]);
+    await reader.getByRole("button", { name: "Sign in" }).click();
+    const dialog = reader.getByRole("dialog", { name: "Account and encryption" });
+    await dialog.getByRole("textbox", { name: "Email address" }).fill(bea.email);
+    await dialog.getByLabel("Password").fill(bea.password);
+    await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(reader.getByRole("heading", { name: "Domain plan" })).toBeVisible({
+      timeout: 20_000,
+    });
+    expect(reader.url()).toBe("http://127.0.0.1:4175/s");
+    // No name is asked: the visit is Bea's, and her comments carry her name.
+    await expect(
+      reader.getByText("Shared by a link, to read and comment on, as Bea."),
+    ).toBeVisible();
+    await expect(reader.getByText("Read by those at example.org.")).toBeVisible();
+    expect(readerProblems).toEqual([]);
+  } finally {
+    await visitor.close();
+    await ask("/sharing", { domains: [] });
+    await page.goto("/admin");
+    if (await advanced.isChecked()) {
+      await advanced.click();
+      await page
+        .getByRole("button", { name: "Turn advanced permissions off" })
+        .click({ timeout: 5000 })
+        .catch(() => undefined);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
 /** Opens the settings at their AI tab, through the palette. */
 async function aiTab(page: Page) {
   await page.keyboard.press("Control+p");
@@ -1824,6 +1915,61 @@ test("the admin console adds an LDAP directory from a preset, and says why it ca
       await expect(section.getByRole("status")).toHaveText("Corp AD was removed.");
     }
     await feature.uncheck();
+  }
+  expect(problems).toEqual([]);
+});
+
+test("the admin console sets every workspace's sharing domains, and sets one apart", async ({
+  page,
+}) => {
+  const problems = problemsOf(page);
+  await signIn(page, { email: "ada@example.org", password: "a long password" });
+  await page.goto("/admin");
+  const advanced = page
+    .getByRole("region", { name: "Features" })
+    .getByRole("checkbox", { name: "Advanced permissions" });
+  await advanced.check();
+  const sharing = page.getByRole("region", { name: "Sharing domains" });
+  const every = sharing.getByRole("textbox", {
+    name: "Every workspace shares only with addresses at",
+  });
+  try {
+    // Team set apart first, to share with anyone, so the domains for every workspace leave it be.
+    await sharing.getByRole("combobox", { name: "Workspace" }).selectOption({ label: "Team" });
+    await sharing.getByRole("button", { name: "Set it apart" }).click();
+    await expect(sharing.getByRole("status")).toHaveText("Team shares with anyone now.");
+    await expect(sharing.getByRole("list", { name: "Workspaces set apart" })).toHaveText([
+      /^Team, with anyone/,
+    ]);
+    await every.fill("corp.example");
+    await sharing.getByRole("button", { name: "Save for every workspace" }).click();
+    await expect(sharing.getByRole("status")).toHaveText(
+      "Every workspace shares only with addresses at corp.example now.",
+    );
+    await expect(every).toHaveValue("corp.example");
+    expect(await violations(page)).toEqual([]);
+
+    await every.fill("");
+    await sharing.getByRole("button", { name: "Save for every workspace" }).click();
+    await expect(sharing.getByRole("status")).toHaveText(
+      "Each workspace's owners set its domains now.",
+    );
+    await sharing.getByRole("button", { name: "Put back Team with the others" }).click();
+    await expect(sharing.getByRole("status")).toHaveText("Team is back with the others.");
+    await expect(sharing).toContainText("No workspace is set apart.");
+  } finally {
+    // Left as found, however the test ended.
+    if ((await every.inputValue().catch(() => "")) !== "") {
+      await every.fill("");
+      await sharing.getByRole("button", { name: "Save for every workspace" }).click();
+    }
+    const back = sharing.getByRole("button", { name: "Put back Team with the others" });
+    if ((await back.count()) > 0) await back.click();
+    await advanced.click();
+    await page
+      .getByRole("button", { name: "Turn advanced permissions off" })
+      .click({ timeout: 5000 })
+      .catch(() => undefined);
   }
   expect(problems).toEqual([]);
 });

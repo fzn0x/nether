@@ -2540,6 +2540,7 @@ export function VaultView(props: {
                 link={sync.link}
                 may={roles.may}
                 groups={roles.permissions}
+                domains={roles.sharingDomains}
                 folders={[
                   ...new Set(
                     state.vault
@@ -2569,6 +2570,7 @@ export function VaultView(props: {
                       link={sync.link}
                       may={roles.may}
                       groups={roles.permissions}
+                      domains={roles.sharingDomains}
                       note={note}
                       onClose={() => {
                         setDialog(undefined);

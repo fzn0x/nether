@@ -5,7 +5,10 @@
 // others' carets, for an edit link. A visitor who writes gives a name
 // first, which their comments and their caret carry. The visit is the
 // server's, in a cookie the page cannot read; the token leaves the
-// address once it is used, and a reload finds the visit again.
+// address once it is used, and a reload finds the visit again. A link for a
+// workspace's domains opens only for an account signed in here (ADR 0089):
+// the page offers to sign in, keeps the token for this tab meanwhile, and
+// opens it once back; the visit is the account's, whose name it carries.
 import {
   type CommentAnchor,
   type CommentAuthor,
@@ -25,7 +28,7 @@ import * as Y from "yjs";
 import { CommentsPanel } from "./CommentsPanel.tsx";
 import { t } from "./messages.ts";
 import { colorFor } from "./presence.ts";
-import { messageOf, webServer } from "./web.ts";
+import { webFetch, webServer } from "./web.ts";
 
 /** What a link lets its visitors do: read, comment, or edit. */
 type Level = "view" | "comment" | "edit";
@@ -37,10 +40,25 @@ interface Opened {
   readonly document: string;
   readonly page: string;
   readonly level: Level;
+  /** The account whose visit it is, for a link for a workspace's domains. */
+  readonly visitor?: CommentAuthor | null;
+}
+
+/** Why the server refused a link: its words, and for its domains, its reason and the domains. */
+interface Refusal {
+  readonly status: number;
+  readonly message: string;
+  readonly reason: string | undefined;
+  readonly domains: readonly string[] | null;
 }
 
 type Step =
   | { readonly status: "opening" }
+  | {
+      readonly status: "signIn";
+      readonly token: string;
+      readonly domains: readonly string[] | null;
+    }
   | { readonly status: "password"; readonly token: string; readonly wrong: boolean }
   | { readonly status: "gone"; readonly message: string }
   | { readonly status: "open"; readonly opened: Opened };
@@ -56,29 +74,99 @@ function isOpened(value: unknown): value is Opened {
   );
 }
 
-/** Opens a link with its token, and its password if given. */
-async function open(
-  token: string,
-  password?: string,
-): Promise<Opened | { readonly status: number; readonly message: string }> {
-  const answer = await fetch(`${webServer}/api/links/open`, {
+/** The account a visit is, as the server names it, if any. */
+function visitorOf(value: unknown): CommentAuthor | null {
+  const visitor = value as Partial<Record<string, unknown>> | null | undefined;
+  return typeof visitor?.id === "string" && typeof visitor.name === "string"
+    ? { id: visitor.id, name: visitor.name }
+    : null;
+}
+
+/** What the server said when it refused a link. */
+async function refusalOf(answer: Response): Promise<Refusal> {
+  let body: Partial<Record<string, unknown>> = {};
+  try {
+    body = (await answer.json()) as Partial<Record<string, unknown>>;
+  } catch {
+    // An answer that is not JSON says only its status.
+  }
+  return {
+    status: answer.status,
+    message: typeof body.message === "string" ? body.message : answer.statusText,
+    reason: typeof body.reason === "string" ? body.reason : undefined,
+    domains: Array.isArray(body.domains)
+      ? body.domains.filter((each): each is string => typeof each === "string")
+      : null,
+  };
+}
+
+/** A refusal in the page's own words where it knows the reason, else the server's. */
+function refusalText(refusal: Refusal): string {
+  const domains = (refusal.domains ?? []).join(", ");
+  if (refusal.reason === "paused") return t("sharedPaused");
+  if (refusal.reason === "outside_domains") return t("sharedOutside", { domains });
+  if (refusal.reason === "address_not_proved") return t("sharedProve", { domains });
+  return refusal.message;
+}
+
+/** A visit as the server gives it, with the account whose visit it is. */
+function openedOf(body: unknown): Opened | undefined {
+  return isOpened(body)
+    ? { ...body, visitor: visitorOf((body as { visitor?: unknown }).visitor) }
+    : undefined;
+}
+
+/**
+ * Opens a link with its token, and its password if given. The session's
+ * cookie goes along, for a link for a workspace's domains.
+ */
+async function open(token: string, password?: string): Promise<Opened | Refusal> {
+  const answer = await webFetch(`${webServer}/api/links/open`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(password === undefined ? { token } : { token, password }),
-    credentials: "same-origin",
   });
-  if (!answer.ok) return { status: answer.status, message: await messageOf(answer) };
-  const body: unknown = await answer.json();
-  if (!isOpened(body)) throw new Error("The server's answer is not a page.");
-  return body;
+  if (!answer.ok) return refusalOf(answer);
+  const opened = openedOf(await answer.json());
+  if (opened === undefined) throw new Error("The server's answer is not a page.");
+  return opened;
+}
+
+/** What a refused link comes to: signing in, its password, or its refusal. */
+function refusedStep(token: string, refusal: Refusal): Step {
+  if (refusal.reason === "sign_in_needed") {
+    return { status: "signIn", token, domains: refusal.domains };
+  }
+  if (refusal.status === 401) return { status: "password", token, wrong: false };
+  return { status: "gone", message: refusalText(refusal) };
 }
 
 /** The visit this browser's cookie carries, if it still opens something. */
 async function visit(): Promise<Opened | undefined> {
-  const answer = await fetch(`${webServer}/api/links/visit`, { credentials: "same-origin" });
-  if (!answer.ok) return undefined;
-  const body: unknown = await answer.json();
-  return isOpened(body) ? body : undefined;
+  const answer = await webFetch(`${webServer}/api/links/visit`);
+  return answer.ok ? openedOf(await answer.json()) : undefined;
+}
+
+/** Where this tab keeps a link's token while its visitor signs in, to open it once back. */
+const pendingKey = "nether.link.pending";
+
+function keepPending(token: string): void {
+  try {
+    sessionStorage.setItem(pendingKey, token);
+  } catch {
+    // Storage refused: the link is opened again by hand.
+  }
+}
+
+/** The token kept while signing in, taken: it opens once. */
+function takePending(): string {
+  try {
+    const token = sessionStorage.getItem(pendingKey) ?? "";
+    sessionStorage.removeItem(pendingKey);
+    return token;
+  } catch {
+    return "";
+  }
 }
 
 /** A note's title: its file's name, without its folder or `.md`. */
@@ -92,9 +180,11 @@ export function SharedPage() {
 
   useEffect(() => {
     let current = true;
-    const token = location.hash.slice(1);
+    const given = location.hash.slice(1);
     // The token leaves the address, and the history, once it is read.
-    if (token !== "") history.replaceState(null, "", location.pathname);
+    if (given !== "") history.replaceState(null, "", location.pathname);
+    // Back from signing in, the token kept meanwhile; else the visit the cookie carries.
+    const token = given === "" ? takePending() : given;
     const start =
       token === ""
         ? visit().then((found) =>
@@ -102,12 +192,8 @@ export function SharedPage() {
               ? ({ status: "gone", message: t("sharedGone") } as const)
               : ({ status: "open", opened: found } as const),
           )
-        : open(token).then((opened) =>
-            "status" in opened
-              ? opened.status === 401
-                ? ({ status: "password", token, wrong: false } as const)
-                : ({ status: "gone", message: opened.message } as const)
-              : ({ status: "open", opened } as const),
+        : open(token).then((opened): Step =>
+            "status" in opened ? refusedStep(token, opened) : { status: "open", opened },
           );
     start.then(
       (next) => {
@@ -138,6 +224,31 @@ export function SharedPage() {
       </main>
     );
   }
+  if (step.status === "signIn") {
+    const { token, domains } = step;
+    return (
+      <main className="shared">
+        <div className="shared-password">
+          <p>
+            {domains === null
+              ? t("sharedSignIn")
+              : t("sharedSignInFor", { domains: domains.join(", ") })}
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              // The app's start signs in, then comes back here with the token.
+              keepPending(token);
+              location.assign("/?link");
+            }}
+          >
+            {t("sharedSignInDo")}
+          </button>
+        </div>
+      </main>
+    );
+  }
   if (step.status === "password") {
     const submit = (event: SyntheticEvent) => {
       event.preventDefault();
@@ -145,8 +256,9 @@ export function SharedPage() {
       open(token, password).then(
         (opened) => {
           if (!("status" in opened)) setStep({ status: "open", opened });
-          else if (opened.status === 401) setStep({ status: "password", token, wrong: true });
-          else setStep({ status: "gone", message: opened.message });
+          else if (opened.status === 401 && opened.reason === undefined) {
+            setStep({ status: "password", token, wrong: true });
+          } else setStep(refusedStep(token, opened));
         },
         (reason: unknown) => {
           setStep({ status: "gone", message: t("sharedUnreachable", { message: String(reason) }) });
@@ -206,10 +318,13 @@ function keepVisitor(name: string): CommentAuthor {
   return visitor;
 }
 
-/** A visit that writes asks the visitor's name first, for their comments and their caret. */
+/**
+ * A visit that writes asks the visitor's name first, for their comments and
+ * their caret; an account's visit carries its name.
+ */
 function Visitor(props: { readonly opened: Opened }) {
   const { opened } = props;
-  const [me, setMe] = useState<CommentAuthor | undefined>(keptVisitor);
+  const [me, setMe] = useState<CommentAuthor | undefined>(() => opened.visitor ?? keptVisitor());
   const [name, setName] = useState("");
   if (opened.level === "view" || me !== undefined) return <Visit opened={opened} me={me} />;
   return (

@@ -10,7 +10,7 @@ import type { Vault } from "@nether/storage";
 import { useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { type HeldRole, type RoleMay, readMay, unknownMay } from "./roles.ts";
-import { type Workspace, account } from "./server.ts";
+import { type Workspace, account, domainsOf } from "./server.ts";
 import type { VaultLink } from "./sync.ts";
 
 const rolesKey = "roles.workspace";
@@ -28,10 +28,17 @@ export interface WorkspaceRoles {
   readonly customRoles: readonly HeldRole[];
   /** Whether the server's advanced permissions are on, so the workspace has custom roles. */
   readonly permissions: boolean;
+  /** The domains it shares within, or null for anyone: what is offered outside them is refused before it is sent. */
+  readonly sharingDomains: readonly string[] | null;
 }
 
 /** With no word from the server: everything offered, for it to refuse. */
-export const noWord: WorkspaceRoles = { may: unknownMay, customRoles: [], permissions: false };
+export const noWord: WorkspaceRoles = {
+  may: unknownMay,
+  customRoles: [],
+  permissions: false,
+  sharingDomains: null,
+};
 
 /** What the app holds to before the server or the vault says: everything, not yet known. */
 const unknown = { ...noWord, known: false };
@@ -49,12 +56,14 @@ export async function knownRoles(
       may?: unknown;
       customRoles?: unknown;
       permissions?: unknown;
+      sharingDomains?: unknown;
     };
     if (value.workspace !== workspaceId) return undefined;
     return {
       may: readMay(value.may, unknownMay),
       customRoles: Array.isArray(value.customRoles) ? (value.customRoles as HeldRole[]) : [],
       permissions: value.permissions === true,
+      sharingDomains: domainsOf(value.sharingDomains),
     };
   } catch {
     return undefined;
@@ -74,7 +83,12 @@ export async function keepRoles(
 
 /** What /api/me says of the account's roles in a workspace, as the vault keeps it. */
 export function rolesOf(workspace: Workspace, permissions: boolean): WorkspaceRoles {
-  return { may: workspace.may, customRoles: workspace.customRoles, permissions };
+  return {
+    may: workspace.may,
+    customRoles: workspace.customRoles,
+    permissions,
+    sharingDomains: workspace.sharingDomains,
+  };
 }
 
 /** What the workspace's server says now, kept; undefined when it cannot say. */

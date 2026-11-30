@@ -4,7 +4,9 @@
 // and a password if they want, copy it again, and revoke it, which ends
 // the visits it started. The server's data policy may let them only
 // view, or open nothing (ADR 0088): the section says so, and offers only
-// what the policy allows.
+// what the policy allows. While the workspace shares within its domains
+// (ADR 0089), a new link is for people signed in at them, and the links
+// for anyone are listed as paused.
 import { type SyntheticEvent, useCallback, useEffect, useState } from "react";
 import { backend } from "./backend.ts";
 import { language, t } from "./messages.ts";
@@ -43,6 +45,7 @@ export function ShareLinks(props: {
   const { server, workspaceId } = link;
   const [links, setLinks] = useState<readonly ShareLink[]>([]);
   const [policy, setPolicy] = useState<LinksPolicy>("on");
+  const [domains, setDomains] = useState<readonly string[] | null>(null);
   const [level, setLevel] = useState<(typeof linkLevels)[number]>("view");
   // The levels a new link may have, as the policy allows.
   const levels = policy === "on" ? linkLevels : (["view"] as const);
@@ -68,6 +71,7 @@ export function ShareLinks(props: {
     const found = await shareLinks(backend.serverFetch, server, await session(), workspaceId, unit);
     setLinks(found.links);
     setPolicy(found.policy);
+    setDomains(found.domains);
   }, [server, session, workspaceId, unit]);
 
   useEffect(() => {
@@ -117,6 +121,11 @@ export function ShareLinks(props: {
           })}
         </p>
       )}
+      {domains === null ? null : (
+        <p className="hint" id="share-links-domains">
+          {t("shareLinksDomains", { domains: domains.join(", ") })}
+        </p>
+      )}
       {links.length === 0 ? null : (
         <ul className="plugin-list">
           {links.map((each) => (
@@ -127,7 +136,9 @@ export function ShareLinks(props: {
                   ? null
                   : ` ${t("shareLinkUntil", { date: dates.format(new Date(each.expiresAt)) })}`}
                 {each.password ? ` ${t("shareLinkWithPassword")}` : null}
+                {each.audience === "domains" ? ` ${t("shareLinkSignedIn")}` : null}
               </p>
+              {each.paused ? <p className="hint">{t("shareLinkPaused")}</p> : null}
               <input
                 type="text"
                 readOnly

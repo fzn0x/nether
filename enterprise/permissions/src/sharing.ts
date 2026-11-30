@@ -59,6 +59,9 @@ interface WorkspaceParams {
 const noWorkspace = "This account is in no such workspace.";
 const ownersOnly = "Only the workspace's owners set its sharing domains.";
 
+/** The most workspaces the console lists to set apart. */
+const mostListed = 1000;
+
 /** Domains a request gives, as kept; or the refusal it answers. */
 function given(domains: readonly string[]): string[] {
   const read = readDomains(domains);
@@ -272,6 +275,10 @@ export function registerSharing(app: FastifyInstance, context: EnterpriseContext
         WHERE s.admin_domains IS NOT NULL
         ORDER BY lower(w.name), w.id`,
     );
+    // The workspaces to set apart, as the console offers them.
+    const { rows: all } = await db.query(
+      `SELECT id, name FROM workspaces ORDER BY lower(name), id LIMIT ${String(mostListed)}`,
+    );
     return {
       every: await everyDomains(db),
       apart: rows.map((row) => ({
@@ -279,6 +286,7 @@ export function registerSharing(app: FastifyInstance, context: EnterpriseContext
         domains: Array.isArray(row.admin_domains) ? row.admin_domains.map(String) : [],
       })),
       offered: await serverDomains(db),
+      workspaces: all.map((row) => ({ id: readText(row, "id"), name: readText(row, "name") })),
     };
   });
 
