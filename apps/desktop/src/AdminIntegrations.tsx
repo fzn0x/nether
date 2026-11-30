@@ -1,6 +1,6 @@
 // The admin console's Integrations section (ADR 0090): the organization's
-// own OAuth apps at the services Nether's integrations reach, GitHub and
-// Google, each its client's ID, its secret, written and never shown again,
+// own OAuth apps at the services Nether's integrations reach, GitHub,
+// Google and Slack, each its client's ID, its secret, written and never shown again,
 // and, for GitHub, its address, github.com's or an Enterprise Server's;
 // with the callback address to register at the service. An app the
 // environment pins shows as set by its variables, with no control. It is
@@ -38,7 +38,7 @@ function isApp(value: unknown): value is IntegrationApp {
 }
 
 /** The services the console sets an app for, each with its own words. */
-type AppService = "github" | "google";
+type AppService = "github" | "google" | "slack";
 
 const appWords: Readonly<
   Record<
@@ -65,6 +65,13 @@ const appWords: Readonly<
     secretHint: "adminIntegrationsGoogleSecretHint",
     saved: "adminIntegrationsGoogleSaved",
     removed: "adminIntegrationsGoogleRemoved",
+  },
+  slack: {
+    title: "Slack",
+    intro: "adminIntegrationsSlackIntro",
+    secretHint: "adminIntegrationsSlackSecretHint",
+    saved: "adminIntegrationsSlackSaved",
+    removed: "adminIntegrationsSlackRemoved",
   },
 };
 
@@ -139,7 +146,12 @@ function AppForm(props: {
         <p className="hint">
           {github
             ? t("adminIntegrationsPinned", { id: app.clientId, url: app.url })
-            : t("adminIntegrationsGooglePinned", { id: app.clientId })}
+            : t(
+                service === "slack"
+                  ? "adminIntegrationsSlackPinned"
+                  : "adminIntegrationsGooglePinned",
+                { id: app.clientId },
+              )}
         </p>
       ) : !keepsSecrets ? (
         <p className="hint">{t("adminIntegrationsNoKey")}</p>
@@ -250,7 +262,7 @@ export function IntegrationsSection() {
       {apps !== undefined && !apps.on ? <p className="hint">{t("adminIntegrationsOff")}</p> : null}
       {apps === undefined
         ? null
-        : (["github", "google"] as const).map((service) => {
+        : (["github", "google", "slack"] as const).map((service) => {
             const app = apps.apps.find((each) => each.service === service);
             return app === undefined ? null : (
               <AppForm
