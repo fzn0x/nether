@@ -521,6 +521,29 @@ export const messages = {
   googleWrongState: "Google's answer is not the one this app asked for. Try again.",
   googleNoEmail: "Google named no verified email for the account.",
   googleCheckStatus: "Google answered {status}.",
+  slackAdd: "Add a Slack token",
+  slackToken: "User token",
+  slackTokenHint:
+    "The user token of a Slack app you made and installed in your workspace, starting with xoxp-. Give the app the user scopes channels:history, groups:history, im:history, mpim:history, channels:read, groups:read and users:read: Nether only reads.",
+  slackTokenEmpty: "Paste the token.",
+  slackNameHint: "What the workspace is called here. Slack and its workspace if left empty.",
+  slackChecking: "Checking the token",
+  slackAt: "Slack at {host}.",
+  slackCheckRefused: "Slack refused the token.",
+  slackCheckStatus: "Slack answered {status}.",
+  slackCheckUnreachable: "Slack could not be read: {reason}",
+  slackConnectThrough: "Connect with Slack through {server}",
+  slackWaiting: "Waiting for Slack in your browser: connect there, then come back.",
+  slackConnected: "Slack account {account} is connected.",
+  slackNotConnected: "Slack was not connected: {reason}",
+  adminIntegrationsSlackIntro:
+    "A Slack app of your organization's, with token rotation if you like, and only user token scopes: channels:history, groups:history, im:history, mpim:history, channels:read, groups:read and users:read. Add this server's callback address to its redirect URLs, and turn on public distribution if members are in more than one workspace.",
+  adminIntegrationsSlackPinned:
+    "Set by NETHER_SLACK_CLIENT_ID and NETHER_SLACK_CLIENT_SECRET: client {id}.",
+  adminIntegrationsSlackSecretHint:
+    "From the app's Basic Information page at Slack; kept here sealed, and never shown again.",
+  adminIntegrationsSlackSaved: "Slack's app is saved.",
+  adminIntegrationsSlackRemoved: "Slack's app is removed: no one connects through it now.",
   googleCheckRefused:
     "Google refused the token. Check that the client's project has the Google Drive API or the CalDAV API turned on.",
   googleCalendarAt: "Google Calendar.",

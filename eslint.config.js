@@ -73,6 +73,7 @@ export default defineConfig(
       "apps/desktop/src/plugins/calendar/**",
       "apps/desktop/src/plugins/github/**",
       "apps/desktop/src/plugins/google-drive/**",
+      "apps/desktop/src/plugins/slack/**",
     ],
     rules: {
       "no-restricted-imports": [

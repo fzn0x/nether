@@ -62,6 +62,7 @@ test("the settings turn a built-in plugin off and on again, and the vault keeps 
       calendar: false,
       github: false,
       "google-drive": false,
+      slack: false,
     });
 
   await openSettings(page, /^Plugins/);

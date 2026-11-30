@@ -5,8 +5,9 @@
 // those kept on the account's server, their secrets sealed there, as the
 // web app has them alone. Each vault turns the integrations on for itself.
 // A plugin never sees this form, nor a secret. ICS feeds, CalDAV accounts,
-// GitHub tokens and Google, by the person's own client on the device or
-// the admin's app on the server; Slack comes with its integration.
+// GitHub and Slack tokens, and Google by the person's own client, on the
+// device; and GitHub, Google and Slack through the admin's app on the
+// server.
 import {
   type AddressProblem,
   type CheckProblem,
@@ -19,6 +20,7 @@ import {
   googleConnection,
   isGoogle,
   readAddress,
+  slackConnection,
 } from "@nether/integrations";
 import type { Service } from "@nether/plugin-api";
 import { type SyntheticEvent, useCallback, useEffect, useId, useState } from "react";
@@ -46,7 +48,7 @@ const accountProblems: Readonly<Record<AddressProblem, MessageKey>> = {
 /** The services the tab adds connections to, each with a form of its own. */
 export type FormService = Extract<
   Service,
-  "ics" | "caldav" | "github" | "google-calendar" | "google-drive"
+  "ics" | "caldav" | "github" | "google-calendar" | "google-drive" | "slack"
 >;
 
 /** Whether the tab has a form for a service. */
@@ -56,13 +58,14 @@ export function hasForm(service: Service | undefined): service is FormService {
     service === "caldav" ||
     service === "github" ||
     service === "google-calendar" ||
-    service === "google-drive"
+    service === "google-drive" ||
+    service === "slack"
   );
 }
 
 /** Whether a service's form adds to this device alone: a token, or the person's own Google client. */
 export function deviceOnly(service: FormService): boolean {
-  return service === "github" || isGoogle(service);
+  return service === "github" || service === "slack" || isGoogle(service);
 }
 
 /** A Google service's name, as Google Calendar. */
@@ -73,6 +76,15 @@ function googleName(service: GoogleService): string {
 /** Why a connection did not check, in the app's words, a feed's or a server's. */
 export function checkText(problem: CheckProblem, service: FormService = "ics"): string {
   const server = service === "caldav";
+  if (service === "slack") {
+    return problem.problem === "unauthorized"
+      ? t("slackCheckRefused")
+      : problem.problem === "unreachable"
+        ? t("slackCheckUnreachable", { reason: problem.message })
+        : t("slackCheckStatus", {
+            status: problem.problem === "status" ? String(problem.status) : "",
+          });
+  }
   if (isGoogle(service) && (problem.problem === "status" || problem.problem === "unauthorized")) {
     return problem.problem === "status"
       ? t("googleCheckStatus", { status: String(problem.status) })
@@ -106,8 +118,8 @@ interface Made {
   readonly secret: ConnectionSecret;
   /** What the server checks and keeps; none for what only the device keeps, as a GitHub token. */
   readonly input?: ConnectionInput;
-  /** The connection once the check named whom it acts as, as GitHub's login. */
-  readonly withAccount?: (account: string) => KeptConnection;
+  /** The connection once the check named whom it acts as, as GitHub's login, and where, as a Slack workspace. */
+  readonly withAccount?: (account: string, web: string | undefined) => KeptConnection;
 }
 
 /**
@@ -134,7 +146,9 @@ function useCheckAndAdd(
             ? "githubChecking"
             : isGoogle(service)
               ? "googleChecking"
-              : "connectionChecking",
+              : service === "slack"
+                ? "slackChecking"
+                : "connectionChecking",
       ),
     );
     void (async () => {
@@ -154,7 +168,7 @@ function useCheckAndAdd(
         const named =
           checked.account === undefined || withAccount === undefined
             ? connection
-            : withAccount(checked.account);
+            : withAccount(checked.account, checked.web);
         const kept = await hub.add(named, secret);
         setStatus(undefined);
         onAdded(kept);
@@ -692,10 +706,97 @@ function GoogleForm(props: FormProps) {
   );
 }
 
+interface SlackDraft {
+  readonly name: string;
+  readonly token: string;
+}
+
+/** A Slack user token, on the device with no server: of a Slack app the person made and installed. */
+function SlackTokenForm(props: FormProps) {
+  const { hub, target, onAdded, onCancel } = props;
+  const id = useId();
+  const field = (name: string) => `${id}-${name}`;
+  const [draft, setDraft] = useState<SlackDraft>({ name: "", token: "" });
+  const { status, error, busy, setError, run } = useCheckAndAdd(hub, target, onAdded);
+  const change = (next: Partial<SlackDraft>) => {
+    setDraft((current) => ({ ...current, ...next }));
+  };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (draft.token.trim() === "") {
+      setError(t("slackTokenEmpty"));
+      return;
+    }
+    run("slack", {
+      connection: slackConnection({ id: "", name: draft.name }),
+      secret: { token: draft.token.trim() },
+      withAccount: (account, web) =>
+        slackConnection({
+          id: "",
+          name: draft.name,
+          account,
+          ...(web === undefined ? {} : { web }),
+        }),
+    });
+  };
+
+  return (
+    <form className="ai-provider-form" onSubmit={submit}>
+      <fieldset>
+        <legend>{t("slackAdd")}</legend>
+        <div className="field">
+          <label htmlFor={field("token")}>{t("slackToken")}</label>
+          <input
+            id={field("token")}
+            type="password"
+            value={draft.token}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby={field("token-hint")}
+            onChange={(event) => {
+              change({ token: event.target.value });
+            }}
+          />
+          <span className="hint" id={field("token-hint")}>
+            {t("slackTokenHint")}
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={field("name")}>{t("connectionName")}</label>
+          <input
+            id={field("name")}
+            value={draft.name}
+            aria-describedby={field("name-hint")}
+            onChange={(event) => {
+              change({ name: event.target.value });
+            }}
+          />
+          <span className="hint" id={field("name-hint")}>
+            {t("slackNameHint")}
+          </span>
+        </div>
+        {status === undefined ? null : <p role="status">{status}</p>}
+        {error === undefined ? null : <p role="alert">{error}</p>}
+        <div className="dialog-actions">
+          <button type="button" className="quiet" onClick={onCancel}>
+            {t("cancel")}
+          </button>
+          <button type="submit" className="primary" disabled={busy}>
+            {t("connectionCheckAndAdd")}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
 /** What a connection is, in a line: its service, where it is, and who it acts as. */
 export function connectionLine(connection: KeptConnection): string {
   const parts: string[] = [];
-  if (isGoogle(connection.service)) {
+  if (connection.service === "slack") {
+    parts.push(t("slackAt", { host: connection.web }));
+  } else if (isGoogle(connection.service)) {
     parts.push(t(connection.service === "google-calendar" ? "googleCalendarAt" : "googleDriveAt"));
   } else if (connection.service === "github") {
     parts.push(t("githubAt", { host: connection.web }));
@@ -770,8 +871,19 @@ interface ThroughWords {
   notConnected(reason: string): string;
 }
 
-/** A start's words: GitHub's, or one of Google's services'. */
-function throughWords(service: "github" | GoogleService, server: string): ThroughWords {
+/** The services a person connects to through the server's app. */
+type ThroughService = "github" | "slack" | GoogleService;
+
+/** A start's words: GitHub's, Slack's, or one of Google's services'. */
+function throughWords(service: ThroughService, server: string): ThroughWords {
+  if (service === "slack") {
+    return {
+      connect: t("slackConnectThrough", { server }),
+      waiting: t("slackWaiting"),
+      connected: (account) => t("slackConnected", { account }),
+      notConnected: (reason) => t("slackNotConnected", { reason }),
+    };
+  }
   if (service === "github") {
     return {
       connect: t("githubConnectThrough", { server }),
@@ -797,7 +909,7 @@ function throughWords(service: "github" | GoogleService, server: string): Throug
  */
 function ConnectThrough(props: {
   readonly hub: ConnectionsHub;
-  readonly service: "github" | GoogleService;
+  readonly service: ThroughService;
   readonly server: string;
 }) {
   const { hub, service, server } = props;
@@ -969,6 +1081,14 @@ function Kept(props: {
               >
                 {t("googleAdd")}
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onAdding({ where: target.where, service: "slack" });
+                }}
+              >
+                {t("slackAdd")}
+              </button>
             </>
           ) : null}
         </div>
@@ -978,6 +1098,8 @@ function Kept(props: {
         <TokenForm {...form} />
       ) : isGoogle(adding.service) ? (
         <GoogleForm {...form} service={adding.service} />
+      ) : adding.service === "slack" ? (
+        <SlackTokenForm {...form} />
       ) : (
         <FeedForm {...form} />
       )}
@@ -1100,6 +1222,9 @@ export function ConnectionsSettings(props: {
                     <ConnectThrough hub={hub} service="google-calendar" server={server.host} />
                     <ConnectThrough hub={hub} service="google-drive" server={server.host} />
                   </>
+                ) : null}
+                {state.on && state.apps.includes("slack") ? (
+                  <ConnectThrough hub={hub} service="slack" server={server.host} />
                 ) : null}
               </>
             )}

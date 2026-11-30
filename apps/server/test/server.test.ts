@@ -170,6 +170,19 @@ describe("readConfig", () => {
     );
   });
 
+  it("reads Slack's app from the environment, its ID and secret together", () => {
+    expect(
+      readConfig({
+        ...database,
+        NETHER_SLACK_CLIENT_ID: "123.456",
+        NETHER_SLACK_CLIENT_SECRET: "s3cret",
+      }).integrationApps,
+    ).toEqual({ slack: { clientId: "123.456", clientSecret: "s3cret", url: "" } });
+    expect(() => readConfig({ ...database, NETHER_SLACK_CLIENT_ID: "123.456" })).toThrow(
+      "NETHER_SLACK_CLIENT_SECRET is needed beside the other",
+    );
+  });
+
   it("reads the Redis or Valkey server the limits count in", () => {
     expect(readConfig({ ...database, NETHER_REDIS_URL: " redis://valkey:6379 " }).redisUrl).toBe(
       "redis://valkey:6379",

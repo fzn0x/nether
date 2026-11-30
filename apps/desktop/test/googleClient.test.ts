@@ -330,7 +330,7 @@ describe("the Connections tab's words for Google", () => {
     expect(checkText({ problem: "unauthorized" }, "google-calendar")).toContain(
       "Google refused the token.",
     );
-    expect([hasForm("google-calendar"), hasForm("google-drive"), hasForm("slack")]).toEqual([
+    expect([hasForm("google-calendar"), hasForm("google-drive"), hasForm(undefined)]).toEqual([
       true,
       true,
       false,

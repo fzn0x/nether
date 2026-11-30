@@ -104,9 +104,10 @@ keep vaults on the phone, sync while they are open, and
 [capture](../writing/#quick-capture-on-a-phone) from their icon's
 shortcuts and the share sheet. The first [integrations](../integrations/)
 show a day's events from ICS feeds, CalDAV accounts and Google Calendar
-beside a daily note, and GitHub's issues and pull requests and Google
-Drive's files where they are linked, in the desktop app and the web app, each secret kept in the system's keychain or
-sealed on your server, through an app of your organization's own.
+beside a daily note, and GitHub's issues and pull requests, Google
+Drive's files and Slack's messages where they are linked, in the desktop
+app and the web app, each secret kept in the system's keychain or sealed
+on your server, through an app of your organization's own.
 
 The full requirements, the architecture and the decision records live in
 the [repository](https://github.com/fzn0x/nether/tree/main/docs).
