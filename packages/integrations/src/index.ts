@@ -47,6 +47,7 @@ export {
 } from "./google.ts";
 export {
   type SlackInput,
+  type SlackInstall,
   type SlackPlace,
   SlackRefused,
   type SlackStart,
@@ -58,6 +59,8 @@ export {
   slack,
   slackAuthorizeUrl,
   slackConnection,
+  slackInstall,
+  slackInstallUrl,
   slackScopes,
   slackTokens,
   slackWho,
