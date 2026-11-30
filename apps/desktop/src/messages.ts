@@ -1800,6 +1800,15 @@ export const messages = {
   adminOfferWithdraw: "Take back",
   adminOfferWithdrawLabel: "Take back the offer of {group} to {workspace}",
   adminOfferWithdrawn: "{group} is no longer offered to {workspace}.",
+  sharingOutside: "This workspace shares only with addresses at {domains}.",
+  sharingOutsideMark: "outside the sharing domains",
+  sharingOutsideName: "{name} (outside the sharing domains)",
+  sharingNameAddress:
+    "This workspace shares only with addresses at {domains}: name the address the invitation is for.",
+  shareLinksDomains:
+    "This workspace shares only with addresses at {domains}: a new link opens for people signed in at them.",
+  shareLinkSignedIn: "For people signed in.",
+  shareLinkPaused: "Paused while the workspace shares only within its domains: it opens nothing.",
   providerOutsideDomains:
     "The invitation's workspace shares only with addresses at its domains, and yours is not at one of them.",
   syncRefused: "Synced with {workspace}, but for {file}, which the server would not take.",

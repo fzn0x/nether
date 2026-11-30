@@ -31,10 +31,12 @@ export function ShareDialog(props: {
   readonly may: RoleMay;
   /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
   readonly groups: boolean;
+  /** The domains the workspace shares within, or null for anyone (ADR 0089). */
+  readonly domains: readonly string[] | null;
   readonly note: NoteEntry;
   readonly onClose: () => void;
 }) {
-  const { link, may, groups, note, onClose } = props;
+  const { link, may, groups, domains, note, onClose } = props;
   const [page, setPage] = useState<ServerUnit | null | undefined>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | undefined>();
@@ -152,6 +154,7 @@ export function ShareDialog(props: {
                   kind="page"
                   may={may}
                   groups={groups}
+                  domains={domains}
                   onStatus={setStatus}
                   onError={setError}
                 />
