@@ -337,6 +337,12 @@ export interface PluginVault {
   readFile(path: string): Promise<Uint8Array>;
   /** Changes a note to `text`, or makes it, as an edit the app makes; its path ends in `.md`. */
   write(path: string, text: string): Promise<void>;
+  /**
+   * Adds a file that is not a note, up to 20 MB, at `path`, or at the first
+   * free name like it, as the app adds a file pasted into a note; gives
+   * where it went (API 0.1.4). It never writes over a file.
+   */
+  writeFile(path: string, bytes: Uint8Array): Promise<string>;
   /** Moves a note to the vault's trash. */
   remove(path: string): Promise<void>;
   /** Calls `listener` with the paths of notes as they change. */
@@ -523,6 +529,16 @@ function readHello(value: Json): Hello {
     direction: hello.direction,
     settings: hello.settings,
   };
+}
+
+/** Bytes as Base64, as they cross to the app. */
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let at = 0; at < bytes.length; at += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(at, at + chunk));
+  }
+  return btoa(binary);
 }
 
 /** Bytes the app sends as Base64, as a `Uint8Array`. */
@@ -805,6 +821,11 @@ export async function startPlugin(
       },
       async write(path, text) {
         await endpoint.call("vault.write", path, text);
+      },
+      async writeFile(path, bytes) {
+        const written = await endpoint.call("vault.writeFile", path, toBase64(bytes));
+        if (typeof written !== "string") throw new Error("The app kept no file.");
+        return written;
       },
       async remove(path) {
         await endpoint.call("vault.remove", path);

@@ -17,9 +17,11 @@ import {
 export const words = {
   allDay: "All day",
   nothing: "Nothing on this day.",
-  noCalendars: "No calendars yet. Add an ICS feed or a CalDAV account in Settings, Connections.",
+  noCalendars:
+    "No calendars yet. Add an ICS feed, a CalDAV account or Google Calendar in Settings, Connections.",
   addCalendar: "Add an ICS feed",
   addAccount: "Add a CalDAV account",
+  addGoogle: "Connect Google Calendar",
   refresh: "Refresh",
   refreshing: "Reading the calendars\u2026",
   addToNote: "Add to the note",

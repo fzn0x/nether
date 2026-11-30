@@ -69,7 +69,11 @@ export default defineConfig(
     // Nether's integrations are built-in plugins that run apart, written
     // only against the public SDK, so they prove it (ADR 0090): nothing of
     // the app's, and no package of the repository but the SDK.
-    files: ["apps/desktop/src/plugins/calendar/**", "apps/desktop/src/plugins/github/**"],
+    files: [
+      "apps/desktop/src/plugins/calendar/**",
+      "apps/desktop/src/plugins/github/**",
+      "apps/desktop/src/plugins/google-drive/**",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",

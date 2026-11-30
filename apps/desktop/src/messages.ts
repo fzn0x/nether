@@ -501,6 +501,42 @@ export const messages = {
     "Leave the user name and password out of the address, and type them below.",
   caldavCheckStatus: "The server answered {status}, not as a CalDAV server does.",
   caldavCheckUnreachable: "The server could not be reached: {reason}",
+  googleAdd: "Connect Google with your own client",
+  googleIntro:
+    "Google gives no tokens of its own. Make an OAuth client of the Desktop type in Google Cloud, and paste its ID and secret here. Nether opens Google in your browser, which comes back to this app.",
+  googleService: "Service",
+  googleCalendar: "Google Calendar",
+  googleDrive: "Google Drive",
+  googleClientId: "Client ID",
+  googleClientSecret: "Client secret",
+  googleClientHint:
+    "Publish the client's app, or keep it Internal to your Google Workspace: one left in Testing ends its connections after 7 days.",
+  googleClientEmpty: "Paste the client's ID and secret.",
+  googleNameHint: "What the account is called here. The service and its email if left empty.",
+  googleConnect: "Connect with Google",
+  googleWaitingOwn: "Waiting for Google in your browser: allow Nether there, then come back.",
+  googleChecking: "Checking the account",
+  googleDenied: "Google gave no access.",
+  googleFailed: "Google sent back {error}.",
+  googleWrongState: "Google's answer is not the one this app asked for. Try again.",
+  googleNoEmail: "Google named no verified email for the account.",
+  googleCheckStatus: "Google answered {status}.",
+  googleCheckRefused:
+    "Google refused the token. Check that the client's project has the Google Drive API or the CalDAV API turned on.",
+  googleCalendarAt: "Google Calendar.",
+  googleDriveAt: "Google Drive.",
+  googleConnectThrough: "Connect {service} through {server}",
+  googleWaiting: "Waiting for Google in your browser: connect there, then come back.",
+  googleConnected: "{service} account {account} is connected.",
+  googleNotConnected: "{service} was not connected: {reason}",
+  adminIntegrationsGoogleIntro:
+    "An OAuth client of the Web application type, in a Google Cloud project with the Google Drive API and the CalDAV API turned on. Make its app Internal to your Google Workspace, or publish it: one left in Testing ends its connections after 7 days. Register this server's callback address with it.",
+  adminIntegrationsGooglePinned:
+    "Set by NETHER_GOOGLE_CLIENT_ID and NETHER_GOOGLE_CLIENT_SECRET: client {id}.",
+  adminIntegrationsGoogleSecretHint:
+    "From the client's page in Google Cloud; kept here sealed, and never shown again.",
+  adminIntegrationsGoogleSaved: "Google's app is saved.",
+  adminIntegrationsGoogleRemoved: "Google's app is removed: no one connects through it now.",
   allowOriginTitle: "Let {name} reach {host}?",
   allowOriginBody:
     "The CalDAV server at {address} keeps {name}'s calendars at {origin}. Allowing it sends your user name and password there too, as to the server you added.",

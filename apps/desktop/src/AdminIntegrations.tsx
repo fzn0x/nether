@@ -1,13 +1,13 @@
 // The admin console's Integrations section (ADR 0090): the organization's
-// own OAuth apps at the services Nether's integrations reach, GitHub so
-// far, each its client's ID, its secret, written and never shown again,
+// own OAuth apps at the services Nether's integrations reach, GitHub and
+// Google, each its client's ID, its secret, written and never shown again,
 // and, for GitHub, its address, github.com's or an Enterprise Server's;
 // with the callback address to register at the service. An app the
 // environment pins shows as set by its variables, with no control. It is
 // in every build, as the Features page is, since integrations are not an
 // enterprise feature.
 import { type SyntheticEvent, useCallback, useEffect, useId, useState } from "react";
-import { t } from "./messages.ts";
+import { type MessageKey, t } from "./messages.ts";
 import { messageOf, webFetch, webServer } from "./web.ts";
 
 interface IntegrationApp {
@@ -37,12 +37,47 @@ function isApp(value: unknown): value is IntegrationApp {
   );
 }
 
-function GitHubApp(props: {
+/** The services the console sets an app for, each with its own words. */
+type AppService = "github" | "google";
+
+const appWords: Readonly<
+  Record<
+    AppService,
+    {
+      readonly title: string;
+      readonly intro: MessageKey;
+      readonly secretHint: MessageKey;
+      readonly saved: MessageKey;
+      readonly removed: MessageKey;
+    }
+  >
+> = {
+  github: {
+    title: "GitHub",
+    intro: "adminIntegrationsGitHubIntro",
+    secretHint: "adminIntegrationsSecretHint",
+    saved: "adminIntegrationsSaved",
+    removed: "adminIntegrationsRemoved",
+  },
+  google: {
+    title: "Google",
+    intro: "adminIntegrationsGoogleIntro",
+    secretHint: "adminIntegrationsGoogleSecretHint",
+    saved: "adminIntegrationsGoogleSaved",
+    removed: "adminIntegrationsGoogleRemoved",
+  },
+};
+
+/** An app's row: GitHub's with its address, Google's without, since its app is at Google's. */
+function AppForm(props: {
+  readonly service: AppService;
   readonly app: IntegrationApp;
   readonly keepsSecrets: boolean;
   readonly onSaved: () => void;
 }) {
-  const { app, keepsSecrets, onSaved } = props;
+  const { service, app, keepsSecrets, onSaved } = props;
+  const words = appWords[service];
+  const github = service === "github";
   const id = useId();
   const field = (name: string) => `${id}-${name}`;
   const [clientId, setClientId] = useState(app.clientId);
@@ -56,14 +91,14 @@ function GitHubApp(props: {
     setBusy(true);
     setError(undefined);
     setStatus(undefined);
-    webFetch(`${webServer}/api/instance/integrations/github`, {
+    webFetch(`${webServer}/api/instance/integrations/${service}`, {
       method,
       ...(method === "PUT"
         ? {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               clientId: clientId.trim(),
-              url: url.trim(),
+              ...(github ? { url: url.trim() } : {}),
               ...(secret === "" ? {} : { secret }),
             }),
           }
@@ -85,13 +120,13 @@ function GitHubApp(props: {
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    send("PUT", t("adminIntegrationsSaved"));
+    send("PUT", t(words.saved));
   };
 
   return (
     <form className="admin-sso-form" aria-labelledby={field("title")} onSubmit={submit}>
-      <h3 id={field("title")}>GitHub</h3>
-      <p className="hint">{t("adminIntegrationsGitHubIntro")}</p>
+      <h3 id={field("title")}>{words.title}</h3>
+      <p className="hint">{t(words.intro)}</p>
       {app.callback === null ? (
         <p className="hint">{t("adminIntegrationsNoPublicUrl")}</p>
       ) : (
@@ -101,7 +136,11 @@ function GitHubApp(props: {
         </div>
       )}
       {app.pinned ? (
-        <p className="hint">{t("adminIntegrationsPinned", { id: app.clientId, url: app.url })}</p>
+        <p className="hint">
+          {github
+            ? t("adminIntegrationsPinned", { id: app.clientId, url: app.url })
+            : t("adminIntegrationsGooglePinned", { id: app.clientId })}
+        </p>
       ) : !keepsSecrets ? (
         <p className="hint">{t("adminIntegrationsNoKey")}</p>
       ) : (
@@ -131,25 +170,27 @@ function GitHubApp(props: {
               }}
             />
             <span className="hint" id={field("secret-hint")}>
-              {t(app.hasSecret ? "adminIntegrationsSecretKept" : "adminIntegrationsSecretHint")}
+              {t(app.hasSecret ? "adminIntegrationsSecretKept" : words.secretHint)}
             </span>
           </div>
-          <div className="field">
-            <label htmlFor={field("url")}>{t("adminIntegrationsUrl")}</label>
-            <input
-              id={field("url")}
-              value={url}
-              inputMode="url"
-              spellCheck={false}
-              aria-describedby={field("url-hint")}
-              onChange={(event) => {
-                setUrl(event.target.value);
-              }}
-            />
-            <span className="hint" id={field("url-hint")}>
-              {t("adminIntegrationsUrlHint")}
-            </span>
-          </div>
+          {!github ? null : (
+            <div className="field">
+              <label htmlFor={field("url")}>{t("adminIntegrationsUrl")}</label>
+              <input
+                id={field("url")}
+                value={url}
+                inputMode="url"
+                spellCheck={false}
+                aria-describedby={field("url-hint")}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                }}
+              />
+              <span className="hint" id={field("url-hint")}>
+                {t("adminIntegrationsUrlHint")}
+              </span>
+            </div>
+          )}
           <div className="dialog-actions">
             {app.hasSecret ? (
               <button
@@ -157,7 +198,7 @@ function GitHubApp(props: {
                 className="quiet"
                 disabled={busy}
                 onClick={() => {
-                  send("DELETE", t("adminIntegrationsRemoved"));
+                  send("DELETE", t(words.removed));
                 }}
               >
                 {t("adminIntegrationsRemove")}
@@ -197,24 +238,30 @@ export function IntegrationsSection() {
     });
   }, [load]);
 
-  const github = apps?.apps.find((each) => each.service === "github");
+  const reload = () => {
+    load().catch((reason: unknown) => {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    });
+  };
   return (
     <section className="admin-section" aria-labelledby="admin-integrations">
       <h2 id="admin-integrations">{t("adminIntegrations")}</h2>
       <p className="hint">{t("adminIntegrationsIntro")}</p>
       {apps !== undefined && !apps.on ? <p className="hint">{t("adminIntegrationsOff")}</p> : null}
-      {apps === undefined || github === undefined ? null : (
-        <GitHubApp
-          key={`${github.clientId} ${github.url} ${String(github.hasSecret)}`}
-          app={github}
-          keepsSecrets={apps.keepsSecrets}
-          onSaved={() => {
-            load().catch((reason: unknown) => {
-              setError(reason instanceof Error ? reason.message : String(reason));
-            });
-          }}
-        />
-      )}
+      {apps === undefined
+        ? null
+        : (["github", "google"] as const).map((service) => {
+            const app = apps.apps.find((each) => each.service === service);
+            return app === undefined ? null : (
+              <AppForm
+                key={`${service} ${app.clientId} ${app.url} ${String(app.hasSecret)}`}
+                service={service}
+                app={app}
+                keepsSecrets={apps.keepsSecrets}
+                onSaved={reload}
+              />
+            );
+          })}
       {error === undefined ? null : <p role="alert">{error}</p>}
     </section>
   );

@@ -3,9 +3,15 @@
   "name": "Calendar",
   "version": "1.0.0",
   "api": "^0.1.2",
-  "description": "Shows the events of your calendars' ICS feeds and CalDAV accounts in a calendar code block and beside a note, for a daily note's day or today, and adds them to the note as a list.",
+  "description": "Shows the events of your calendars' ICS feeds, CalDAV accounts and Google Calendar in a calendar code block and beside a note, for a daily note's day or today, and adds them to the note as a list.",
   "author": "Nether contributors",
-  "permissions": ["vault:read", "vault:write", "connection:ics", "connection:caldav"],
+  "permissions": [
+    "vault:read",
+    "vault:write",
+    "connection:ics",
+    "connection:caldav",
+    "connection:google-calendar"
+  ],
   "contributes": {
     "codeBlocks": [
       {

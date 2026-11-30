@@ -115,7 +115,7 @@ test("a feed added on the device shows its events beside a note, and adds them t
   const pluginTab = plugins.getByRole("tabpanel", { name: "Plugins" });
   await expect(
     pluginTab.getByText(
-      "It asks for reading the vault's notes and files, changing them, your ICS feeds, and your CalDAV calendars.",
+      "It asks for reading the vault's notes and files, changing them, your ICS feeds, your CalDAV calendars, and your Google Calendar.",
     ),
   ).toBeVisible();
   await pluginTab.getByRole("checkbox", { name: "Calendar" }).check();

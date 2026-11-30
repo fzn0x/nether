@@ -3,8 +3,9 @@
 // calendars are at another host than its address; Fastmail, whose
 // well-known address sends a request on to where it may not go; Nextcloud,
 // whose calendars' home holds an inbox, an outbox and lists of tasks; and
-// tokens a server no longer takes, answered 403 as RFC 6578 has it. Each
-// says the behaviour it assumes. Radicale's own answers are read in
+// tokens a server no longer takes, answered 403 as RFC 6578 has it; and
+// Google Calendar, whose principal and events Google's CalDAV guide names
+// under `/caldav/v2/<calendar>/`. Each says the behaviour it assumes. Radicale's own answers are read in
 // integration/caldav.test.ts.
 import type { Connection, HttpRequest, HttpResponse, Json } from "@nether/plugin-api";
 import { describe, expect, it } from "vitest";
@@ -520,6 +521,109 @@ function syncing(members: Map<string, string>, changes: () => HttpResponse) {
   ];
   return { connection: account(`${base}/dav/`, "Office"), calendar, routes };
 }
+
+/** A Google Calendar connection, at its owner's principal under Google's CalDAV. */
+function googleCalendar(): Connection {
+  return {
+    id: "g1",
+    service: "google-calendar",
+    name: "Google Calendar (ada@example.org)",
+    account: "ada@example.org",
+    address: "https://apidata.googleusercontent.com/caldav/v2/ada@example.org/user",
+    where: "device",
+  };
+}
+
+describe("Google Calendar's calendars", () => {
+  const base = "https://apidata.googleusercontent.com/caldav/v2";
+  const principal = `${base}/ada@example.org/user`;
+  const events = `${base}/ada@example.org/events`;
+  const report = at(
+    "REPORT",
+    events,
+    () =>
+      ok(
+        multistatus([
+          {
+            href: "/caldav/v2/ada%40example.org/events/a.ics",
+            props: `<d:getetag>"1"</d:getetag>${data(event("a", "Standup"))}`,
+          },
+        ]),
+      ),
+    "calendar-query",
+  );
+
+  // Assumed: the principal names itself and a home that lists each calendar, as RFC 4791 asks.
+  it("are found from the principal, as any CalDAV server's, at Google's host alone", async () => {
+    const routes: Route[] = [
+      at("PROPFIND", principal, () =>
+        ok(
+          multistatus([
+            {
+              href: "/caldav/v2/ada%40example.org/user",
+              props:
+                "<d:current-user-principal><d:href>/caldav/v2/ada%40example.org/user</d:href></d:current-user-principal>" +
+                "<c:calendar-home-set><d:href>/caldav/v2/</d:href></c:calendar-home-set>",
+            },
+          ]),
+        ),
+      ),
+      at("PROPFIND", `${base}/ada%40example.org/user`, () =>
+        ok(
+          multistatus([
+            {
+              href: "/caldav/v2/ada%40example.org/user",
+              props: "<c:calendar-home-set><d:href>/caldav/v2/</d:href></c:calendar-home-set>",
+            },
+          ]),
+        ),
+      ),
+      at("PROPFIND", `${base}/`, () =>
+        ok(
+          multistatus([
+            {
+              href: "/caldav/v2/ada%40example.org/events/",
+              props: `${calendarType()}<d:displayname>Ada</d:displayname><d:sync-token>s1</d:sync-token>`,
+            },
+          ]),
+        ),
+      ),
+    ];
+    const fake = fakeReach(googleCalendar(), routes);
+    const found = await discover(newSession(fake.reach, googleCalendar()));
+    expect(found).toEqual([
+      { href: `${base}/ada%40example.org/events/`, name: "Ada", token: "s1" },
+    ]);
+    expect(fake.asked).toEqual([]);
+  });
+
+  // Assumed: where Google lists no calendars at the home, the owner's own is at /events.
+  it("fall back to the owner's calendar, and read it as any CalDAV calendar", async () => {
+    const routes: Route[] = [
+      at("PROPFIND", principal, () => ({ status: 404, headers: {}, text: "" })),
+      report,
+    ];
+    const fake = fakeReach(googleCalendar(), routes);
+    const read = await refreshAccount(fake.reach, googleCalendar(), now);
+    expect(read.failed).toBeUndefined();
+    expect(read.calendars.map(({ href, name }) => [href, name])).toEqual([
+      [events, "ada@example.org"],
+    ]);
+    const shown = await calendars(fake.reach, { minutes: 15, now });
+    expect(shown.flatMap((each) => each.feed?.events.map((one) => one.title) ?? [])).toEqual([
+      "Standup",
+    ]);
+  });
+
+  it("say when Google refuses the token, and fall back from nothing else", async () => {
+    const fake = fakeReach(googleCalendar(), [
+      at("PROPFIND", principal, () => ({ status: 401, headers: {}, text: "" })),
+    ]);
+    await expect(discover(newSession(fake.reach, googleCalendar()))).rejects.toThrow(
+      caldavWords.refused,
+    );
+  });
+});
 
 describe("keeping an account in step", () => {
   it("reads only what changed since the token, and forgets what was removed", async () => {

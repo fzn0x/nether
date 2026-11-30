@@ -560,7 +560,7 @@ A plugin asks for what it needs in its manifest's `permissions`:
 | --- | --- |
 | `network` | Connect to `https:` and `wss:` addresses, and keep `https:` addresses in what it draws. Without it, every request it makes fails |
 | `vault:read` | List and read the vault's notes and files, and hear of the notes that change |
-| `vault:write` | Write notes, and move them to the trash |
+| `vault:write` | Write notes, add files, and move notes to the trash |
 | `connection:<service>` | Use the person's connections to a service, as `connection:ics`; only Nether's own plugins, for now |
 
 **Approval is this device's.** Turning a plugin on in the Plugins tab
@@ -590,6 +590,7 @@ for fails.
 | `readFile(path)` | `vault:read` | A file's bytes, as a `Uint8Array`, up to 20 MB |
 | `onChange(listener)` | `vault:read` | Calls `listener` with the paths of notes as they change |
 | `write(path, text)` | `vault:write` | Makes a note with that Markdown, or changes one to it |
+| `writeFile(path, bytes)` | `vault:write` | Adds a file that is not a note, a `Uint8Array` of up to 20 MB, at `path` or the first free name like it, as the app adds a pasted file, and gives the path it went to. It never writes over a file (API 0.1.4) |
 | `remove(path)` | `vault:write` | Moves a note to the vault's trash |
 
 ```js
@@ -601,7 +602,9 @@ await context.vault.write(
 ```
 
 A path is a note's or a file's path in the vault, with `/` between
-folders, as `Projects/Plan.md`; a note's ends in `.md`. No path reaches
+folders, as `Projects/Plan.md`; a note's ends in `.md`, and a file
+`writeFile` adds is not a note: `attachments/Chart 1.png` when
+`attachments/Chart.png` is taken. No path reaches
 a hidden folder, one whose name starts with a dot, as `.nether`, where
 the app keeps its own files, or `.obsidian`.
 
@@ -704,12 +707,13 @@ in the system's browser. Other plugins' HTML is cleaned as before.
 ## Versions
 
 The plugin API has its own version, apart from the app's. The app speaks
-API 0.1.3. A manifest's `api` is a range: `^0.1` takes any 0.1 version.
+API 0.1.4. A manifest's `api` is a range: `^0.1` takes any 0.1 version.
 Before 1.0, a new minor version may break plugins, so `^0.1` does not
 take 0.2; what the API gains before then raises its patch, so a plugin
 that uses connections asks for `^0.1.1`, and one that uses
-`connections.allow` for `^0.1.2`, and one that previews links for
-`^0.1.3`. From 1.0, `^1.2` takes any 1.x
+`connections.allow` for `^0.1.2`, one that previews links for
+`^0.1.3`, and one that adds files with `vault.writeFile` for `^0.1.4`.
+From 1.0, `^1.2` takes any 1.x
 from 1.2 on.
 
 ## From Obsidian

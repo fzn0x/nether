@@ -49,10 +49,16 @@ A server running more than one node without high availability says so in
 its log: their clients do not see each other's edits until they are
 stored.
 
+**Advanced permissions** wait for every node: **Features** does not turn
+them on while **Nodes** lists a node of an older version, and says which.
+An older node would read each custom role as the built-in role it starts
+from. Set on in the server's settings, the server says so in its log
+instead.
+
 ## Integrations
 
 **Integrations** sets your organization's own OAuth apps, which members
-connect their accounts at other services through: GitHub so far. Nether
+connect their accounts at other services through: GitHub and Google. Nether
 has no app of its own, and nothing passes through anyone else's. It is in
 every server, as **Features** is, since integrations are not an
 enterprise feature. It needs `NETHER_PUBLIC_URL`, which the callback
@@ -83,11 +89,43 @@ the app; connections made through it stay, until their tokens expire.
 the page shows it as set by them. Changing or removing the app is in the
 audit log as `integration.app_changed`, never its secret.
 
-**Advanced permissions** wait for every node: **Features** does not turn
-them on while **Nodes** lists a node of an older version, and says which.
-An older node would read each custom role as the built-in role it starts
-from. Set on in the server's settings, the server says so in its log
-instead.
+### Google
+
+One Google app connects both Google Calendar and Google Drive; each is
+its own consent, with its own scope. In the
+[Google Cloud console](https://console.cloud.google.com/), in a project of
+your organization's:
+
+1. Turn on the **Google Drive API** and the **CalDAV API**, in **APIs and
+   services**.
+2. On the **Google Auth platform** page, set up the app. Make it
+   **Internal** to your Google Workspace organization, or publish it: an
+   External app left in **Testing** ends its connections after 7 days, as
+   Google gives refresh tokens that expire then.
+3. Under **Data access**, the scopes the server asks for:
+   - Google Drive: `https://www.googleapis.com/auth/drive.readonly`, with
+     `openid` and `email`. Nether reads the Drive files members link,
+     and nothing else. Google's picker, which the narrower `drive.file`
+     would need, is a script of Google's that Nether does not run.
+   - Google Calendar: `https://www.googleapis.com/auth/calendar`, with
+     `openid` and `email`, as other CalDAV clients ask, since Google's
+     CalDAV names no narrower scope. It also lets an app change
+     calendars: Nether only reads.
+4. Under **Clients**, make a client of the **Web application** type, with
+   the **Callback address** this page shows as its authorized redirect
+   URI, as `https://nether.example.org/api/integrations/google/callback`.
+
+Then give its **Client ID** and **Client secret** here. The secret is
+never shown again. The server asks Google for a refresh token with each
+connection, refreshes tokens before they expire, one node at a time, and
+revokes a connection's grant at Google when it is removed or cancelled.
+**Remove** stops anyone connecting through the app; connections made
+through it stay, and stop working once their tokens expire.
+
+`NETHER_GOOGLE_CLIENT_ID` and `NETHER_GOOGLE_CLIENT_SECRET` in the
+server's settings set the app instead, and the page shows it as set by
+them. Changing or removing the app is in the audit log as
+`integration.app_changed`, never its secret.
 
 ## Usage
 

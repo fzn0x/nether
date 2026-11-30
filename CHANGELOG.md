@@ -125,6 +125,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   invitation that named it. Owners remove those outside in one step.
   `/api/me` gives each workspace's `sharingDomains`, and the audit log
   records `sharing.domains_changed` and the refusals (#221, part 6).
+- Google Calendar and Google Drive (ADR 0090, part 5). The Calendar
+  plugin reads Google Calendar through Google's CalDAV, as any CalDAV
+  account, and a new Google Drive plugin, off by default, previews links
+  to Docs, Sheets and Drive files with their name, kind, owner and when
+  they changed. Its **Copy into the note** puts a Doc there as Markdown,
+  a Sheet's first sheet as a table, or another file of up to 20 MB into
+  the vault's attachments folder, embedded, each under the link. On the
+  desktop, a person's own Google client of the Desktop type connects by
+  loopback with PKCE, and the app refreshes its token itself; on a
+  server, the console's Integrations page, or `NETHER_GOOGLE_CLIENT_ID`
+  and `NETHER_GOOGLE_CLIENT_SECRET`, sets the organization's Google app,
+  which connects each service with its own consent and scope. The
+  plugin API, now 0.1.4, gains `vault.writeFile` (#223, part 5).
 
 ### Changed
 

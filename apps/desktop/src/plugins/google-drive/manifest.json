@@ -1,0 +1,12 @@
+{
+  "id": "google-drive",
+  "name": "Google Drive",
+  "version": "1.0.0",
+  "api": "^0.1.4",
+  "description": "Previews links to Google Docs, Sheets and Drive files through your Google Drive connections, and copies a Doc, a Sheet's first sheet or a file into the note.",
+  "author": "Nether contributors",
+  "permissions": ["vault:read", "vault:write", "connection:google-drive"],
+  "contributes": {
+    "linkPreviews": [{ "id": "files", "hosts": ["docs.google.com", "drive.google.com"] }]
+  }
+}

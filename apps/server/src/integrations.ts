@@ -495,11 +495,11 @@ export function registerIntegrations(
       if (row === undefined) return fail(reply, 404, noConnection);
       const opened = secretOf(row);
       if (typeof opened === "string") return fail(reply, 409, opened);
-      const id = readText(row, "id");
+      const made = { id: readText(row, "id"), service: readText(row, "service") };
       // A token an app gave, refreshed before it expires (ADR 0090).
       let secret: ConnectionSecret;
       try {
-        secret = (await options.apps?.fresh(id, opened)) ?? opened;
+        secret = (await options.apps?.fresh(made, opened)) ?? opened;
       } catch (error) {
         return fail(reply, 502, error instanceof Error ? error.message : String(error));
       }
@@ -531,7 +531,7 @@ export function registerIntegrations(
         answer = await send(secret);
         // Refused, a token that refreshes is refreshed once, and asked again.
         if (answer.status === 401 && secret.refresh !== undefined && options.apps !== undefined) {
-          answer = await send(await options.apps.fresh(id, secret, true));
+          answer = await send(await options.apps.fresh(made, secret, true));
         }
       } catch (error) {
         if (error instanceof RequestRefused) return fail(reply, 502, error.message);

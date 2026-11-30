@@ -431,6 +431,10 @@ describe("startPlugin", () => {
       told.push(`remove ${path as string}`);
       return null;
     });
+    app.handle("vault.writeFile", (path, data) => {
+      told.push(`writeFile ${path as string} ${atob(data as string)}`);
+      return "attachments/pic 1.png";
+    });
     app.handle("vault.watch", () => {
       told.push("watch");
       return null;
@@ -456,6 +460,9 @@ describe("startPlugin", () => {
     expect(new TextDecoder().decode(await reached.readFile("pic.png"))).toBe("png");
     await reached.write("Ideas.md", "More.");
     await reached.remove("Ideas.md");
+    expect(await reached.writeFile("attachments/pic.png", new TextEncoder().encode("png"))).toBe(
+      "attachments/pic 1.png",
+    );
     const heard: string[] = [];
     const first = await reached.onChange((paths) => heard.push(`first ${paths.join()}`));
     const second = await reached.onChange((paths) => heard.push(`second ${paths.join()}`));
@@ -468,6 +475,7 @@ describe("startPlugin", () => {
     expect(told.filter((each) => !each.startsWith("hello") && each !== "ready")).toEqual([
       "write Ideas.md More.",
       "remove Ideas.md",
+      "writeFile attachments/pic.png png",
       "watch",
       "unwatch",
     ]);
@@ -704,6 +712,7 @@ describe("startPlugin", () => {
     const { app, pluginSide } = fakeApp();
     app.handle("vault.read", () => null);
     app.handle("vault.readFile", () => null);
+    app.handle("vault.writeFile", () => null);
     let reached: PluginContext["vault"] | undefined;
     const endpoint = await startPlugin(
       definePlugin({
@@ -715,6 +724,9 @@ describe("startPlugin", () => {
     );
     await expect(reached?.read("Ideas.md")).rejects.toThrow("The app gave no note.");
     await expect(reached?.readFile("pic.png")).rejects.toThrow("The app gave no file.");
+    await expect(reached?.writeFile("pic.png", new Uint8Array([1]))).rejects.toThrow(
+      "The app kept no file.",
+    );
     endpoint.close();
     app.close();
   });
