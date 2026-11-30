@@ -126,6 +126,7 @@ describe("share links", () => {
     expect(link.url).toMatch(/\/s#nether_link_[A-Za-z0-9_-]{43}$/);
     expect(link.password).toBe(true);
     expect(link.createdBy).toBe(admin.name);
+    expect(link).toMatchObject({ audience: "anyone", paused: false });
     const listed = await call(test, "GET", `/units/${unit}/links`, bearer(test.token));
     expect(listed.json<{ links: { id: string; url: string }[] }>().links).toEqual([
       expect.objectContaining({ id: link.id, url: link.url }),
@@ -133,10 +134,11 @@ describe("share links", () => {
     // The same link, copied again.
     const gone = await call(test, "DELETE", `/units/${unit}/links/${link.id}`, bearer(test.token));
     expect(gone.statusCode).toBe(204);
-    // With no data policy, links open at any level.
+    // With no data policy, links open at any level; with no sharing domains, for anyone.
     expect((await call(test, "GET", `/units/${unit}/links`, bearer(test.token))).json()).toEqual({
       links: [],
       policy: "on",
+      domains: null,
     });
   });
 
