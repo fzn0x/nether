@@ -258,6 +258,32 @@ describe("migrate", () => {
     ]);
   });
 
+  it("keeps a webhook's format, standard or slack, and its folder", async () => {
+    const db = await database();
+    await migrate(db);
+    const { rows } = await db.query(
+      `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'webhooks'
+          AND column_name IN ('format', 'folder')
+        ORDER BY column_name`,
+    );
+    expect(rows).toEqual([
+      { column_name: "folder", data_type: "text", is_nullable: "NO", column_default: "''::text" },
+      {
+        column_name: "format",
+        data_type: "text",
+        is_nullable: "NO",
+        column_default: "'standard'::text",
+      },
+    ]);
+    await expect(
+      db.query(
+        `INSERT INTO webhooks (id, workspace_id, maker_id, url, secret, events, format)
+         VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'https://x', 's', '{}', 'teams')`,
+      ),
+    ).rejects.toThrow();
+  });
+
   it("keeps the admin's OAuth apps, their secrets sealed, and connections begun through them", async () => {
     const db = await database();
     await migrate(db);
@@ -291,6 +317,7 @@ describe("migrate", () => {
       "integration_starts.tokens_box bytea YES",
       "integration_starts.user_id uuid NO",
       "integration_starts.verifier_box bytea NO",
+      "integration_starts.workspace_id uuid YES",
     ]);
     await expect(
       db.query(

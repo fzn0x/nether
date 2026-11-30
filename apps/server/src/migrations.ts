@@ -1102,6 +1102,24 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE link_visits ADD COLUMN user_id uuid REFERENCES users (id) ON DELETE CASCADE;
     `,
   },
+  {
+    version: 34,
+    name: "webhooks to Slack, and to a folder",
+    sql: `
+      -- What a webhook sends (ADR 0090): standard, Nether's signed JSON
+      -- (ADR 0060), or slack, the {"text"} Slack's and Mattermost's
+      -- incoming webhooks read, unsigned; and the folder whose notes alone
+      -- it tells of, empty for every note.
+      ALTER TABLE webhooks ADD COLUMN format text NOT NULL DEFAULT 'standard'
+        CHECK (format IN ('standard', 'slack'));
+      ALTER TABLE webhooks ADD COLUMN folder text NOT NULL DEFAULT '';
+
+      -- The workspace a start of Add to Slack makes a webhook for, through
+      -- the admin's Slack app; none for a connection's start.
+      ALTER TABLE integration_starts ADD COLUMN workspace_id uuid
+        REFERENCES workspaces (id) ON DELETE CASCADE;
+    `,
+  },
 ];
 
 /** The schema version this server writes and reads. */

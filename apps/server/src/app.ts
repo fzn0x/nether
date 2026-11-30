@@ -396,6 +396,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
       ...(services.mailer === undefined ? {} : { mailer: services.mailer }),
       log: app.log,
       permissions,
+      publicUrl: config.publicUrl,
     });
     // Its round ends before the database closes.
     app.addHook("onClose", () => webhooks.stop());
