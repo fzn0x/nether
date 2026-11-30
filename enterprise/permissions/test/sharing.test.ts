@@ -281,6 +281,8 @@ describe("a workspace's sharing domains", () => {
     expect((await open(before)).json()).toMatchObject({
       message:
         "This link is paused: its workspace now shares only within its domains. Ask for a new link.",
+      reason: "paused",
+      domains: ["example.org"],
     });
     const forDomains = await call(test, owner(test), "POST", `/units/${page}/links`, {
       level: "view",
@@ -291,10 +293,19 @@ describe("a workspace's sharing domains", () => {
     // Anonymous, unproved, outside: refused, each told why; the page is told to sign in.
     const anyone = await open(token);
     expect(anyone.statusCode).toBe(401);
-    expect(anyone.json()).toMatchObject({ signIn: true, domains: ["example.org"] });
+    expect(anyone.json()).toMatchObject({
+      reason: "sign_in_needed",
+      signIn: true,
+      domains: ["example.org"],
+    });
     const bea = await join(test, "bea@example.org", true);
     await test.db.query("UPDATE users SET email_proved_at = NULL WHERE id = $1", [bea.id]);
-    expect((await open(token, bea)).statusCode).toBe(403);
+    const unproved = await open(token, bea);
+    expect(unproved.statusCode).toBe(403);
+    expect(unproved.json()).toMatchObject({
+      reason: "address_not_proved",
+      domains: ["example.org"],
+    });
     expect(told(test, "share_link.opened").at(-1)).toMatchObject({
       outcome: "failure",
       reason: "address_not_proved",
@@ -305,6 +316,8 @@ describe("a workspace's sharing domains", () => {
     await share(test, ["example.org"]);
     expect((await open(token, otto)).json()).toMatchObject({
       message: "This workspace shares only with addresses at example.org.",
+      reason: "outside_domains",
+      domains: ["example.org"],
     });
 
     // Proved, at the domains: the visit is Bea's.
