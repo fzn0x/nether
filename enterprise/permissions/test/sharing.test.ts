@@ -324,9 +324,21 @@ describe("a workspace's sharing domains", () => {
     await test.db.query("UPDATE users SET deactivated_at = now() WHERE id = $1", [bea.id]);
     expect((await visit()).statusCode).toBe(403);
 
-    // The domains taken away, links for anyone open again.
+    // The domains taken away, links for anyone open again; a link for the
+    // domains stays a signed-in account's, any one, never anyone's.
     await share(test, []);
     expect((await open(before)).statusCode).toBe(200);
+    const anonymous = await open(token);
+    expect(anonymous.statusCode).toBe(401);
+    expect(anonymous.json()).toMatchObject({ message: "Sign in to open this link." });
+    expect(told(test, "share_link.opened").at(-1)).toMatchObject({
+      outcome: "failure",
+      reason: "sign_in_needed",
+    });
+    expect((await open(token, otto)).statusCode).toBe(200);
+    expect(told(test, "share_link.opened").at(-1)).toMatchObject({
+      actor: { kind: "account", id: otto.id },
+    });
   });
 
   it("let owners remove those outside them whose place is their own, keeping an owner", async () => {
