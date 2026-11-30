@@ -3,15 +3,25 @@ server that syncs it on a machine you control. Your notes stay plain
 Markdown files in a folder you choose, and the app works fully offline
 with no account.
 
-This release brings the desktop app to more machines, and more ways to
-install it. Windows 11 on Arm and Arm64 Linux have builds of their own.
-Windows has a portable zip, Fedora, openSUSE and other RPM systems have an
-rpm, and the AppImage and the Flatpak come for x64 and Arm64. One line in
-PowerShell or a terminal installs Nether, and so do Homebrew and Scoop.
+This release completes Nether's enterprise features, all free, and brings
+its first integrations.
 
-It also fixes a bug that could lose one device's version of a file in a
-vault, when two devices changed it at nearly the same time: both versions
-are kept now. Update every device.
+Workspaces get advanced permissions. Owners make custom roles that adjust
+a built-in one. Teamspaces and pages can be given to groups, a
+workspace's own or a directory's. And a workspace can keep its sharing
+within its email domains: invitations, access and share links stay there.
+
+Nether's own plugins now reach other services, each off until a vault
+turns it on. Calendars come from ICS feeds, CalDAV servers such as
+iCloud and Fastmail, and Google Calendar. GitHub issues and pull requests
+preview and list in notes. Google Docs and Sheets copy into a note. Slack
+messages and threads clip into one, and Slack channels hear of changed
+notes. Each connects with your own account, kept on your device or sealed
+on your server. Admins may bring their organization's own GitHub, Google
+and Slack apps.
+
+It also fixes a feature turned on in the console that could read as off
+for a few seconds, and two smaller bugs in comments and on Android.
 
 ## Get it
 
