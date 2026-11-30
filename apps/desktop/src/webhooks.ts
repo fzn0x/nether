@@ -2,7 +2,9 @@
 // owners and admins with the account's session: listed, added, changed,
 // turned off and on, given a new secret, tested and removed, with their
 // recent deliveries. A webhook's secret is in the answer that makes it or
-// gives it a new one, and never again.
+// gives it a new one, and never again. A webhook posts Nether's signed JSON
+// or, in Slack's format, a line of text, and tells of every note or of a
+// folder's; Add to Slack makes one through the admin's Slack app (ADR 0090).
 import { t } from "./messages.ts";
 import { ServerError, request } from "./server.ts";
 
@@ -11,9 +13,16 @@ type Fetch = typeof fetch;
 export const webhookEvents = ["note.created", "note.updated", "note.deleted"] as const;
 export type WebhookEvent = (typeof webhookEvents)[number];
 
+/** What a webhook sends: Nether's signed JSON, or Slack's and Mattermost's text. */
+export type WebhookFormat = "standard" | "slack";
+
 export interface Webhook {
   readonly id: string;
+  /** Its address; a Slack one's without its last part, which is its secret. */
   readonly url: string;
+  readonly format: WebhookFormat;
+  /** The folder whose notes alone it tells of; empty for every note. */
+  readonly folder: string;
   readonly events: readonly WebhookEvent[];
   readonly enabled: boolean;
   /** Since when its events fail with no success between; null while they arrive. */
@@ -40,6 +49,7 @@ export interface WebhookChange {
   readonly url?: string;
   readonly events?: readonly WebhookEvent[];
   readonly enabled?: boolean;
+  readonly folder?: string;
 }
 
 function record(value: unknown): Readonly<Record<string, unknown>> {
@@ -65,6 +75,8 @@ function webhookOf(value: unknown, base: string): Webhook {
   return {
     id: text(hook.id, base),
     url: text(hook.url, base),
+    format: hook.format === "slack" ? "slack" : "standard",
+    folder: typeof hook.folder === "string" ? hook.folder : "",
     events: Array.isArray(hook.events) ? hook.events.filter(isEvent) : [],
     enabled: hook.enabled === true,
     failingSince: textOrNull(hook.failingSince, base),
@@ -113,10 +125,16 @@ export async function addWebhook(
   workspaceId: string,
   url: string,
   events: readonly WebhookEvent[],
+  options: { readonly format?: WebhookFormat; readonly folder?: string } = {},
 ): Promise<{ readonly webhook: Webhook; readonly secret: string }> {
   const answer = await request(fetcher, base, path(workspaceId), {
     token: session,
-    body: { url, events },
+    body: {
+      url,
+      events,
+      ...(options.format === "slack" ? { format: options.format } : {}),
+      ...(options.folder === undefined || options.folder === "" ? {} : { folder: options.folder }),
+    },
   });
   return { webhook: webhookOf(answer, base), secret: text(record(answer).secret, base) };
 }
@@ -177,6 +195,50 @@ export async function removeWebhook(
   id: string,
 ): Promise<void> {
   await request(fetcher, base, path(workspaceId, `/${id}`), { method: "DELETE", token: session });
+}
+
+/** Whether the server's admin set up a Slack app, which Add to Slack goes through. */
+export async function slackOffered(
+  fetcher: Fetch,
+  base: string,
+  session: string,
+): Promise<boolean> {
+  const answer = record(await request(fetcher, base, "/api/integrations", { token: session }));
+  return answer.on === true && Array.isArray(answer.apps) && answer.apps.includes("slack");
+}
+
+/** Begins Add to Slack for a workspace: the address at Slack to open, and the start to wait on. */
+export async function startAddToSlack(
+  fetcher: Fetch,
+  base: string,
+  session: string,
+  workspaceId: string,
+): Promise<{ readonly id: string; readonly address: string }> {
+  const answer = record(
+    await request(fetcher, base, "/api/integrations/slack-webhook/start", {
+      token: session,
+      body: { workspace: workspaceId },
+    }),
+  );
+  return { id: text(answer.id, base), address: text(answer.address, base) };
+}
+
+/** How Add to Slack stands: waiting, asking on its page, or done, with why it did not add. */
+export async function addToSlackState(
+  fetcher: Fetch,
+  base: string,
+  session: string,
+  id: string,
+): Promise<{ readonly status: string; readonly message?: string }> {
+  const answer = record(
+    await request(fetcher, base, `/api/integrations/starts/${encodeURIComponent(id)}`, {
+      token: session,
+    }),
+  );
+  return {
+    status: text(answer.status, base),
+    ...(typeof answer.message === "string" ? { message: answer.message } : {}),
+  };
 }
 
 /** A webhook's last 50 events, the latest first. */
