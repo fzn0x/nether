@@ -509,23 +509,23 @@ neither reads nor uses a connection.
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/integrations` | `on`, `keepsConnections` and `http`, as the server's admin set them; `apps`, the admin's apps the account connects through, `github` and `google`; and the account's `connections`: each one's `id`, `service`, `name`, `account`, `address`, `web` and `origins`, never its secret |
+| `GET /api/integrations` | `on`, `keepsConnections` and `http`, as the server's admin set them; `apps`, the admin's apps the account connects through, `github`, `google` and `slack`; and the account's `connections`: each one's `id`, `service`, `name`, `account`, `address`, `web` and `origins`, never its secret |
 | `POST /api/integrations/connections` | Adds one: `service`, `ics` or `caldav`, `name`, `address`, and `user` and `password` where it needs them. The server checks it at the service first, and answers `201` with it, `400` for an address it does not reach, or `422` with `problem` when the service does not answer as one. 50 an account at most |
 | `PATCH /api/integrations/connections/{id}` | Renames it: `{ "name": "Work" }` |
 | `DELETE /api/integrations/connections/{id}` | Removes it, and its secret with it |
 | `POST /api/integrations/connections/{id}/origins` | Lets a CalDAV account reach another origin its server named: `{ "origin": "https://p42-caldav.icloud.com" }`, 20 at most |
 | `POST /api/integrations/connections/{id}/fetch` | The relay: sends a plugin's request, its `url`, `method`, `headers`, `body` and `as`, with the connection's secret, by the rules of [requests through the app](../plugins/#connections), and answers its `status`, the `headers` a plugin needs, and its `text` or `base64`. `502` says why it was not sent. 120 requests a minute an account |
 
-Connecting through the admin's app, GitHub's or Google's, takes three
+Connecting through the admin's app, GitHub's, Google's or Slack's, takes three
 more, and the console's two for instance admins. One Google app connects
 both of Google's services, each its own start, with its own scope:
 
 | Route | What it does |
 | --- | --- |
-| `POST /api/integrations/{service}/start` | Begins, for `github`, `google-calendar` or `google-drive`: `id`, the start to wait on, and `address`, the service's page to open, with a random `state` and a PKCE challenge. `409` where no app is set up |
+| `POST /api/integrations/{service}/start` | Begins, for `github`, `google-calendar`, `google-drive` or `slack`: `id`, the start to wait on, and `address`, the service's page to open, with a random `state` and a PKCE challenge. `409` where no app is set up |
 | `GET /api/integrations/starts/{id}` | How it stands: `waiting`, `asking`, `connected` with the new `connection`, or `cancelled`, `failed` or `expired` with a `message`. Ten minutes at most |
-| `GET /api/integrations/{app}/callback` | Where GitHub, at `github`, or Google, at `google`, sends the browser back. Taken once by its `state`, for one of that app's services alone; its page asks before anything is kept, and its answer is a form of its own |
-| `GET /api/instance/integrations` | The apps, `github` and `google`, each its `clientId`, whether it has a secret, its `url` (GitHub's alone), whether the environment pins it, and its `callback` address. Never a secret |
+| `GET /api/integrations/{app}/callback` | Where GitHub, at `github`, Google, at `google`, or Slack, at `slack`, sends the browser back. Taken once by its `state`, for one of that app's services alone; its page asks before anything is kept, and its answer is a form of its own |
+| `GET /api/instance/integrations` | The apps, `github`, `google` and `slack`, each its `clientId`, whether it has a secret, its `url` (GitHub's alone), whether the environment pins it, and its `callback` address. Never a secret |
 | `PUT` and `DELETE /api/instance/integrations/{app}` | Sets the app, `clientId`, `secret` and, for GitHub, `url`, or removes it. `409` when the environment pins it |
 
 Each address is checked as each request is sent, as a webhook's is: the

@@ -58,7 +58,7 @@ instead.
 ## Integrations
 
 **Integrations** sets your organization's own OAuth apps, which members
-connect their accounts at other services through: GitHub and Google. Nether
+connect their accounts at other services through: GitHub, Google and Slack. Nether
 has no app of its own, and nothing passes through anyone else's. It is in
 every server, as **Features** is, since integrations are not an
 enterprise feature. It needs `NETHER_PUBLIC_URL`, which the callback
@@ -123,6 +123,34 @@ revokes a connection's grant at Google when it is removed or cancelled.
 through it stay, and stop working once their tokens expire.
 
 `NETHER_GOOGLE_CLIENT_ID` and `NETHER_GOOGLE_CLIENT_SECRET` in the
+server's settings set the app instead, and the page shows it as set by
+them. Changing or removing the app is in the audit log as
+`integration.app_changed`, never its secret.
+
+### Slack
+
+At [api.slack.com/apps](https://api.slack.com/apps), create an app for
+your organization, **From scratch**:
+
+1. Under **OAuth & Permissions**, add the **Callback address** this page
+   shows to its **Redirect URLs**, as
+   `https://nether.example.org/api/integrations/slack/callback`.
+2. In **User Token Scopes**, add `channels:history`, `groups:history`,
+   `im:history`, `mpim:history`, `channels:read`, `groups:read` and
+   `users:read`, and no bot scopes: each connection acts as the member
+   who made it, and reads only what they may. Nether only reads.
+3. **Token rotation** is optional. With it on, tokens expire after twelve
+   hours, and the server refreshes them, one node at a time.
+4. For members in more than one workspace, turn on **Manage
+   Distribution**; otherwise the app is installed in your workspace alone.
+
+Then give its **Client ID** and **Client Secret**, from **Basic
+Information**, here. The secret is never shown again. The server asks for
+the user scopes alone, with PKCE, and revokes a connection's token at
+Slack when it is removed or cancelled. **Remove** stops anyone connecting
+through the app; connections made through it stay.
+
+`NETHER_SLACK_CLIENT_ID` and `NETHER_SLACK_CLIENT_SECRET` in the
 server's settings set the app instead, and the page shows it as set by
 them. Changing or removing the app is in the audit log as
 `integration.app_changed`, never its secret.

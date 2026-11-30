@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import rateLimit from "@fastify/rate-limit";
-import type { GooglePlace } from "@nether/integrations";
+import type { GooglePlace, SlackPlace } from "@nether/integrations";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { registerAi } from "./ai.ts";
@@ -115,6 +115,8 @@ export interface Services {
   readonly integrationsResolve?: Resolver;
   /** Where Google's OAuth and APIs are: Google's own, unless a test gives a fake's. */
   readonly googlePlace?: GooglePlace;
+  /** Where Slack's OAuth and Web API are: Slack's own, unless a test gives a fake's. */
+  readonly slackPlace?: SlackPlace;
   /**
    * What this node tells the server's other nodes, and hears from them
    * (ADR 0082): a test's, else the `ha` module's when its feature is on,
@@ -416,6 +418,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     pinned: config.integrationApps,
     events,
     ...(services.googlePlace === undefined ? {} : { google: services.googlePlace }),
+    ...(services.slackPlace === undefined ? {} : { slack: services.slackPlace }),
     ...(services.integrationsResolve === undefined
       ? {}
       : { resolve: services.integrationsResolve }),

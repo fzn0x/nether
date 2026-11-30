@@ -1,9 +1,10 @@
 // The services connections reach, as far as these parts of ADR 0090 build
-// them: ICS feeds, CalDAV, GitHub and Google. Each says how a connection to it is
+// them: ICS feeds, CalDAV, GitHub, Google and Slack. Each says how a connection to it is
 // made from what the person types, and how the app checks one before
 // keeping it, and learns whom it acts as.
 import type { ConnectionSecret, KeptConnection } from "./connections.ts";
 import { driveUserOf } from "./google.ts";
+import { readWho, refusedErrors } from "./slack.ts";
 import { type Answer, RequestRefused, sendRequest } from "./requests.ts";
 
 /** What the person types for an ICS feed. */
@@ -184,10 +185,14 @@ export function caldavStarts(address: string): readonly string[] {
   return pathname === "/" && search === "" ? ["/.well-known/caldav", ""] : [""];
 }
 
-/** What a check found: why the connection does not work, or whom it acts as when the service says. */
+/**
+ * What a check found: why the connection does not work, or whom it acts as
+ * when the service says, and its web host where the account says which,
+ * as a Slack workspace's.
+ */
 export type Checked =
-  | { readonly problem: CheckProblem; readonly account?: undefined }
-  | { readonly problem?: undefined; readonly account?: string };
+  | { readonly problem: CheckProblem; readonly account?: undefined; readonly web?: undefined }
+  | { readonly problem?: undefined; readonly account?: string; readonly web?: string };
 
 /** Checks a connection before the app keeps it; undefined when it works. */
 export async function checkConnection(
@@ -211,17 +216,19 @@ export async function identify(
     ? { account: found }
     : found === undefined
       ? {}
-      : { problem: found };
+      : "account" in found
+        ? found
+        : { problem: found };
 }
 
-/** A check's problem, or the account a service named, or nothing to say when it works. */
+/** A check's problem, or the account a service named, with its web host, or nothing to say when it works. */
 async function checked(
   connection: KeptConnection,
   secret: ConnectionSecret,
   fetch: typeof globalThis.fetch,
   http: boolean,
-): Promise<CheckProblem | string | undefined> {
-  const send = (url: string, method: "GET" | "PROPFIND", body?: string): Promise<Answer> =>
+): Promise<CheckProblem | string | { readonly account: string; readonly web: string } | undefined> {
+  const send = (url: string, method: "GET" | "POST" | "PROPFIND", body?: string): Promise<Answer> =>
     sendRequest({
       connection,
       secret,
@@ -258,6 +265,27 @@ async function checked(
       if (answer.status === 401 || answer.status === 403) return { problem: "unauthorized" };
       if (answer.status !== 200) return { problem: "status", status: answer.status };
       return loginOf(answer.text) ?? { problem: "status", status: answer.status };
+    }
+    if (connection.service === "slack") {
+      // Slack answers 200 always, and `ok` says whether the token works; `auth.test` names whom, and where.
+      const answer = await send("auth.test", "POST");
+      if (answer.status !== 200) return { problem: "status", status: answer.status };
+      let body: unknown;
+      try {
+        body = JSON.parse(answer.text ?? "");
+      } catch {
+        return { problem: "status", status: answer.status };
+      }
+      const who = readWho(body);
+      if (who !== undefined) return { account: who.user, web: who.web };
+      const error = (body as { error?: unknown } | null)?.error;
+      if (typeof error === "string" && refusedErrors.includes(error)) {
+        return { problem: "unauthorized" };
+      }
+      return {
+        problem: "unreachable",
+        message: `Slack said ${typeof error === "string" ? error : "nothing it could name"}.`,
+      };
     }
     if (connection.service === "google-drive") {
       // Drive answers who the token is at about's user.

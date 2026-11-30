@@ -203,6 +203,11 @@ from the same file, such as:
   [admin console](../admin/#google), or here with
   `NETHER_GOOGLE_CLIENT_ID` and `NETHER_GOOGLE_CLIENT_SECRET`. It needs
   `NETHER_PUBLIC_URL` and `NETHER_SECRET_KEY` too.
+- **Slack through your organization's app**: create a Slack app with
+  user token scopes alone, and set it in the
+  [admin console](../admin/#slack), or here with
+  `NETHER_SLACK_CLIENT_ID` and `NETHER_SLACK_CLIENT_SECRET`. It needs
+  `NETHER_PUBLIC_URL` and `NETHER_SECRET_KEY` too.
 - **AI locked to your own endpoints**: with **Data policies** on,
   `NETHER_AI_ENDPOINTS=https://llm.example.com/v1` keeps every Nether app
   to that address for your server's workspaces, or the admin console sets

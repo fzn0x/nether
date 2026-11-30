@@ -1,6 +1,6 @@
 ---
 title: Integrations
-description: How to connect Nether to your other services, from calendars of ICS feeds, CalDAV accounts and Google Calendar, whose events show in your daily notes, to GitHub and Google Drive, whose links preview in your notes, with every secret kept in your system's keychain or sealed on your server.
+description: How to connect Nether to your other services, from calendars of ICS feeds, CalDAV accounts and Google Calendar, whose events show in your daily notes, to GitHub, Google Drive and Slack, whose links preview in your notes, with every secret kept in your system's keychain or sealed on your server.
 ---
 
 Nether's integrations bring what you keep at other services into your
@@ -8,7 +8,9 @@ notes. The events of an ICS feed, of the calendars of a CalDAV account,
 and of Google Calendar show beside a note and in your daily notes;
 GitHub's issues and pull requests preview where you link them, and list
 in a note; Google Docs, Sheets and Drive files preview where you link
-them, and copy into a note. Slack comes next, as the
+them, and copy into a note; Slack's messages preview where you link
+them, and clip into a note as a quote. Slack's notifications of changed
+notes come next, as the
 [roadmap](https://github.com/fzn0x/nether/blob/main/docs/roadmap.md)
 says.
 
@@ -302,6 +304,73 @@ it kept.
 
 Slides, forms, drawings and folders preview, and copy nothing. What was
 copied is the note's, and does not follow the file at Google.
+
+## Slack
+
+### Connecting Slack
+
+A Slack connection acts as you in one workspace, and reads the
+conversations you are in. Nether only reads.
+
+**On your server**, where its admin set up a Slack app: click **Connect
+with Slack through nether.example.org** in the server's section of the
+tab. Your browser opens Slack, where you pick the workspace and let the
+server's app read for you. Then a page of your server asks: "Connect
+Slack account ada at acme.slack.com to ada@example.org on
+nether.example.org?" Click **Connect** only if you just asked for it in
+Nether, then go back to the app. **Cancel**, or ten minutes with no
+answer, connects nothing, and the server revokes Slack's token. In the
+web app, this is the only way.
+
+**In the desktop app, on this device**, with a Slack app of your own,
+since Slack allows no app on your computer to sign in by itself:
+
+1. At [api.slack.com/apps](https://api.slack.com/apps), click **Create
+   New App**, **From scratch**, and choose your workspace.
+2. Under **OAuth & Permissions**, in **User Token Scopes**, add
+   `channels:history`, `groups:history`, `im:history`,
+   `mpim:history`, `channels:read`, `groups:read` and `users:read`.
+   Add no bot scopes.
+3. Click **Install to Workspace**, and allow it. A workspace may need its
+   admin's approval first.
+4. Copy the **User OAuth Token**, which starts with `xoxp-`.
+5. In Nether's Connections tab, click **Add a Slack token**, paste it,
+   and click **Check and add**.
+
+Nether asks Slack whom the token is, and names the connection by its
+workspace, as "Slack (acme)". The token is kept in the keychain.
+**Remove** forgets it; to end it at Slack too, remove the app from your
+workspace there.
+
+Turn on **Slack** in the **Plugins** tab of a vault's settings, under
+**Integrations**. It asks for your Slack account, and to read and change
+the vault's notes, to clip into a note when you ask.
+
+### Previews and clips of messages
+
+A link to a Slack message alone on its line, as Slack's **Copy link**
+gives it, `<https://acme.slack.com/archives/C0123/p1763373720000100>`,
+shows as a card: who wrote it, its channel, when, how many replies it
+has, and the start of its text. It is read through your connection to
+that workspace. The card is kept in the vault, outside its notes, and
+asked again when its note opens, once an hour at most; offline, it shows
+what it kept.
+
+**Clip into the note** puts the message in the link's place, as a quote
+any Markdown app reads, and Obsidian shows as a callout:
+
+```markdown
+> [!quote] Ada Lovelace in #launch, 2026-11-17 10:02
+> We ship on **Friday**.
+> [Open in Slack](https://acme.slack.com/archives/C0123/p1763373720000100)
+```
+
+**Clip the thread**, on a message that starts a thread or is in one,
+puts the whole thread there instead, each reply under its author and
+time, up to 1,000 messages. Slack's own marks become Markdown: bold,
+italics, strikes, code, links, and the people and channels mentioned, by
+their names. Times are in your computer's time zone. What was clipped is
+the note's, and does not follow the message at Slack.
 
 ## Where integrations run
 

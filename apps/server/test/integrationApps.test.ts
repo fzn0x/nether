@@ -10,9 +10,12 @@
 // OAuth and API documentation shows: one app for Google Calendar and Google
 // Drive, each its own scope, an ID token naming the email, Google
 // Calendar's CalDAV principal and Drive's about checked before the page
-// asks, and refresh tokens Google keeps.
+// asks, and refresh tokens Google keeps. And a fake Slack, answering as
+// its OAuth v2 and Web API documentation shows: 200 with `ok`, a user
+// token in `authed_user` that rotates, and `auth.test` naming the person
+// and the workspace's host.
 import { createHash } from "node:crypto";
-import type { GooglePlace } from "@nether/integrations";
+import type { GooglePlace, SlackPlace } from "@nether/integrations";
 import { type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
@@ -31,7 +34,11 @@ type Test = TestServer & SetUp;
 
 const publicUrl = "https://nether.example.org";
 
-async function start(env: Record<string, string> = {}, googlePlace?: GooglePlace): Promise<Test> {
+async function start(
+  env: Record<string, string> = {},
+  googlePlace?: GooglePlace,
+  slackPlace?: SlackPlace,
+): Promise<Test> {
   running = await startServer({
     env: {
       NETHER_SECRET_KEY: Buffer.alloc(32, 8).toString("base64"),
@@ -40,6 +47,7 @@ async function start(env: Record<string, string> = {}, googlePlace?: GooglePlace
       ...env,
     },
     ...(googlePlace === undefined ? {} : { googlePlace }),
+    ...(slackPlace === undefined ? {} : { slackPlace }),
   });
   return { ...running, ...(await setUp(running)) };
 }
@@ -185,6 +193,14 @@ describe("the admin's apps", () => {
           url: "",
           callback: `${publicUrl}/api/integrations/google/callback`,
         },
+        {
+          service: "slack",
+          pinned: false,
+          clientId: "",
+          hasSecret: false,
+          url: "",
+          callback: `${publicUrl}/api/integrations/slack/callback`,
+        },
       ],
     });
     expect(listed.body).not.toContain("s3cret");
@@ -235,6 +251,7 @@ describe("the admin's apps", () => {
         url: "https://github.example.org",
       }),
       expect.objectContaining({ service: "google", pinned: false }),
+      expect.objectContaining({ service: "slack", pinned: false }),
     ]);
     expect((await setApp(test, "https://github.com")).statusCode).toBe(409);
   });
@@ -721,6 +738,231 @@ describe("Google's app", () => {
     });
     expect(elsewhere.statusCode).toBe(400);
     expect(elsewhere.body).toContain("This start has ended, or was answered already.");
+    const { rows } = await test.db.query("SELECT count(*) AS count FROM integration_connections");
+    expect(Number(rows[0]?.count)).toBe(0);
+  });
+});
+
+/** Slack, as its OAuth v2 and Web API documentation show them: `ok` in every answer, and user tokens that rotate. */
+async function fakeSlack() {
+  const heard: {
+    readonly path: string;
+    readonly body: string;
+    readonly authorization: string | undefined;
+  }[] = [];
+  let tokens = 0;
+  let challenge = "";
+  const state = { expiresIn: 43_200, refuseNext: false };
+  const server = createServer((request, response) => {
+    let text = "";
+    request.on("data", (chunk: Buffer) => (text += chunk.toString("utf8")));
+    request.on("end", () => {
+      const path = request.url ?? "";
+      heard.push({ path, body: text, authorization: request.headers.authorization });
+      const json = (value: unknown) =>
+        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(value));
+      if (path === "/api/oauth.v2.access") {
+        const form = Object.fromEntries(new URLSearchParams(text));
+        if (form.client_secret !== "s3cret") return json({ ok: false, error: "invalid_client" });
+        tokens++;
+        const user = {
+          access_token: `stok${String(tokens)}`,
+          refresh_token: `sref${String(tokens)}`,
+          expires_in: state.expiresIn,
+          token_type: "user",
+        };
+        if (form.grant_type === "refresh_token") {
+          // A rotating token's refresh token is spent once.
+          if (form.refresh_token !== `sref${String(tokens - 1)}`) {
+            return json({ ok: false, error: "invalid_refresh_token" });
+          }
+          return json({ ok: true, ...user });
+        }
+        if (
+          createHash("sha256")
+            .update(form.code_verifier ?? "")
+            .digest("base64url") !== challenge
+        ) {
+          return json({ ok: false, error: "invalid_code_verifier" });
+        }
+        return json({ ok: true, app_id: "A0123", authed_user: { id: "U0123", ...user } });
+      }
+      if (path === "/api/auth.test") {
+        return json({
+          ok: true,
+          url: "https://acme.slack.com/",
+          team: "Acme",
+          user: "ada",
+          team_id: "T0123",
+          user_id: "U0123",
+        });
+      }
+      if (path === "/api/auth.revoke") return json({ ok: true, revoked: true });
+      if (path.startsWith("/api/conversations.replies")) {
+        if (state.refuseNext) {
+          state.refuseNext = false;
+          return json({ ok: false, error: "token_expired" });
+        }
+        return json({
+          ok: true,
+          messages: [{ ts: "1763373720.000100", text: "We ship on Friday." }],
+        });
+      }
+      return json({ ok: false, error: "unknown_method" });
+    });
+  });
+  fakes.push(server);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const origin = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+  const place: SlackPlace = { authorize: `${origin}/oauth/v2/authorize`, api: `${origin}/api/` };
+  return {
+    origin,
+    place,
+    heard,
+    state,
+    setChallenge(value: string) {
+      challenge = value;
+    },
+  };
+}
+
+describe("Slack's app", () => {
+  it("connects a person by a user token, asks on the page, refreshes the rotating token and revokes it", async () => {
+    const fake = await fakeSlack();
+    const test = await start({}, undefined, fake.place);
+    const set = await test.server.inject({
+      method: "PUT",
+      url: "/api/instance/integrations/slack",
+      headers: bearer(test.token),
+      payload: { clientId: "123.456", secret: "s3cret" },
+    });
+    expect(set.statusCode).toBe(204);
+    const members = await test.server.inject({
+      method: "GET",
+      url: "/api/integrations",
+      headers: bearer(test.token),
+    });
+    expect(members.json<{ apps: string[] }>().apps).toEqual(["slack"]);
+    // The token expires within the minute, so the relay's first request refreshes it.
+    fake.state.expiresIn = 30;
+    const started = await test.server.inject({
+      method: "POST",
+      url: "/api/integrations/slack/start",
+      headers: bearer(test.token),
+    });
+    expect(started.statusCode).toBe(201);
+    const { id, address } = started.json<{ id: string; address: string }>();
+    const asked = new URL(address);
+    expect(asked.origin + asked.pathname).toBe(`${fake.origin}/oauth/v2/authorize`);
+    expect(Object.fromEntries(asked.searchParams)).toMatchObject({
+      client_id: "123.456",
+      redirect_uri: `${publicUrl}/api/integrations/slack/callback`,
+      user_scope:
+        "channels:history,groups:history,im:history,mpim:history,channels:read,groups:read,users:read",
+      code_challenge_method: "S256",
+    });
+    expect(asked.searchParams.has("scope")).toBe(false);
+    fake.setChallenge(asked.searchParams.get("code_challenge") ?? "");
+    const state = asked.searchParams.get("state") ?? "";
+    const callback = await test.server.inject({
+      method: "GET",
+      url: `/api/integrations/slack/callback?code=c0de&state=${encodeURIComponent(state)}`,
+    });
+    expect(callback.statusCode).toBe(200);
+    expect(callback.body).toContain(
+      "Connect Slack account <strong>ada</strong> at acme.slack.com to <strong>Ada@Example.org</strong> on nether.example.org?",
+    );
+    expect(Object.fromEntries(new URLSearchParams(fake.heard[0]?.body))).toMatchObject({
+      client_id: "123.456",
+      client_secret: "s3cret",
+      code: "c0de",
+      redirect_uri: `${publicUrl}/api/integrations/slack/callback`,
+    });
+    expect(fake.heard[1]).toMatchObject({ path: "/api/auth.test", authorization: "Bearer stok1" });
+    const connected = await answer(test, id, callback.body, "connect");
+    expect(connected.body).toContain("Slack account ada is connected.");
+    const listed = await test.server.inject({
+      method: "GET",
+      url: "/api/integrations",
+      headers: bearer(test.token),
+    });
+    const [made] = listed.json<{ connections: { id: string }[] }>().connections;
+    expect(made).toEqual({
+      id: expect.any(String) as string,
+      service: "slack",
+      name: "Slack (acme)",
+      account: "ada",
+      address: `${fake.origin}/api/`,
+      web: "acme.slack.com",
+      origins: [fake.origin],
+    });
+    expect(listed.body).not.toContain("stok1");
+    const relay = () =>
+      test.server.inject({
+        method: "POST",
+        url: `/api/integrations/connections/${made?.id ?? ""}/fetch`,
+        headers: bearer(test.token),
+        payload: {
+          url: "conversations.replies?channel=C0123&ts=1763373720.000100",
+          method: "GET",
+          headers: {},
+          as: "text",
+        },
+      });
+    fake.state.expiresIn = 43_200;
+    expect((await relay()).json()).toMatchObject({ status: 200 });
+    const refreshed = fake.heard.find((each) => each.body.includes("grant_type=refresh_token"));
+    expect(Object.fromEntries(new URLSearchParams(refreshed?.body))).toMatchObject({
+      refresh_token: "sref1",
+      client_secret: "s3cret",
+    });
+    expect(fake.heard.at(-1)?.authorization).toBe("Bearer stok2");
+    // Removed, its token is revoked at Slack.
+    const removed = await test.server.inject({
+      method: "DELETE",
+      url: `/api/integrations/connections/${made?.id ?? ""}`,
+      headers: bearer(test.token),
+    });
+    expect(removed.statusCode).toBe(204);
+    expect(fake.heard.at(-1)).toMatchObject({
+      path: "/api/auth.revoke",
+      authorization: "Bearer stok2",
+    });
+  });
+
+  it("is pinned by the environment, and keeps nothing on Cancel", async () => {
+    const fake = await fakeSlack();
+    const test = await start(
+      { NETHER_SLACK_CLIENT_ID: "123.456", NETHER_SLACK_CLIENT_SECRET: "s3cret" },
+      undefined,
+      fake.place,
+    );
+    const refused = await test.server.inject({
+      method: "PUT",
+      url: "/api/instance/integrations/slack",
+      headers: bearer(test.token),
+      payload: { clientId: "x", secret: "y" },
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.body).toContain("NETHER_SLACK_CLIENT_ID and NETHER_SLACK_CLIENT_SECRET");
+    const started = await test.server.inject({
+      method: "POST",
+      url: "/api/integrations/slack/start",
+      headers: bearer(test.token),
+    });
+    const { id, address } = started.json<{ id: string; address: string }>();
+    const asked = new URL(address);
+    fake.setChallenge(asked.searchParams.get("code_challenge") ?? "");
+    const callback = await test.server.inject({
+      method: "GET",
+      url: `/api/integrations/slack/callback?code=c0de&state=${encodeURIComponent(asked.searchParams.get("state") ?? "")}`,
+    });
+    const cancelled = await answer(test, id, callback.body, "cancel");
+    expect(cancelled.body).toContain("Nothing was connected, and Slack's token was revoked.");
+    expect(fake.heard.at(-1)).toMatchObject({
+      path: "/api/auth.revoke",
+      authorization: "Bearer stok1",
+    });
     const { rows } = await test.db.query("SELECT count(*) AS count FROM integration_connections");
     expect(Number(rows[0]?.count)).toBe(0);
   });

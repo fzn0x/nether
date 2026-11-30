@@ -20,6 +20,7 @@ import mermaid from "./mermaid/manifest.json";
 import outline from "./outline/manifest.json";
 import pdf from "./pdf/manifest.json";
 import query from "./query/manifest.json";
+import slack from "./slack/manifest.json";
 import tags from "./tags/manifest.json";
 
 /**
@@ -53,4 +54,5 @@ export const builtinPlugins: readonly BuiltinPlugin[] = [
   { manifest: calendar, apart: () => apartCode("calendar"), off: true },
   { manifest: github, apart: () => apartCode("github"), off: true },
   { manifest: googleDrive, apart: () => apartCode("google-drive"), off: true },
+  { manifest: slack, apart: () => apartCode("slack"), off: true },
 ];

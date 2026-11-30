@@ -1,0 +1,12 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "version": "1.0.0",
+  "api": "^0.1.3",
+  "description": "Previews links to Slack messages through your Slack connections, and clips a message or its thread into the note as a quote.",
+  "author": "Nether contributors",
+  "permissions": ["vault:read", "vault:write", "connection:slack"],
+  "contributes": {
+    "linkPreviews": [{ "id": "messages", "hosts": ["*.slack.com"], "connections": true }]
+  }
+}

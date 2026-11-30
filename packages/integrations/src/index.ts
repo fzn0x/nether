@@ -46,6 +46,23 @@ export {
   revokeGoogle,
 } from "./google.ts";
 export {
+  type SlackInput,
+  type SlackPlace,
+  SlackRefused,
+  type SlackStart,
+  type SlackTokens,
+  type SlackWho,
+  readWho,
+  refusedErrors,
+  revokeSlack,
+  slack,
+  slackAuthorizeUrl,
+  slackConnection,
+  slackScopes,
+  slackTokens,
+  slackWho,
+} from "./slack.ts";
+export {
   type AccountInput,
   type CheckProblem,
   type Checked,

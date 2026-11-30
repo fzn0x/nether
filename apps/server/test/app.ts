@@ -3,7 +3,7 @@ import type { EnterpriseModule } from "../src/enterprise.ts";
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import type { Redis } from "ioredis";
-import type { GooglePlace } from "@nether/integrations";
+import type { GooglePlace, SlackPlace } from "@nether/integrations";
 import { buildApp } from "../src/app.ts";
 import { connectRedis } from "../src/redis.ts";
 import { readConfig } from "../src/config.ts";
@@ -83,6 +83,8 @@ export async function startServer(
     integrationsResolve?: Resolver;
     /** Where the server reaches Google: a fake's. */
     googlePlace?: GooglePlace;
+    /** Where the server reaches Slack: a fake's. */
+    slackPlace?: SlackPlace;
     resolveTxt?: TxtResolver;
     enterpriseModules?: readonly EnterpriseModule[];
     /** What the server queries instead of the test's database, as one that delays answers. */
@@ -112,6 +114,7 @@ export async function startServer(
       ? {}
       : { integrationsResolve: options.integrationsResolve }),
     ...(options.googlePlace === undefined ? {} : { googlePlace: options.googlePlace }),
+    ...(options.slackPlace === undefined ? {} : { slackPlace: options.slackPlace }),
     ...(options.resolveTxt === undefined ? {} : { resolveTxt: options.resolveTxt }),
     ...(options.bus === undefined ? {} : { bus: options.bus }),
     ...(options.readiness === undefined ? {} : { readiness: options.readiness }),
