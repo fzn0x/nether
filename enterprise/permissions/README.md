@@ -22,7 +22,9 @@ and off until an instance admin turns **Advanced permissions** on, or
 - **The console**: `src/console.ts`, a directory's groups offered to
   workspaces for access alone, and what turning the feature off changes.
 
-Still to come here, in its part of ADR 0089: sharing within a
-workspace's domains.
+- **Sharing domains**: `src/sharing.ts`, the owners' domains and Remove
+  those outside, and the console's domains for every workspace and for
+  one set apart. Core holds the rules wherever access is given, in
+  `apps/server/src/sharing.ts`.
 
 Roadmap: Phase 5, enterprise, mobile and scale.

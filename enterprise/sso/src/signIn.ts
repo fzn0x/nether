@@ -18,6 +18,7 @@ import {
   readTextOrNull,
 } from "@nether/server/src/db.ts";
 import { type ServerEvents, accountActor, originOf } from "@nether/server/src/events.ts";
+import type { Permissions } from "@nether/server/src/places.ts";
 import { emailField, fail, limitByAddress } from "@nether/server/src/http.ts";
 import {
   type OidcClient,
@@ -69,6 +70,8 @@ export interface SignInContext {
   readonly guards: SignInGuards;
   /** What single sign-on requires. */
   readonly enforcement: Enforcement;
+  /** Advanced permissions, whose sharing domains an invitation is accepted within (ADR 0089). */
+  readonly permissions?: Permissions;
 }
 
 /** The setting that lets the console's providers be on a private network. */
@@ -114,7 +117,7 @@ interface Params {
 }
 
 export function registerSignIn(app: FastifyInstance, context: SignInContext): void {
-  const { db, config, whenOn, events, guards, enforcement } = context;
+  const { db, config, whenOn, events, guards, enforcement, permissions } = context;
   const clients = oidcClients(app, config);
   const seal = sealOf(config);
 
@@ -175,6 +178,7 @@ export function registerSignIn(app: FastifyInstance, context: SignInContext): vo
           readTextOrNull(flow, "invitation_hash"),
           events,
           originOf(request),
+          permissions,
         );
         if ("error" in resolved) return resolved;
         // Told now, while the browser is still here, rather than when the app

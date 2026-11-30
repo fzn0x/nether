@@ -55,7 +55,7 @@ export function registerAttachments(
       );
       return undefined;
     }
-    const visit = await visitOf(db, policies, visitToken(request.headers.cookie));
+    const visit = await visitOf(db, policies, permissions, visitToken(request.headers.cookie));
     if (visit !== undefined) {
       readable.set(request, (workspace) => Promise.resolve(workspace === visit.workspace));
       return undefined;

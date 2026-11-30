@@ -398,7 +398,13 @@ export function registerGroups(app: FastifyInstance, context: EnterpriseContext)
             },
             originOf(request),
           );
-          return groupChanged(tx, group, [user], { actor, origin: originOf(request) }, events);
+          return groupChanged(
+            tx,
+            group,
+            [user],
+            { actor, origin: originOf(request), permissions },
+            events,
+          );
         });
         for (const person of closing) disconnect(person);
         return adding ? { group: id, user } : reply.code(204).send();

@@ -728,6 +728,31 @@ directories' groups to a workspace for access alone: choose the group and
 the workspace, then **Offer the group**. **Take back** ends an offer, and
 its grants there go with it unless the group is placed there too.
 
+**A workspace may share only within its email domains.** Its owners set
+them; you may set them for every workspace, or for one set apart, which
+holds over its owners', and set a workspace apart with none to let it
+share with anyone. A domain matches exactly: `example.com` does not allow
+`eu.example.com`. While a workspace has domains, no one gains access whose
+address is outside them:
+
+- an invitation names an address at them, and is accepted only by one; one
+  made before with no address asks for a new one;
+- a grant goes only to an address at them, and groups' places and grants
+  reach only their members at them, settled again as the domains change;
+- a share link opens only for someone signed in whose address is at them
+  and proved, and the visit is theirs: it ends when their account is
+  deactivated. Links for anyone are paused until the domains go.
+
+An address is proved by a sign-in with an emailed code, a provider that
+vouches for it, a directory that manages the account, or an invitation
+that named it. What was given before the domains stays: **Remove those
+outside** takes away the places of everyone outside them whose place is
+their own, keeping an active owner. Published sites are public, and the
+domains do not touch them.
+
+The apps' **Workspace members** dialog and the console's **Permissions**
+page set the domains in a later release; the server's routes have them now.
+
 ## Audit logs
 
 With **Audit logs** on, the server keeps a log of every sign-in, permission

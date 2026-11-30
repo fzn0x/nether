@@ -21,9 +21,10 @@ import * as client from "openid-client";
 import type { OidcConfig } from "./config.ts";
 import { type Database, type Queryable, readBoolean, readText, readTextOrNull } from "./db.ts";
 import { emailKey, fail, limitByAddress, tokenField } from "./http.ts";
-import { acceptInvitation, invites, openInvitation } from "./invitations.ts";
+import { acceptInvitation, invites, openInvitation, outsideRefusal } from "./invitations.ts";
+import type { Permissions } from "./places.ts";
 import type { CheckedFetch } from "./outbound.ts";
-import { deactivatedMessage, deactivatedRefusal, isDeactivated } from "./accounts.ts";
+import { deactivatedMessage, deactivatedRefusal, isDeactivated, proveAddress } from "./accounts.ts";
 import { type NewSession, newToken, startSession, tokenHash } from "./sessions.ts";
 import { type EventOrigin, type ServerEvents, accountActor, originOf } from "./events.ts";
 import { SignInRefused, signInGuards } from "./signIns.ts";
@@ -41,6 +42,8 @@ export type OidcError =
   | "invitation"
   | "other_address"
   | "provider_error"
+  /** The invitation's workspace shares only within domains the address is outside (ADR 0089). */
+  | "outside_domains"
   /** The account signs in through another provider, as single sign-on requires (ADR 0080). */
   | "sso_required";
 
@@ -253,6 +256,7 @@ export function registerOidc(
   oidc: OidcConfig,
   publicUrl: string,
   events: ServerEvents,
+  permissions: Permissions,
 ): void {
   const guards = signInGuards(db);
   const provider = oidcClient(
@@ -322,6 +326,10 @@ export function registerOidc(
       ]);
     }
 
+    // The provider's verified address, while it is the account's, is proved (ADR 0089).
+    if (person.emailVerified && person.email !== undefined) {
+      await proveAddress(tx, userId, person.email);
+    }
     // A deactivated account accepts none: redeeming refuses it (ADR 0085).
     if (invitation === undefined || (await isDeactivated(tx, userId))) {
       return { userId, workspaceId: null };
@@ -331,6 +339,10 @@ export function registerOidc(
       email = readText(rows[0], "email");
     }
     if (!invites(invitation, email)) return { error: "other_address" };
+    // While its workspace has sharing domains, only an address at them accepts (ADR 0089).
+    if ((await outsideRefusal(tx, permissions, invitation, email)) !== undefined) {
+      return { error: "outside_domains" };
+    }
     const workspace = await acceptInvitation(tx, invitation, userId, events, origin);
     return { userId, workspaceId: workspace.id };
   }

@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import {
   type AccountChanger,
   deactivateAccount,
+  proveAddress,
   reactivateAccount,
 } from "@nether/server/src/accounts.ts";
 import type { DataPolicies } from "@nether/server/src/dataPolicies.ts";
@@ -425,6 +426,8 @@ export async function writeUser(
     );
   }
 
+  // A directory that manages the account vouches for its address (ADR 0089).
+  await proveAddress(tx, userId);
   const outcome = doc.active
     ? await reactivateAccount(tx, userId, by, events)
     : await deactivateAccount(tx, userId, by, events);

@@ -7,6 +7,7 @@
 // sent none, with the answer every address gets (ADR 0085).
 import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { proveAddress } from "./accounts.ts";
 import { type Database, readBoolean, readNumber, readText } from "./db.ts";
 import { emailField, emailKey, fail, limitBy, limitByAddress } from "./http.ts";
 import type { Mailer } from "./mail.ts";
@@ -221,6 +222,8 @@ export function registerCodes(
         }
         await tx.query("DELETE FROM sign_in_codes WHERE id = $1", [codeId]);
         const id = readText(row, "id");
+        // A code sent to the address proves it (ADR 0089).
+        await proveAddress(tx, id);
         let session: NewSession;
         try {
           session = await startSession(tx, id, request, { method: "code", events, guards });
