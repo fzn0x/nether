@@ -92,7 +92,11 @@ export interface Config {
    * own: GitHub's from NETHER_GITHUB_CLIENT_ID, NETHER_GITHUB_CLIENT_SECRET
    * and NETHER_GITHUB_URL. Unset, the console's Integrations page sets them.
    */
-  readonly integrationApps: { readonly github?: AppPin; readonly google?: AppPin };
+  readonly integrationApps: {
+    readonly github?: AppPin;
+    readonly google?: AppPin;
+    readonly slack?: AppPin;
+  };
   /**
    * Whether single sign-on may require its providers, as the console says
    * (ADR 0080); false when NETHER_SSO_ENFORCE=off pins it off, the way back
@@ -148,7 +152,7 @@ export interface Config {
 export interface AppPin {
   readonly clientId: string;
   readonly clientSecret: string;
-  /** As `https://github.com`, or a GitHub Enterprise Server's; empty for Google's. */
+  /** As `https://github.com`, or a GitHub Enterprise Server's; empty for Google's and Slack's. */
   readonly url: string;
 }
 
@@ -390,16 +394,30 @@ function readGithubApp(env: NodeJS.ProcessEnv): { readonly github?: AppPin } {
 
 /** Google's app, when the environment pins it: its ID and secret together. */
 function readGoogleApp(env: NodeJS.ProcessEnv): { readonly google?: AppPin } {
-  const clientId = env.NETHER_GOOGLE_CLIENT_ID?.trim() ?? "";
-  const clientSecret = env.NETHER_GOOGLE_CLIENT_SECRET?.trim() ?? "";
-  if (clientId === "" && clientSecret === "") return {};
+  const pin = readAppPin(env, "GOOGLE");
+  return pin === undefined ? {} : { google: pin };
+}
+
+/** Slack's app, when the environment pins it: its ID and secret together. */
+function readSlackApp(env: NodeJS.ProcessEnv): { readonly slack?: AppPin } {
+  const pin = readAppPin(env, "SLACK");
+  return pin === undefined ? {} : { slack: pin };
+}
+
+/** An app at a service's own address, pinned by `NETHER_<SERVICE>_CLIENT_ID` and `_SECRET` together. */
+function readAppPin(env: NodeJS.ProcessEnv, service: "GOOGLE" | "SLACK"): AppPin | undefined {
+  const idName = `NETHER_${service}_CLIENT_ID`;
+  const secretName = `NETHER_${service}_CLIENT_SECRET`;
+  const clientId = env[idName]?.trim() ?? "";
+  const clientSecret = env[secretName]?.trim() ?? "";
+  if (clientId === "" && clientSecret === "") return undefined;
   if (clientId === "" || clientSecret === "") {
     throw new ConfigError(
-      clientId === "" ? "NETHER_GOOGLE_CLIENT_ID" : "NETHER_GOOGLE_CLIENT_SECRET",
-      "is needed beside the other: NETHER_GOOGLE_CLIENT_ID and NETHER_GOOGLE_CLIENT_SECRET go together",
+      clientId === "" ? idName : secretName,
+      `is needed beside the other: ${idName} and ${secretName} go together`,
     );
   }
-  return { google: { clientId, clientSecret, url: "" } };
+  return { clientId, clientSecret, url: "" };
 }
 
 function readAi(env: NodeJS.ProcessEnv): AiMode {
@@ -691,7 +709,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     integrations:
       (env.NETHER_INTEGRATIONS ?? "").trim() === "" || readSwitch(env, "NETHER_INTEGRATIONS"),
     integrationsPrivate: readPrivate(env, "NETHER_INTEGRATIONS_PRIVATE", "connections"),
-    integrationApps: { ...readGithubApp(env), ...readGoogleApp(env) },
+    integrationApps: { ...readGithubApp(env), ...readGoogleApp(env), ...readSlackApp(env) },
     ssoEnforce: readPin(env, "NETHER_SSO_ENFORCE") !== false,
     secretKey: readSecretKey(env),
     setupCode: readSetupCode(env),

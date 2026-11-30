@@ -1,5 +1,5 @@
 // OAuth with the admin's own apps (ADR 0090). An instance admin registers
-// the organization's app at a service, GitHub or Google, and gives the console
+// the organization's app at a service, GitHub, Google or Slack, and gives the console
 // its client's ID and secret, sealed with NETHER_SECRET_KEY, or pins them
 // by the environment. A person connects through it: the server starts with
 // a random state and a PKCE verifier, the service sends the browser back
@@ -11,7 +11,8 @@
 // that expire are refreshed under a lock on their connection, so two nodes
 // never spend a refresh token that rotates, and revoked when removed. One
 // Google app connects both Google Calendar and Google Drive, each its own
-// start, consent and scope, through one callback.
+// start, consent and scope, through one callback. Slack's app gives a user
+// token, with the user scopes alone, which acts as the person.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   type ConnectionSecret,
@@ -34,6 +35,13 @@ import {
   readSecret,
   refreshFields,
   revokeGoogle,
+  revokeSlack,
+  type SlackPlace,
+  slack,
+  slackAuthorizeUrl,
+  slackConnection,
+  slackTokens,
+  slackWho,
   writeSecret,
 } from "@nether/integrations";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -47,34 +55,42 @@ import { type Seal, SealedElsewhere, sealWith } from "./secrets.ts";
 import { accountOf, signedIn } from "./sessions.ts";
 
 /** The services the console sets an app for, as far as these parts build them. */
-export const appServices = ["github", "google"] as const;
+export const appServices = ["github", "google", "slack"] as const;
 export type AppService = (typeof appServices)[number];
 
 /** The services a person connects to through an app, each its own start: one Google app gives both of Google's. */
-export const startServices = ["github", ...googleServices] as const;
+export const startServices = ["github", ...googleServices, "slack"] as const;
 export type StartService = (typeof startServices)[number];
 
 /** The app a connection's service is made through. */
 export function appFor(service: string): AppService | undefined {
-  if (service === "github") return "github";
+  if (service === "github" || service === "slack") return service;
   return isGoogle(service) ? "google" : undefined;
 }
 
-/** Each app's variables, which pin it. */
+/** Each app's name, and its variables, which pin it. */
+const appNames: Readonly<Record<AppService, string>> = {
+  github: "GitHub",
+  google: "Google",
+  slack: "Slack",
+};
 const appVariables: Readonly<Record<AppService, string>> = {
   github: "NETHER_GITHUB_CLIENT_ID and NETHER_GITHUB_CLIENT_SECRET",
   google: "NETHER_GOOGLE_CLIENT_ID and NETHER_GOOGLE_CLIENT_SECRET",
+  slack: "NETHER_SLACK_CLIENT_ID and NETHER_SLACK_CLIENT_SECRET",
 };
 /** What the callback's page says Nether does with a connection. */
 const useOf: Readonly<Record<StartService, string>> = {
   github: "Nether reads issues and pull requests with it, for you alone.",
   "google-calendar": "Nether reads your calendars with it, for you alone, and never changes them.",
   "google-drive": "Nether reads the Drive files you link with it, for you alone.",
+  slack: "Nether reads the messages and threads you link with it, for you alone.",
 };
 const serviceNames: Readonly<Record<StartService, string>> = {
   github: "GitHub",
   "google-calendar": "Google Calendar",
   "google-drive": "Google Drive",
+  slack: "Slack",
 };
 
 export interface AppsOptions {
@@ -84,11 +100,17 @@ export interface AppsOptions {
   readonly secretKey: Buffer | null;
   /** The address people reach the server at, which the callback is under. */
   readonly publicUrl: string | null;
-  readonly pinned: { readonly github?: AppPin; readonly google?: AppPin };
+  readonly pinned: {
+    readonly github?: AppPin;
+    readonly google?: AppPin;
+    readonly slack?: AppPin;
+  };
   readonly events: ServerEvents;
   readonly resolve?: Resolver;
   /** Where Google's OAuth and APIs are: Google's own, unless a test gives a fake's. */
   readonly google?: GooglePlace;
+  /** Where Slack's OAuth and Web API are: Slack's own, unless a test gives a fake's. */
+  readonly slack?: SlackPlace;
 }
 
 /** How long a start may take, from the app's ask to the callback page's answer. */
@@ -131,6 +153,17 @@ interface Tokens {
   readonly token: string;
   readonly refresh?: string;
   readonly expires?: number;
+  /** The web host the account is at, where the service says which, as a Slack workspace's. */
+  readonly web?: string;
+}
+
+/** Tokens as a connection keeps them, without what only the start needs. */
+function secretOf({ token, refresh, expires }: Tokens): ConnectionSecret {
+  return {
+    token,
+    ...(refresh === undefined ? {} : { refresh }),
+    ...(expires === undefined ? {} : { expires }),
+  };
 }
 
 function escapeHtml(text: string): string {
@@ -190,6 +223,7 @@ export function registerIntegrationApps(
   const googlePlace = options.google ?? google;
   // Google's calls, through the relay's checks: its token endpoint and its APIs.
   const googleFetch = relayFetch(options.privatePolicy, options.resolve);
+  const slackPlace = options.slack ?? slack;
   const http = options.privatePolicy !== false;
   const callbackOf = (service: AppService) =>
     options.publicUrl === null ? null : `${options.publicUrl}/api/integrations/${service}/callback`;
@@ -289,7 +323,17 @@ export function registerIntegrationApps(
     const made = await appOf(which);
     if (made === undefined) return;
     if (which === "google") await revokeAtGoogle(tokens);
+    else if (which === "slack") await revokeAtSlack(tokens);
     else await revokeAt(made, tokens.token);
+  }
+
+  /** Revokes a token at Slack; what goes wrong is logged, as the token goes unused either way. */
+  async function revokeAtSlack(secret: ConnectionSecret): Promise<void> {
+    try {
+      await revokeSlack(slackPlace, secret, googleFetch);
+    } catch (error) {
+      app.log.warn({ err: error }, "Could not revoke a token at Slack");
+    }
   }
 
   /** Whom Google's token acts as, checked at its service: the email its ID token named. */
@@ -345,13 +389,16 @@ export function registerIntegrationApps(
   function tokensOf(row: Row): Tokens | undefined {
     if (seal === undefined || !(row.tokens_box instanceof Uint8Array)) return undefined;
     try {
-      const secret = readSecret(seal.open(row.tokens_box, `start ${readText(row, "id")}`));
+      const opened = seal.open(row.tokens_box, `start ${readText(row, "id")}`);
+      const secret = readSecret(opened);
+      const web = (JSON.parse(opened) as { web?: unknown }).web;
       return secret.token === undefined
         ? undefined
         : {
             token: secret.token,
             ...(secret.refresh === undefined ? {} : { refresh: secret.refresh }),
             ...(secret.expires === undefined ? {} : { expires: secret.expires }),
+            ...(typeof web === "string" ? { web } : {}),
           };
     } catch {
       return undefined;
@@ -574,11 +621,7 @@ export function registerIntegrationApps(
       const callback = callbackOf(which);
       const made = await appOf(which);
       if (seal === undefined || callback === null || made === undefined) {
-        return fail(
-          reply,
-          409,
-          `This server's admin has set up no ${which === "google" ? "Google" : "GitHub"} app.`,
-        );
+        return fail(reply, 409, `This server's admin has set up no ${appNames[which]} app.`);
       }
       await expire();
       const id = randomUUID();
@@ -590,6 +633,16 @@ export function registerIntegrationApps(
         [id, me.id, service, hash(state), seal.seal(verifier, `start ${id}`), startMinutes],
       );
       const challenge = createHash("sha256").update(verifier).digest("base64url");
+      if (service === "slack") {
+        const address = slackAuthorizeUrl({
+          place: slackPlace,
+          clientId: made.clientId,
+          redirect: callback,
+          state,
+          challenge,
+        });
+        return reply.code(201).send({ id, address });
+      }
       if (isGoogle(service)) {
         const address = googleAuthorizeUrl({
           place: googlePlace,
@@ -668,6 +721,22 @@ export function registerIntegrationApps(
         throw error;
       }
     }
+    if (service === "slack") {
+      const given = await slackTokens(
+        slackPlace,
+        { id: made.clientId, secret: made.clientSecret },
+        { code, redirect_uri: callback, code_verifier: verifier },
+        googleFetch,
+      );
+      try {
+        const who = await slackWho(slackPlace, given.token, googleFetch);
+        return { tokens: { ...given, web: who.web }, account: who.user };
+      } catch (error) {
+        // A token that names no one is given back at once.
+        await revokeAtSlack(given);
+        throw error;
+      }
+    }
     const tokens = await tokenCall(made, { code, redirect_uri: callback, code_verifier: verifier });
     return { tokens, account: await whoIs(made, tokens.token) };
   }
@@ -719,10 +788,7 @@ export function registerIntegrationApps(
       const made = await appOf(which);
       const callback = callbackOf(which);
       if (made === undefined || callback === null) {
-        return end(
-          "failed",
-          `This server's admin has set up no ${which === "google" ? "Google" : "GitHub"} app.`,
-        );
+        return end("failed", `This server's admin has set up no ${appNames[which]} app.`);
       }
       let tokens: Tokens;
       let login: string;
@@ -743,12 +809,12 @@ export function registerIntegrationApps(
       const action = `/api/integrations/starts/${id}/answer`;
       const form = (choice: string, label: string) =>
         `<form method="post" action="${action}"><input type="hidden" name="answer" value="${answer}"><input type="hidden" name="choice" value="${choice}"><button type="submit">${label}</button></form>`;
-      const whose = which === "google" ? "Google" : "GitHub";
+      const whose = appNames[which];
       return page(
         reply,
         200,
         `Connect ${name}?`,
-        `<p>Connect ${whose} account <strong>${escapeHtml(login)}</strong> to <strong>${escapeHtml(email)}</strong> on ${escapeHtml(host)}${which === "google" ? `, for ${escapeHtml(name)}` : ""}?</p>` +
+        `<p>Connect ${whose} account <strong>${escapeHtml(login)}</strong>${tokens.web === undefined ? "" : ` at ${escapeHtml(tokens.web)}`} to <strong>${escapeHtml(email)}</strong> on ${escapeHtml(host)}${which === "google" ? `, for ${escapeHtml(name)}` : ""}?</p>` +
           `<p>${escapeHtml(useOf[service])} If you did not just ask for this in Nether, cancel.</p>` +
           form("connect", "Connect") +
           form("cancel", "Cancel"),
@@ -757,7 +823,22 @@ export function registerIntegrationApps(
   );
 
   /** A start's connection, as its service makes it. */
-  function connectionOf(service: StartService, id: string, made: App, account: string) {
+  function connectionOf(
+    service: StartService,
+    id: string,
+    made: App,
+    account: string,
+    web: string | undefined,
+  ) {
+    if (service === "slack") {
+      return slackConnection({
+        id,
+        name: "",
+        account,
+        place: slackPlace,
+        ...(web === undefined ? {} : { web }),
+      });
+    }
     if (isGoogle(service)) {
       return googleConnection({ id, name: "", service, account, place: googlePlace });
     }
@@ -828,14 +909,20 @@ export function registerIntegrationApps(
           await revokeWith(service, tokens);
           return done(
             "Not connected",
-            `Nothing was connected, and ${which === "google" ? "Google" : "GitHub"}'s token was revoked.`,
+            `Nothing was connected, and ${appNames[which]}'s token was revoked.`,
           );
         }
         const login = readText(row, "account");
         const user = readText(row, "user_id");
         const connectionId = randomUUID();
-        const connection: KeptConnection = connectionOf(service, connectionId, made, login);
-        const secret: ConnectionSecret = { ...tokens };
+        const connection: KeptConnection = connectionOf(
+          service,
+          connectionId,
+          made,
+          login,
+          tokens.web,
+        );
+        const secret = secretOf(tokens);
         await db.transaction(async (tx: Queryable) => {
           await tx.query(
             `INSERT INTO integration_connections
@@ -879,6 +966,15 @@ export function registerIntegrationApps(
   async function refreshAt(which: AppService, made: App, refresh: string): Promise<Tokens> {
     if (which === "github") {
       return tokenCall(made, { grant_type: "refresh_token", refresh_token: refresh });
+    }
+    if (which === "slack") {
+      // A rotating token's refresh token is spent, and a new one given.
+      return slackTokens(
+        slackPlace,
+        { id: made.clientId, secret: made.clientSecret },
+        { grant_type: "refresh_token", refresh_token: refresh },
+        googleFetch,
+      );
     }
     const given = await googleTokens(
       googlePlace,
