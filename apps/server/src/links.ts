@@ -581,7 +581,14 @@ export function registerLinks(
             : await sessionAccount(db, session.token);
         if (signed === undefined) {
           await refused("sign_in_needed", id, workspace);
-          return fail(reply, 401, domains === null ? signInToOpen : signInFor(domains));
+          // Said so the web app's link page offers to sign in, then comes back (ADR 0089).
+          return reply.code(401).send({
+            statusCode: 401,
+            error: "Unauthorized",
+            message: domains === null ? signInToOpen : signInFor(domains),
+            signIn: true,
+            domains,
+          });
         }
         if (domains !== null) {
           const { rows: proved } = await db.query(
@@ -647,6 +654,8 @@ export function registerLinks(
         level,
         page,
         expiresAt: ends.toISOString(),
+        // Whose visit it is, for a link for the domains: their comments and caret carry their name.
+        visitor: await visitorOf(db, visitorAccount),
       };
     },
   );
@@ -666,8 +675,19 @@ export function registerLinks(
       document: vaultDocument(visit.unit),
       level,
       page: visit.page,
+      visitor: await visitorOf(db, visit.account),
     };
   });
+}
+
+/** The account a visit is, as its page names it; none for a visit of a link for anyone. */
+async function visitorOf(
+  db: Queryable,
+  account: string | null,
+): Promise<{ readonly id: string; readonly name: string } | null> {
+  if (account === null) return null;
+  const { rows } = await db.query("SELECT name FROM users WHERE id = $1", [account]);
+  return rows[0] === undefined ? null : { id: account, name: readText(rows[0], "name") };
 }
 
 /** The user ID a visit's connections carry, for its link's revoking to close them. */
