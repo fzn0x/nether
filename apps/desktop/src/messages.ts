@@ -1829,7 +1829,7 @@ export const messages = {
   sharingRemoveSure:
     "Remove everyone outside the domains whose place is their own? An active owner stays.",
   sharingRemove: "Remove those outside",
-  sharingRemoved: "{count} people outside the domains are removed.",
+  sharingRemoved: "Removed from the workspace, outside the domains: {count}.",
   adminSharing: "Sharing domains",
   adminSharingIntro:
     "While a workspace has domains, it invites, gives access and opens links only for addresses at them, and its links for anyone are paused. An instance admin's domains hold over its owners'. Published sites stay public.",
