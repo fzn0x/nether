@@ -120,7 +120,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   them and is accepted only by one, a grant goes only to one, groups'
   places and grants reach only their members at them, and a share link
   opens only for someone signed in with a proved address at them, whose
-  visit is theirs; links for anyone pause. The server keeps when it saw an
+  visit is theirs; links for anyone pause. Once the domains go, links for
+  anyone open again, and a link made for them opens for any signed-in
+  account, never anonymously. The server keeps when it saw an
   address proved: by an email code, a provider, a directory or an
   invitation that named it. Owners remove those outside in one step.
   `/api/me` gives each workspace's `sharingDomains`, and the audit log

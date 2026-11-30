@@ -253,7 +253,8 @@ has domains, no one gains access whose address is outside them: an
 invitation names an address at them, accepting takes one, a grant goes to
 one, groups' places and grants reach only their members at them, and a
 share link opens only for someone signed in with a proved address at them,
-whose visit it is. Links for anyone pause until the domains go. What was
+whose visit it is. Links for anyone pause until the domains go; a link for
+them then still opens only for a signed-in account, never anonymously. What was
 given before stays; **Remove those outside** takes it. An address is
 proved by a sign-in with an email code, a provider that vouches for it, a
 directory that manages it, or an invitation that named it. A change of

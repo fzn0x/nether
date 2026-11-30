@@ -7,7 +7,9 @@
 // policy (ADR 0088) may let a workspace's links only view, or open nothing.
 // While a workspace shares within its domains (ADR 0089), its new links are
 // for them: one opens only for someone signed in with a proved address at
-// them, whose visit is theirs; and its links for anyone are paused.
+// them, whose visit is theirs; and its links for anyone are paused. Once no
+// domains hold, a link for them still opens only for a signed-in account,
+// any on the server, never anonymously.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { readCookies } from "./cookies.ts";
@@ -109,14 +111,19 @@ export async function visitOf(
 /** Whether a stored visit opens while its workspace's domains hold. */
 async function visitHolds(db: Queryable, permissions: Permissions, visit: StoredVisit) {
   const domains = await permissions.domainsOf(db, visit.workspace);
-  if (domains === null) return true;
-  if (visit.audience === "anyone" || visit.account === null) return false;
+  // A link for anyone opens while no domains hold.
+  if (visit.audience === "anyone") return domains === null;
+  // A link for the domains stays a signed-in account's, whether or not they still hold.
+  if (visit.account === null) return false;
   const { rows } = await db.query(
-    `SELECT email FROM users
-      WHERE id = $1 AND deactivated_at IS NULL AND email_proved_at IS NOT NULL`,
+    "SELECT email, email_proved_at IS NOT NULL AS proved FROM users WHERE id = $1 AND deactivated_at IS NULL",
     [visit.account],
   );
-  return rows[0] !== undefined && withinDomains(readText(rows[0], "email"), domains);
+  const row = rows[0];
+  if (row === undefined) return false;
+  return (
+    domains === null || (row.proved === true && withinDomains(readText(row, "email"), domains))
+  );
 }
 
 /** A visit as stored, with whom its link opens for. */
@@ -230,6 +237,9 @@ export const noPage = "This link opens nothing: it was revoked, or it expired.";
 /** Why a link for anyone opens nothing while its workspace shares within domains (ADR 0089). */
 export const linkPaused =
   "This link is paused: its workspace now shares only within its domains. Ask for a new link.";
+
+/** Why a link for a workspace's domains asks to sign in, once no domains hold: it never opens for anyone. */
+export const signInToOpen = "Sign in to open this link.";
 
 /** Why a link for a workspace's domains asks its visitor to sign in first. */
 export function signInFor(domains: readonly string[]): string {
@@ -554,15 +564,16 @@ export function registerLinks(
       }
       // While its workspace has domains, a link for anyone is paused, and one
       // for them opens only for an account signed in with a proved address
-      // at them, whose visit it is (ADR 0089).
+      // at them, whose visit it is (ADR 0089). With none holding, a link for
+      // the domains still opens only for a signed-in account, never for anyone.
       const domains = await permissions.domainsOf(db, workspace);
       let visitorAccount: string | null = null;
-      if (domains !== null) {
-        const id = readText(row, "id");
-        if (row.audience !== "domains") {
-          await refused("paused", id, workspace);
-          return fail(reply, 403, linkPaused);
-        }
+      const id = readText(row, "id");
+      if (row.audience !== "domains" && domains !== null) {
+        await refused("paused", id, workspace);
+        return fail(reply, 403, linkPaused);
+      }
+      if (row.audience === "domains") {
         const session = requestToken(request);
         const signed =
           session === undefined || session === "csrf"
@@ -570,19 +581,21 @@ export function registerLinks(
             : await sessionAccount(db, session.token);
         if (signed === undefined) {
           await refused("sign_in_needed", id, workspace);
-          return fail(reply, 401, signInFor(domains));
+          return fail(reply, 401, domains === null ? signInToOpen : signInFor(domains));
         }
-        const { rows: proved } = await db.query(
-          "SELECT email_proved_at IS NOT NULL AS proved FROM users WHERE id = $1",
-          [signed.id],
-        );
-        if (!withinDomains(signed.email, domains)) {
-          await refused("outside_domains", id, workspace, signed.id);
-          return fail(reply, 403, outsideDomains(domains));
-        }
-        if (proved[0]?.proved !== true) {
-          await refused("address_not_proved", id, workspace, signed.id);
-          return fail(reply, 403, proveFor(domains));
+        if (domains !== null) {
+          const { rows: proved } = await db.query(
+            "SELECT email_proved_at IS NOT NULL AS proved FROM users WHERE id = $1",
+            [signed.id],
+          );
+          if (!withinDomains(signed.email, domains)) {
+            await refused("outside_domains", id, workspace, signed.id);
+            return fail(reply, 403, outsideDomains(domains));
+          }
+          if (proved[0]?.proved !== true) {
+            await refused("address_not_proved", id, workspace, signed.id);
+            return fail(reply, 403, proveFor(domains));
+          }
         }
         visitorAccount = signed.id;
       }

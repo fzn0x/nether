@@ -741,7 +741,9 @@ address is outside them:
   reach only their members at them, settled again as the domains change;
 - a share link opens only for someone signed in whose address is at them
   and proved, and the visit is theirs: it ends when their account is
-  deactivated. Links for anyone are paused until the domains go.
+  deactivated. Links for anyone are paused until the domains go. A link
+  made for the domains stays one for signed-in accounts once they go: it
+  opens for anyone signed in to the server, never for someone who is not.
 
 An address is proved by a sign-in with an emailed code, a provider that
 vouches for it, a directory that manages the account, or an invitation
