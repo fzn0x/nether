@@ -8,6 +8,7 @@ import type { EnterpriseModule } from "@nether/server/src/enterprise.ts";
 import { registerConsole } from "./console.ts";
 import { registerGroups } from "./groups.ts";
 import { registerRoles } from "./roles.ts";
+import { registerSharing } from "./sharing.ts";
 
 export const permissionsModule: EnterpriseModule = {
   feature: "permissions",
@@ -15,6 +16,7 @@ export const permissionsModule: EnterpriseModule = {
     registerRoles(app, context);
     registerGroups(app, context);
     registerConsole(app, context);
+    registerSharing(app, context);
     return Promise.resolve();
   },
 };

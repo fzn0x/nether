@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { type Queryable, readText, readTextOrNull, readTime } from "@nether/server/src/db.ts";
 import type { EventActor, EventOrigin, ServerEvents } from "@nether/server/src/events.ts";
 import { dropUngrantable, givesAccess, groupChanged } from "@nether/server/src/groups.ts";
+import type { Permissions } from "@nether/server/src/places.ts";
 import { type GroupName, type Role, settleMemberships } from "@nether/server/src/members.ts";
 import { ScimError } from "./errors.ts";
 import type { GroupDoc } from "./groupDoc.ts";
@@ -19,6 +20,8 @@ export interface GroupChanger {
   readonly actor: EventActor;
   readonly origin: EventOrigin;
   readonly events: ServerEvents;
+  /** Advanced permissions, whose sharing domains a group's place reaches only within (ADR 0089). */
+  readonly permissions?: Permissions;
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,7 +53,12 @@ async function settle(
   return settleMemberships(
     tx,
     places,
-    { actor: changer.actor, origin: changer.origin, group },
+    {
+      actor: changer.actor,
+      origin: changer.origin,
+      group,
+      ...(changer.permissions === undefined ? {} : { permissions: changer.permissions }),
+    },
     changer.events,
   );
 }
@@ -182,7 +190,17 @@ export async function writeGroup(
   }
   // Their places settled, and their connections closed where the group gives
   // a custom role or a grant, which change access with no role changed (ADR 0089).
-  const closing = await groupChanged(tx, group, [...added, ...removed], { actor, origin }, events);
+  const closing = await groupChanged(
+    tx,
+    group,
+    [...added, ...removed],
+    {
+      actor,
+      origin,
+      ...(changer.permissions === undefined ? {} : { permissions: changer.permissions }),
+    },
+    events,
+  );
   return { groupId, closing };
 }
 

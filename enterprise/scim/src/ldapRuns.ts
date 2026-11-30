@@ -14,6 +14,7 @@ import type { FastifyBaseLogger } from "fastify";
 import type { Config } from "@nether/server/src/config.ts";
 import { type Database, type Queryable, readText } from "@nether/server/src/db.ts";
 import { type ServerEvents, fromServer } from "@nether/server/src/events.ts";
+import type { Permissions } from "@nether/server/src/places.ts";
 import type { Resolver } from "@nether/server/src/outbound.ts";
 import { SealedElsewhere, sealWith } from "@nether/server/src/secrets.ts";
 import { findDirectory } from "./directories.ts";
@@ -82,6 +83,8 @@ export interface RunServices {
   readonly events: ServerEvents;
   readonly disconnect: (userId: string) => void;
   readonly log: FastifyBaseLogger;
+  /** Advanced permissions, whose sharing domains groups' places reach only within (ADR 0089). */
+  readonly permissions?: Permissions;
   /** What gives a directory's host's addresses; the system's resolver unless a test gives another. */
   readonly resolve?: Resolver;
   /** Reads a directory; the real one unless a test gives another. */
@@ -200,7 +203,7 @@ export class LdapRuns {
   }
 
   async #run(id: string, row: Record<string, unknown>, asked: RunAsked): Promise<void> {
-    const { db, events, disconnect, log } = this.#services;
+    const { db, events, disconnect, log, permissions } = this.#services;
     const started = Date.now();
     const state = syncStateOf(row.sync_state);
     let held = state.held;
@@ -236,7 +239,14 @@ export class LdapRuns {
         };
       } else {
         const applied = await applyPlan(
-          { db, events, directory, disconnect, stopped: () => this.#stopping },
+          {
+            db,
+            events,
+            directory,
+            disconnect,
+            stopped: () => this.#stopping,
+            ...(permissions === undefined ? {} : { permissions }),
+          },
           plan,
         );
         held = [];

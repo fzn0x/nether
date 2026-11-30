@@ -575,6 +575,8 @@ export function registerSessions(
           may: place?.settings ?? settingsOf(readText(row, "role")),
           // The custom roles that give it, its own and its groups', while advanced permissions hold.
           customRoles: place?.customRoles ?? [],
+          // The domains it shares within, or null for anyone, while advanced permissions hold.
+          sharingDomains: await permissions.domainsOf(db, id),
         };
       }),
     );

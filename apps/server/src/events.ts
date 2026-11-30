@@ -87,6 +87,8 @@ export const serverActions = [
   "role.created",
   "role.changed",
   "role.deleted",
+  // A workspace's sharing domains set or cleared, by its owners or an instance admin (ADR 0089).
+  "sharing.domains_changed",
   // Shares.
   "share_link.created",
   "share_link.revoked",

@@ -16,10 +16,13 @@ const readEvery = 86_400_000;
 
 export const ssoModule: EnterpriseModule = {
   feature: "sso",
-  plugin: (app, { db, config, isOn, whenOn, events, guards, disconnect, security, every }) => {
+  plugin: (
+    app,
+    { db, config, isOn, whenOn, events, guards, disconnect, security, every, permissions },
+  ) => {
     const enforcement = new Enforcement(db, isOn, config.ssoEnforce);
     const removeGuard = guards.add(enforcement);
-    const context = { db, config, whenOn, events, guards, enforcement };
+    const context = { db, config, whenOn, events, guards, enforcement, permissions };
     registerSignIn(app, context);
     registerConsole(app, { ...context, disconnect, security });
 

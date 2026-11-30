@@ -10,6 +10,7 @@
 // the `permissions` feature is off, a custom role acts as its base, which
 // `memberships.role` keeps, as older nodes and apps read it.
 import { type Queryable, type Row, readText, readTextOrNull } from "./db.ts";
+import { sharingOf, withinDomains } from "./sharing.ts";
 import type { Role } from "./members.ts";
 import type { Level } from "./units.ts";
 
@@ -252,6 +253,11 @@ export class Permissions {
   on(db?: Queryable): Promise<boolean> {
     return this.#on(db);
   }
+
+  /** The domains a workspace shares within while the feature is on; none when it shares with anyone. */
+  async domainsOf(db: Queryable, workspace: string): Promise<readonly string[] | null> {
+    return (await this.on(db)) ? (await sharingOf(db, workspace)).domains : null;
+  }
 }
 
 /** A custom role that holds for an account: its own, or the one a group gives it. */
@@ -267,12 +273,18 @@ export interface Place extends Membership {
   readonly settings: RoleSettings;
   /** The custom roles that hold for it, while the feature is on. */
   readonly customRoles: readonly HeldRole[];
+  /**
+   * Whether its address is at the workspace's domains, or the workspace
+   * shares with anyone: its groups' places and grants reach it only so.
+   */
+  readonly atDomains: boolean;
 }
 
 /**
  * An account's place in a workspace, or undefined when it is not in it.
  * While advanced permissions are on, its settings are the most of its own
- * role's and its groups', custom roles among them; off, its role's.
+ * role's and its groups', custom roles among them, its groups' only while
+ * its address is at the workspace's domains; off, its role's.
  */
 export async function placeOf(
   db: Queryable,
@@ -281,9 +293,10 @@ export async function placeOf(
   workspaceId: string,
 ): Promise<Place | undefined> {
   const { rows } = await db.query(
-    `SELECT m.role, m.own_role, w.encryption,
+    `SELECT m.role, m.own_role, w.encryption, u.email,
             r.id AS role_id, r.name AS role_name, r.base AS role_base, r.settings AS role_settings
        FROM memberships m JOIN workspaces w ON w.id = m.workspace_id
+       JOIN users u ON u.id = m.user_id
        LEFT JOIN custom_roles r ON r.workspace_id = m.workspace_id AND r.id = m.custom_role
       WHERE m.workspace_id = $1 AND m.user_id = $2`,
     [workspaceId, userId],
@@ -293,8 +306,12 @@ export async function placeOf(
   const role = readText(row, "role");
   const encryption = readText(row, "encryption") === "end-to-end" ? "end-to-end" : "none";
   if (!(await permissions.on(db))) {
-    return { role, encryption, settings: settingsOf(role), customRoles: [] };
+    return { role, encryption, settings: settingsOf(role), customRoles: [], atDomains: true };
   }
+  const atDomains = withinDomains(
+    readText(row, "email"),
+    (await sharingOf(db, workspaceId)).domains,
+  );
   const sources: RoleSettings[] = [];
   const customRoles: HeldRole[] = [];
   const ownRole = readTextOrNull(row, "own_role");
@@ -304,6 +321,7 @@ export async function placeOf(
     sources.push(own?.settings ?? settingsOf(ownRole ?? role));
     if (own !== undefined) customRoles.push({ id: own.id, name: own.name, group: null });
   }
+  // A group reaches only its members at the workspace's domains.
   const { rows: given } = await db.query(
     `SELECT gw.role, g.id AS group_id, g.name AS group_name,
             r.id AS role_id, r.name AS role_name, r.base AS role_base, r.settings AS role_settings
@@ -311,9 +329,9 @@ export async function placeOf(
        JOIN group_members gm ON gm.group_id = gw.group_id
        JOIN groups g ON g.id = gw.group_id
        LEFT JOIN custom_roles r ON r.workspace_id = gw.workspace_id AND r.id = gw.custom_role
-      WHERE gw.workspace_id = $1 AND gm.user_id = $2
+      WHERE gw.workspace_id = $1 AND gm.user_id = $2 AND $3::boolean
       ORDER BY lower(g.name), g.id`,
-    [workspaceId, userId],
+    [workspaceId, userId, atDomains],
   );
   for (const each of given) {
     const custom = customRoleOfRow(each);
@@ -327,7 +345,7 @@ export async function placeOf(
     }
   }
   const settings = sources.reduce(mostOf, sources[0] ?? settingsOf(role));
-  return { role, encryption, settings, customRoles };
+  return { role, encryption, settings, customRoles, atDomains };
 }
 
 const levels: readonly Level[] = ["view", "comment", "edit", "full"];

@@ -91,6 +91,9 @@ token as `Authorization: Bearer <token>`. Every error is
 | `GET /api/admin/group-offers` | instance admin | With the `permissions` feature on: the directories' groups offered to workspaces for access alone, and the groups and workspaces to offer (ADR 0089) |
 | `PUT /api/admin/group-offers/:group/:workspace`, `DELETE` | instance admin | Offers a directory's group to a workspace, which may then grant to it, placing no one; or takes the offer back, with the group's grants there unless it is mapped there |
 | `GET /api/admin/permissions/held` | instance admin | What turning advanced permissions off changes: how many members hold a custom role, their own or a group's (`customRoles`), and how many grants are groups' (`groupGrants`) |
+| `GET /api/admin/sharing` | instance admin | With the `permissions` feature on: the sharing domains for `every` workspace, each workspace set `apart` with its own, and the server's own domains `offered`, its single sign-on providers' and directories' (ADR 0089) |
+| `PUT /api/admin/sharing` | instance admin | Sets every workspace's `domains`, 50 at most, which hold over owners'; an empty list sets none. Closes every member's connections and every visit of the workspaces, and settles groups' places there again |
+| `PUT /api/admin/sharing/workspaces/:id`, `DELETE` | instance admin | Sets a workspace apart with its own `domains`, an empty list to share with anyone; or puts it back under every workspace's |
 | `GET /api/setup`, `POST /api/setup` | | First-run setup, above |
 | `GET /api/sign-in-methods` | | Which ways to sign in this server offers: `password`, `emailCode` when it can send email, and `oidc` with the provider's name |
 | `POST /api/sessions` | | Signs in with `email` and `password`; gives `token` and `expiresAt` |
@@ -102,7 +105,7 @@ token as `Authorization: Bearer <token>`. Every error is
 | `GET /api/sessions` | yes | The account's sessions, the current one marked |
 | `DELETE /api/sessions/current` | yes | Signs out |
 | `POST /api/sessions/revoke` | yes | Ends the session `session`, or every other one, with `password` |
-| `GET /api/me` | yes | The account, the workspaces it is in with its role in each, what its roles `may` do there and the `customRoles` that hold for it, each with the `group` that gives it or `null` (ADR 0089), and the `policies` its apps keep to, `export`, `trashDays` and `legalHold`, or `null` (ADR 0088), and `aiEndpoints`: the only addresses its apps may send AI requests to, or `null` when nothing is locked (ADR 0086); `permissions` says whether advanced permissions are on |
+| `GET /api/me` | yes | The account, the workspaces it is in with its role in each, what its roles `may` do there, the `customRoles` that hold for it, each with the `group` that gives it or `null`, and the `sharingDomains` it shares within, or `null` (ADR 0089), and the `policies` its apps keep to, `export`, `trashDays` and `legalHold`, or `null` (ADR 0088), and `aiEndpoints`: the only addresses its apps may send AI requests to, or `null` when nothing is locked (ADR 0086); `permissions` says whether advanced permissions are on |
 | `PUT /api/me/password` | yes | Changes the password from `current`; ends every other session |
 | `POST /api/workspaces/:id/invitations` | owner, admin; full on the page | Invites someone as `admin` or `member`, for one `email` or anyone; or as a `guest` to one shared page (`unit`) at a `level`; with a `customRole` on that role as its base, while advanced permissions are on; never to a role that may do more than the inviter's, owners aside; gives `token` |
 | `GET /api/workspaces/:id/invitations` | owner, admin | The invitations not yet accepted, each with its `customRole` or `null` |
@@ -122,6 +125,9 @@ token as `Authorization: Bearer <token>`. Every error is
 | `GET /api/workspaces/:id/units/:unit/groups` | in the unit | The groups granted it, each with its `level` |
 | `PUT /api/workspaces/:id/units/:unit/groups/:group` | full | Grants a group the workspace may grant to a `level` in a teamspace or shared page; closes its members' connections |
 | `DELETE /api/workspaces/:id/units/:unit/groups/:group` | full | Takes the group's grant away |
+| `GET /api/workspaces/:id/sharing` | owner | With the `permissions` feature on: its owners' `domains`, the domains that hold, who set them (`setBy`: `owners`, `instance` or `every`), the members `outside` them, and the server's own domains `offered` |
+| `PUT /api/workspaces/:id/sharing` | owner | Sets its owners' `domains`, 50 at most, an empty list for none; 409 while an instance admin's hold |
+| `POST /api/workspaces/:id/sharing/remove-outside` | owner | Removes everyone outside the domains whose place is their own, keeping an active owner; gives how many were `removed` |
 | `GET /api/workspaces/:id/units` | member | The units the account opens: `general`, teamspaces and its private space, each with its `level` and vault `document` |
 | `POST /api/workspaces/:id/teamspaces` | member | Makes a teamspace named `name`, its maker at full access |
 | `PATCH /api/workspaces/:id/teamspaces/:unit` | full | Renames it |
@@ -239,6 +245,19 @@ keeps no unit managed. A member who leaves the workspace leaves its own
 groups. Changing a group's grants or members closes the connections of
 those it reaches. Removing a mapping or an offer takes the group's grants
 in that workspace. While the feature is off, groups' grants open nothing.
+
+**Sharing within a workspace's domains** (ADR 0089), while advanced
+permissions are on: its owners set the domains, and an instance admin may
+set them for every workspace or for one set apart, over theirs. While it
+has domains, no one gains access whose address is outside them: an
+invitation names an address at them, accepting takes one, a grant goes to
+one, groups' places and grants reach only their members at them, and a
+share link opens only for someone signed in with a proved address at them,
+whose visit it is. Links for anyone pause until the domains go. What was
+given before stays; **Remove those outside** takes it. An address is
+proved by a sign-in with an email code, a provider that vouches for it, a
+directory that manages it, or an invitation that named it. A change of
+domains closes every connection and visit of the workspace.
 Someone removed from an encrypted workspace loses their copy of its key on
 the server; what their devices decrypted before stays with them.
 
@@ -586,7 +605,7 @@ machine.
 | `NETHER_LDAP_PRIVATE` | `off` | Addresses that are not public where the LDAP directories the console names may be, as Active Directory on your own network: `on` for any, or addresses and ranges such as `10.0.0.5, 192.168.0.0/16`. A connection is always encrypted (ADR 0085) |
 | `NETHER_ENTERPRISE_AUDIT` | unset | Audit logs |
 | `NETHER_ENTERPRISE_POLICIES` | unset | Data policies |
-| `NETHER_ENTERPRISE_PERMISSIONS` | unset | Advanced permissions: custom roles and groups' grants, then sharing domains (ADR 0089), which come in parts. Turn it on once every node runs this version: an older node reads a custom role as its base, and a pin beside one is said in the log |
+| `NETHER_ENTERPRISE_PERMISSIONS` | unset | Advanced permissions: custom roles, groups' grants and sharing domains (ADR 0089). Turn it on once every node runs this version: an older node reads a custom role as its base, and a pin beside one is said in the log |
 | `NETHER_ENTERPRISE_ADMIN` | unset | The admin console's usage, workspaces and security pages |
 | `NETHER_ENTERPRISE_HA` | `off` | High availability, set here alone and read as the server starts: `on` makes this node one of several (ADR 0082). It needs `NETHER_REDIS_URL`, attachments every node reads, and `NETHER_SETUP_CODE` while the server has no account; missing one, the server stops, saying which |
 | `NETHER_SESSION_IDLE_DAYS` | unset, 30 | Days a session lasts unused, from 1 to 365 |

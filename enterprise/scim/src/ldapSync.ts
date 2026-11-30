@@ -20,6 +20,7 @@ import {
   readTextOrNull,
 } from "@nether/server/src/db.ts";
 import { type EventActor, type ServerEvents, fromServer } from "@nether/server/src/events.ts";
+import type { Permissions } from "@nether/server/src/places.ts";
 import { settleMemberships } from "@nether/server/src/members.ts";
 import type { Directory } from "./directories.ts";
 import { ScimError } from "./errors.ts";
@@ -343,6 +344,8 @@ export interface ApplyContext {
   readonly disconnect: (userId: string) => void;
   /** Whether the server is stopping, so the run stops between batches. */
   readonly stopped: () => boolean;
+  /** Advanced permissions, whose sharing domains groups' places reach only within (ADR 0089). */
+  readonly permissions?: Permissions;
 }
 
 /** What applying gave: what changed, and who was skipped on the way. */
@@ -381,9 +384,16 @@ const stoppedMessage = "The server stopped during the run. The next run finishes
 
 /** Applies a plan, telling of each change as the directory's; gives what it did. */
 export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Applied> {
-  const { db, events, directory, disconnect, stopped } = context;
+  const { db, events, directory, disconnect, stopped, permissions } = context;
   const actor: EventActor = { kind: "directory", id: directory.id, name: directory.name };
-  const changer: GroupChanger = { directory: directory.id, actor, origin: fromServer, events };
+  const extra = permissions === undefined ? {} : { permissions };
+  const changer: GroupChanger = {
+    directory: directory.id,
+    actor,
+    origin: fromServer,
+    events,
+    ...extra,
+  };
   const users: UserContext = { directory, events, by: { actor, origin: fromServer } };
   const skipped: Skip[] = [];
   const counts = {
@@ -471,7 +481,7 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
         for (const user of await settleMemberships(
           tx,
           places,
-          { actor, origin: fromServer },
+          { actor, origin: fromServer, ...extra },
           events,
         )) {
           closing.add(user);

@@ -1066,6 +1066,42 @@ export const migrations: readonly Migration[] = [
       CREATE INDEX integration_starts_by_expiry ON integration_starts (expires_at);
     `,
   },
+  {
+    version: 33,
+    name: "sharing within a workspace's domains",
+    sql: `
+      -- The domains a workspace shares within (ADR 0089): its owners', and
+      -- an instance admin's for it alone, which holds over theirs and over
+      -- every workspace's, kept in instance_settings. Empty, an admin's
+      -- lets it share with anyone; none, the next one holds.
+      CREATE TABLE workspace_sharing (
+        workspace_id uuid PRIMARY KEY REFERENCES workspaces (id) ON DELETE CASCADE,
+        owner_domains text[] NOT NULL DEFAULT '{}',
+        admin_domains text[],
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      -- When the server last saw an account's address proved: by an email
+      -- code, a provider that vouches for it, a directory that manages it,
+      -- or an invitation that named it. Share links for a workspace's
+      -- domains open only for a proved address. Filled in for the accounts
+      -- a directory manages, a provider names, or an invitation named.
+      ALTER TABLE users ADD COLUMN email_proved_at timestamptz;
+      UPDATE users u SET email_proved_at = now()
+       WHERE EXISTS (SELECT 1 FROM directory_accounts d WHERE d.user_id = u.id)
+          OR EXISTS (SELECT 1 FROM identities i WHERE i.user_id = u.id)
+          OR EXISTS (SELECT 1 FROM invitations v
+                      WHERE v.accepted_by = u.id AND v.email IS NOT NULL
+                        AND lower(v.email) = u.email_key);
+
+      -- Whom a share link opens for: anyone with it, or someone signed in
+      -- with a proved address at its workspace's domains, whose visits
+      -- are then theirs.
+      ALTER TABLE share_links ADD COLUMN audience text NOT NULL DEFAULT 'anyone'
+        CHECK (audience IN ('anyone', 'domains'));
+      ALTER TABLE link_visits ADD COLUMN user_id uuid REFERENCES users (id) ON DELETE CASCADE;
+    `,
+  },
 ];
 
 /** The schema version this server writes and reads. */

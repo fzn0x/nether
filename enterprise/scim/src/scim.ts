@@ -11,6 +11,7 @@ import type { Config } from "@nether/server/src/config.ts";
 import type { DataPolicies } from "@nether/server/src/dataPolicies.ts";
 import type { Database, Queryable } from "@nether/server/src/db.ts";
 import { type ServerEvents, originOf } from "@nether/server/src/events.ts";
+import type { Permissions } from "@nether/server/src/places.ts";
 import { cannotCount, tooManyTries } from "@nether/server/src/http.ts";
 import { bearerToken } from "@nether/server/src/sessions.ts";
 import { type Directory, directoryByToken, directoryIdPattern } from "./directories.ts";
@@ -57,6 +58,8 @@ export interface ScimContext {
   readonly events: ServerEvents;
   readonly disconnect: (userId: string) => void;
   readonly dataPolicies: DataPolicies;
+  /** Advanced permissions, whose sharing domains groups' places reach only within (ADR 0089). */
+  readonly permissions?: Permissions;
   readonly whenOn: (
     request: FastifyRequest,
     reply: FastifyReply,
@@ -127,7 +130,7 @@ export function projected(
 }
 
 export function registerScim(app: FastifyInstance, context: ScimContext): void {
-  const { db, config, events, disconnect, dataPolicies, whenOn } = context;
+  const { db, config, events, disconnect, dataPolicies, whenOn, permissions } = context;
   const wrongToken = app.createRateLimit({
     max: wrongTries,
     timeWindow: "5 minutes",
@@ -382,6 +385,7 @@ export function registerScim(app: FastifyInstance, context: ScimContext): void {
         actor: { kind: "directory", id: directory.id, name: directory.name },
         origin: originOf(request),
         events,
+        ...(permissions === undefined ? {} : { permissions }),
       };
     };
 

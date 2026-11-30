@@ -19,6 +19,8 @@ import {
 } from "./http.ts";
 import { customRolesOff, higherRole, roleOf } from "./members.ts";
 import { hashPassword } from "./passwords.ts";
+import { proveAddress } from "./accounts.ts";
+import { outsideDomains, withinDomains } from "./sharing.ts";
 import {
   type Permissions,
   type Place,
@@ -174,6 +176,25 @@ function customOf(row: Record<string, unknown>): { id: string; name: string } | 
   return id === null ? null : { id, name: readText(row, "role_name") };
 }
 
+/**
+ * Why an invitation is not accepted by an address while its workspace has
+ * sharing domains (ADR 0089): the address is outside them, or the
+ * invitation, made before them, names none; undefined when it may be.
+ */
+export async function outsideRefusal(
+  db: Queryable,
+  permissions: Permissions,
+  invitation: OpenInvitation,
+  email: string,
+): Promise<string | undefined> {
+  const domains = await permissions.domainsOf(db, invitation.workspaceId);
+  if (domains === null) return undefined;
+  if (invitation.email === null) {
+    return `${outsideDomains(domains)} This invitation names no address: ask for a new one.`;
+  }
+  return withinDomains(email, domains) ? undefined : outsideDomains(domains);
+}
+
 /** Whether an invitation may be accepted by an address. */
 export function invites(invitation: OpenInvitation, email: string): boolean {
   return invitation.email === null || emailKey(invitation.email) === emailKey(email);
@@ -194,6 +215,8 @@ export async function acceptInvitation(
   origin: EventOrigin,
 ): Promise<{ id: string; name: string; role: string }> {
   const customRole = invitation.customRole?.id ?? null;
+  // An invitation that named the address proves it (ADR 0089).
+  if (invitation.email !== null) await proveAddress(tx, userId, invitation.email);
   await tx.query(
     `INSERT INTO memberships (workspace_id, user_id, role, custom_role) VALUES ($1, $2, $3, $4)
      ON CONFLICT (workspace_id, user_id) DO NOTHING`,
@@ -354,6 +377,30 @@ export function registerInvitations(
       const token = newToken();
       const id = randomUUID();
       const email = request.body.email?.trim() ?? null;
+      // While the workspace has domains, an invitation names an address at them (ADR 0089).
+      const domains = await permissions.domainsOf(db, workspace);
+      if (domains !== null && (email === null || !withinDomains(email, domains))) {
+        await events.attempt(
+          db,
+          {
+            action: "invitation.created",
+            outcome: "failure",
+            reason: "outside_domains",
+            actor: accountActor(me.id),
+            workspace,
+            details: { role, email },
+          },
+          originOf(request),
+          request.log,
+        );
+        return fail(
+          reply,
+          403,
+          email === null
+            ? `${outsideDomains(domains)} Name the address the invitation is for.`
+            : outsideDomains(domains),
+        );
+      }
       const rows = await db.transaction(async (tx) => {
         const made = await tx.query(
           `INSERT INTO invitations
@@ -546,6 +593,10 @@ export function registerInvitations(
           if (invitation === undefined) return { status: 404, message: noInvitation } as const;
           const email = me?.email ?? body.email ?? "";
           if (!invites(invitation, email)) return { status: 403, message: otherAddress } as const;
+          const outside = await outsideRefusal(tx, permissions, invitation, email);
+          if (outside !== undefined) {
+            return { status: 403, message: outside, outside: invitation.workspaceId } as const;
+          }
 
           let user = me && {
             id: me.id,
@@ -622,6 +673,23 @@ export function registerInvitations(
         return required === undefined
           ? fail(reply, 403, "This server signs people in through a provider: join with it.")
           : useProvider(reply, body.email ?? "", required);
+      }
+      if ("outside" in outcome) {
+        await events.attempt(
+          db,
+          {
+            action: "invitation.accepted",
+            outcome: "failure",
+            reason: "outside_domains",
+            actor:
+              me === undefined
+                ? { kind: "anonymous", email: (body.email ?? "").slice(0, 320) }
+                : accountActor(me.id),
+            workspace: outcome.outside,
+          },
+          originOf(request),
+          request.log,
+        );
       }
       if ("message" in outcome) return fail(reply, outcome.status, outcome.message);
       return reply.code(outcome.status).send(outcome.body);

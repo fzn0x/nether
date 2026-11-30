@@ -113,6 +113,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   revokes it when removed. The plugin API, now 0.1.3, gains link
   previews in plain fields, and Nether's own plugins keep links to their
   connections' hosts in what they draw (#223, part 4).
+- Advanced permissions, sixth part: sharing within a workspace's domains,
+  on the server. A workspace's owners set its email domains, and an
+  instance admin may set them for every workspace or for one set apart,
+  over theirs. While it has domains, an invitation names an address at
+  them and is accepted only by one, a grant goes only to one, groups'
+  places and grants reach only their members at them, and a share link
+  opens only for someone signed in with a proved address at them, whose
+  visit is theirs; links for anyone pause. The server keeps when it saw an
+  address proved: by an email code, a provider, a directory or an
+  invitation that named it. Owners remove those outside in one step.
+  `/api/me` gives each workspace's `sharingDomains`, and the audit log
+  records `sharing.domains_changed` and the refusals (#221, part 6).
 
 ### Changed
 

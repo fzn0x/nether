@@ -46,6 +46,7 @@ export function scimModuleWith(options: ScimOptions = {}): EnterpriseModule {
         events,
         disconnect,
         log: app.log,
+        permissions,
         ...(options.readLdap === undefined ? {} : { read: options.readLdap }),
         ...(options.resolve === undefined ? {} : { resolve: options.resolve }),
       });
@@ -54,7 +55,7 @@ export function scimModuleWith(options: ScimOptions = {}): EnterpriseModule {
 
       registerConsole(app, { db, config, events, security, disconnect, whenOn, permissions });
       registerLdapConsole(app, { db, config, events, runs, whenOn });
-      registerScim(app, { db, config, events, disconnect, dataPolicies, whenOn });
+      registerScim(app, { db, config, events, disconnect, dataPolicies, whenOn, permissions });
 
       // Each day, on one node, the last week of a token is in the server's
       // log, so provisioning does not stop by surprise.

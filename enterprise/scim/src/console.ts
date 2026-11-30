@@ -608,6 +608,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
           actor: actorOf(request),
           origin: originOf(request),
           events,
+          permissions,
         };
         const changed = await work(tx, changer, group, workspace);
         if (changed === undefined)
