@@ -1,14 +1,14 @@
 ---
 title: Integrations
-description: How to connect Nether to your other services, starting with calendars from ICS feeds and CalDAV accounts, whose events show in your daily notes, with every secret kept in your system's keychain or sealed on your server.
+description: How to connect Nether to your other services, from calendars of ICS feeds, CalDAV accounts and Google Calendar, whose events show in your daily notes, to GitHub and Google Drive, whose links preview in your notes, with every secret kept in your system's keychain or sealed on your server.
 ---
 
 Nether's integrations bring what you keep at other services into your
-notes. They start with calendars: the events of an ICS feed, such as
-Google Calendar's secret address, and of the calendars of a CalDAV
-account, show beside a note and in your daily notes; GitHub's issues and
-pull requests preview where you link them, and list in a note. Google
-Drive and Slack come next, as the
+notes. The events of an ICS feed, of the calendars of a CalDAV account,
+and of Google Calendar show beside a note and in your daily notes;
+GitHub's issues and pull requests preview where you link them, and list
+in a note; Google Docs, Sheets and Drive files preview where you link
+them, and copy into a note. Slack comes next, as the
 [roadmap](https://github.com/fzn0x/nether/blob/main/docs/roadmap.md)
 says.
 
@@ -93,10 +93,56 @@ Allowed, the host is kept with the account, and its line in the tab says
 "Also reaches p42-caldav.icloud.com.". Not allowed, the calendar says so,
 and asks again when you click **Refresh**.
 
+### Google
+
+Google gives Nether no password nor token to paste: a Google account
+connects by Google's own consent, in your browser. Each of Google's
+services is its own connection, with its own consent: **Google
+Calendar**, which Nether reads through Google's CalDAV, and **Google
+Drive**, which it reads through Drive's API. Nether only reads, though
+Google names the calendar's access "See, edit, share, and permanently
+delete all the calendars": its CalDAV has no narrower one.
+
+**On your server**, where its admin set up a Google app: click **Connect
+Google Calendar through nether.example.org** or **Connect Google Drive
+through nether.example.org** in the server's section of the tab. Your
+browser opens Google, which asks whether to let the server's app read
+for you. Then a page of your server asks: "Connect Google account
+ada@example.org to ada@example.org on nether.example.org, for Google
+Drive?" Click **Connect** only if you just asked for it in Nether, then
+go back to the app. **Cancel**, or ten minutes with no answer, connects
+nothing, and the server revokes Google's token. In the web app, this is
+the only way.
+
+**In the desktop app, on this device**, with your own Google client,
+since Google gives people no tokens of their own:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), make
+   a project, and turn on the **Google Drive API** or the **CalDAV API**
+   in its **APIs and services**.
+2. On its **Google Auth platform** page, set up its app: **External** for
+   a personal account, or **Internal** to keep it to your Google Workspace
+   organization. An External app left in **Testing** ends its
+   connections after 7 days: add yourself as a test user, then **Publish
+   app**. Google may say the app is not verified; for your own use, you
+   can go on past it.
+3. Under **Clients**, make a client of the **Desktop app** type, and copy
+   its client ID and client secret.
+4. In Nether's Connections tab, click **Connect Google with your own
+   client**, choose **Google Calendar** or **Google Drive**, paste the ID
+   and the secret, and click **Connect with Google**. Your browser opens
+   Google, which comes back to the app.
+
+Nether checks the account at the service, and names the connection by
+its email, as "Google Drive (ada@example.org)". The client's secret and
+the token are kept in the keychain, and the app gets a new token itself
+before one expires. **Remove** revokes the token at Google too.
+
 ## Calendar
 
 Turn on **Calendar** in the **Plugins** tab of a vault's settings, under
-**Integrations**. It asks for your ICS feeds and CalDAV calendars, and
+**Integrations**. It asks for your ICS feeds, CalDAV calendars and
+Google Calendar, and
 to read and change the vault's notes, to add events to a note when you
 ask.
 
@@ -229,6 +275,33 @@ limit: 20
 The block shows the issues of whoever opens the note, as their
 connection reads them. Its last answer is kept on this device, and shown
 with its time while GitHub cannot be read.
+
+## Google Drive
+
+Turn on **Google Drive** in the **Plugins** tab of a vault's settings,
+under **Integrations**, once a Google Drive connection is added. It asks
+for your Google Drive, and to read and change the vault's notes and
+files, to copy into a note when you ask.
+
+A link to a Google Doc, a Sheet, Slides or a Drive file alone on its
+line, as `<https://docs.google.com/document/d/1aBc.../edit>`, shows as a
+card: its name, its kind, its owner, when it changed, and a file's size.
+It is read through the first of your Google Drive connections that may
+read it. The card is kept in the vault, outside its notes, and asked
+again when its note opens, once an hour at most; offline, it shows what
+it kept.
+
+**Copy into the note** puts a copy under the link, which stays above it:
+
+- **A Doc**, as Markdown, as Google exports it.
+- **A Sheet**, its first sheet as a table, its first row the heading; a
+  sheet of more than 1,000 rows gives its first 1,000.
+- **Any other file** of up to 20 MB, as a PDF or an image, into the
+  vault's `attachments` folder, where the app puts the files you paste,
+  embedded as `![[attachments/Report.pdf]]`.
+
+Slides, forms, drawings and folders preview, and copy nothing. What was
+copied is the note's, and does not follow the file at Google.
 
 ## Where integrations run
 
