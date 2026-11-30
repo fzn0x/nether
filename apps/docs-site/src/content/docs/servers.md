@@ -381,7 +381,9 @@ Scripts and other services reach a server through its
 - **Workspace webhooks**, in the **Sync** menu, are for a workspace's
   owners and admins. A webhook tells another service when a note is made,
   changed or deleted. Add one with its `https://` address, copy its secret
-  once, then send it a test and read its recent events there.
+  once, then send it a test and read its recent events there. One may post
+  to a Slack or Mattermost channel instead, and tell only of one folder's
+  notes; **Add to Slack** makes one through the server's Slack app.
 
 ## For admins
 

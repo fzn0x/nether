@@ -3,7 +3,10 @@
 // is on and why it fails; adding one, with the address the server refuses
 // said so; editing, turning off and on, a new secret, a test event, its
 // recent events, and removing it. A secret shows once, with a button to
-// copy it. Others see why they cannot, as the server says.
+// copy it. Others see why they cannot, as the server says. A webhook may
+// post to Slack or Mattermost, a line of text, its address shown without
+// its last part, and tell of one folder's notes; Add to Slack makes one
+// through the admin's Slack app (ADR 0090).
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { type MessageKey, t } from "./messages.ts";
@@ -13,10 +16,14 @@ import {
   type Delivery,
   type Webhook,
   type WebhookEvent,
+  type WebhookFormat,
+  addToSlackState,
   addWebhook,
   changeWebhook,
   removeWebhook,
   rollWebhookSecret,
+  slackOffered,
+  startAddToSlack,
   testWebhook,
   webhookDeliveries,
   webhookEvents,
@@ -97,12 +104,28 @@ function DeliveryLine(props: { readonly delivery: Delivery }) {
   );
 }
 
+/** How often Add to Slack's start is asked about while the owner picks a channel, and for how long. */
+const startPoll = 2000;
+const startTries = 300;
+
+/** What a webhook is, past its address: Slack's format, and its folder. */
+function kindOf(hook: Webhook): string[] {
+  return [
+    ...(hook.format === "slack" ? [t("webhookSlack")] : []),
+    ...(hook.folder === "" ? [] : [t("webhookOnlyFolder", { folder: hook.folder })]),
+  ];
+}
+
 export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClose: () => void }) {
   const { link, onClose } = props;
   const server = link.server;
   const [list, setList] = useState<readonly Webhook[] | undefined>();
   const [address, setAddress] = useState("");
   const [events, setEvents] = useState<ReadonlySet<WebhookEvent>>(new Set(webhookEvents));
+  const [format, setFormat] = useState<WebhookFormat>("standard");
+  const [folder, setFolder] = useState("");
+  const [editFolder, setEditFolder] = useState("");
+  const [slack, setSlack] = useState(false);
   const [editing, setEditing] = useState<string | undefined>();
   const [editAddress, setEditAddress] = useState("");
   const [editEvents, setEditEvents] = useState<ReadonlySet<WebhookEvent>>(new Set());
@@ -132,6 +155,55 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
       setError(messageOf(reason));
     });
   }, [load]);
+
+  // Add to Slack shows where the server's admin set up a Slack app.
+  useEffect(() => {
+    const alive = { current: true };
+    void (async () => {
+      try {
+        const offered = await slackOffered(backend.serverFetch, server, await session());
+        if (alive.current) setSlack(offered);
+      } catch {
+        // A server that says nothing of its apps offers none.
+      }
+    })();
+    return () => {
+      alive.current = false;
+    };
+  }, [server, session]);
+
+  /** Add to Slack: Slack opens in the browser, where the owner picks a channel, and the start is asked about until its page is answered. */
+  const addToSlack = () => {
+    act(async () => {
+      const started = await startAddToSlack(
+        backend.serverFetch,
+        server,
+        await session(),
+        link.workspaceId,
+      );
+      void backend.openUrl(started.address);
+      setStatus(t("addToSlackWaiting"));
+      for (let tried = 0; tried < startTries; tried++) {
+        await new Promise((resolve) => setTimeout(resolve, startPoll));
+        const state = await addToSlackState(
+          backend.serverFetch,
+          server,
+          await session(),
+          started.id,
+        );
+        if (state.status === "connected") {
+          await load();
+          setStatus(t("addToSlackAdded"));
+          return;
+        }
+        if (state.status !== "waiting" && state.status !== "asking") {
+          setStatus(undefined);
+          throw new Error(t("addToSlackNotAdded", { reason: state.message ?? state.status }));
+        }
+      }
+      setStatus(undefined);
+    });
+  };
 
   const act = (work: () => Promise<void>) => {
     if (busy) return;
@@ -177,7 +249,14 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
                 await session(),
                 link.workspaceId,
                 hook.id,
-                { url: editAddress.trim(), events: ordered(editEvents) },
+                {
+                  // A Slack address shows without its secret: kept unless another is typed.
+                  ...(hook.format === "slack" && editAddress.trim() === ""
+                    ? {}
+                    : { url: editAddress.trim() }),
+                  events: ordered(editEvents),
+                  folder: editFolder.trim(),
+                },
               );
               setEditing(undefined);
               await load();
@@ -191,10 +270,21 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
               {t("webhookAddress")}
               <input
                 type="url"
-                required
+                required={hook.format !== "slack"}
                 value={editAddress}
+                placeholder={hook.format === "slack" ? t("webhookKeepAddress") : undefined}
                 onChange={(event) => {
                   setEditAddress(event.target.value);
+                }}
+              />
+            </label>
+            <label className="field">
+              {t("webhookFolder")}
+              <input
+                value={editFolder}
+                placeholder={t("webhookEveryNote")}
+                onChange={(event) => {
+                  setEditFolder(event.target.value);
                 }}
               />
             </label>
@@ -229,6 +319,7 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
         <span className="hint">
           {[
             t(hook.enabled ? "webhookOn" : "webhookOff"),
+            ...kindOf(hook),
             ...hook.events.map((e) => t(eventNames[e])),
           ].join(". ")}
         </span>
@@ -241,8 +332,9 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
             disabled={busy}
             aria-label={t("webhookEditOf", { url: hook.url })}
             onClick={() => {
-              setEditAddress(hook.url);
+              setEditAddress(hook.format === "slack" ? "" : hook.url);
               setEditEvents(new Set(hook.events));
+              setEditFolder(hook.folder);
               setEditing(hook.id);
             }}
           >
@@ -272,28 +364,30 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
           >
             {t(hook.enabled ? "webhookTurnOff" : "webhookTurnOn")}
           </button>
-          <button
-            type="button"
-            className="quiet"
-            disabled={busy}
-            aria-label={t("webhookNewSecretOf", { url: hook.url })}
-            onClick={() => {
-              act(async () => {
-                setSecret(
-                  await rollWebhookSecret(
-                    backend.serverFetch,
-                    server,
-                    await session(),
-                    link.workspaceId,
-                    hook.id,
-                  ),
-                );
-                setStatus(t("webhookSecretRolled", { url: hook.url }));
-              });
-            }}
-          >
-            {t("webhookNewSecret")}
-          </button>
+          {hook.format === "slack" ? null : (
+            <button
+              type="button"
+              className="quiet"
+              disabled={busy}
+              aria-label={t("webhookNewSecretOf", { url: hook.url })}
+              onClick={() => {
+                act(async () => {
+                  setSecret(
+                    await rollWebhookSecret(
+                      backend.serverFetch,
+                      server,
+                      await session(),
+                      link.workspaceId,
+                      hook.id,
+                    ),
+                  );
+                  setStatus(t("webhookSecretRolled", { url: hook.url }));
+                });
+              }}
+            >
+              {t("webhookNewSecret")}
+            </button>
+          )}
           <button
             type="button"
             className="quiet"
@@ -415,11 +509,18 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
                   link.workspaceId,
                   address.trim(),
                   ordered(events),
+                  { format, folder: folder.trim() },
                 );
-                setSecret(added.secret);
                 setAddress("");
+                setFolder("");
                 await load();
-                setStatus(t("webhookAdded", { url: added.webhook.url }));
+                // A Slack webhook is unsigned: its secret is of no use.
+                if (added.webhook.format === "slack") {
+                  setStatus(t("webhookAddedSlack", { url: added.webhook.url }));
+                } else {
+                  setSecret(added.secret);
+                  setStatus(t("webhookAdded", { url: added.webhook.url }));
+                }
               });
             }}
           >
@@ -438,13 +539,49 @@ export function WebhooksDialog(props: { readonly link: VaultLink; readonly onClo
                   }}
                 />
                 <span id="webhook-address-hint" className="hint">
-                  {t("webhookAddressHint")}
+                  {t(format === "slack" ? "webhookSlackAddressHint" : "webhookAddressHint")}
+                </span>
+              </label>
+              <label className="field">
+                {t("webhookFormat")}
+                <select
+                  value={format}
+                  onChange={(event) => {
+                    setFormat(event.target.value === "slack" ? "slack" : "standard");
+                  }}
+                >
+                  <option value="standard">{t("webhookFormatStandard")}</option>
+                  <option value="slack">{t("webhookFormatSlack")}</option>
+                </select>
+              </label>
+              <label className="field">
+                {t("webhookFolder")}
+                <input
+                  value={folder}
+                  placeholder={t("webhookEveryNote")}
+                  aria-describedby="webhook-folder-hint"
+                  onChange={(event) => {
+                    setFolder(event.target.value);
+                  }}
+                />
+                <span id="webhook-folder-hint" className="hint">
+                  {t("webhookFolderHint")}
                 </span>
               </label>
               <EventChoice legend={t("webhookTellOf")} chosen={events} onChange={setEvents} />
               <button type="submit">{t("webhookAddButton")}</button>
             </fieldset>
           </form>
+        )}
+        {list === undefined || !slack ? null : (
+          <div className="field">
+            <span className="field-actions">
+              <button type="button" disabled={busy} onClick={addToSlack}>
+                {t("addToSlack")}
+              </button>
+            </span>
+            <span className="hint">{t("addToSlackHint")}</span>
+          </div>
         )}
         {secret === undefined ? null : (
           <div className="field">

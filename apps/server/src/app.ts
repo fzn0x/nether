@@ -396,6 +396,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
       ...(services.mailer === undefined ? {} : { mailer: services.mailer }),
       log: app.log,
       permissions,
+      publicUrl: config.publicUrl,
     });
     // Its round ends before the database closes.
     app.addHook("onClose", () => webhooks.stop());
@@ -419,6 +420,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     events,
     ...(services.googlePlace === undefined ? {} : { google: services.googlePlace }),
     ...(services.slackPlace === undefined ? {} : { slack: services.slackPlace }),
+    permissions,
     ...(services.integrationsResolve === undefined
       ? {}
       : { resolve: services.integrationsResolve }),

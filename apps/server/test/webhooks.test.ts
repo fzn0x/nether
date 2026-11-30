@@ -3,6 +3,8 @@
 // burst told once; events signed as Standard Webhooks has them, sent one at
 // a time, tried again with backoff, and a webhook failing for days turned
 // off; only notes its maker opens, and only to addresses the admin allows.
+// And Slack's format (ADR 0090): a line of text, unsigned, its address
+// shown without its last part; and a folder, whose notes alone are told.
 import { createHmac, randomUUID } from "node:crypto";
 import {
   type IncomingHttpHeaders,
@@ -15,9 +17,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { readText } from "../src/db.ts";
 import { maxAttempts, retryDelay, retryDelays, sendDue } from "../src/deliveries.ts";
-import { fanOut, fold } from "../src/outbox.ts";
+import { fanOut, fold, inFolder, readFolder, slackText } from "../src/outbox.ts";
 import { storeDocument } from "../src/sync.ts";
-import { maxWebhooks } from "../src/webhooks.ts";
+import { maskedUrl, maxWebhooks } from "../src/webhooks.ts";
 import {
   type SetUp,
   type TestServer,
@@ -165,6 +167,36 @@ describe("fold", () => {
     expect(fold("updated", "updated")).toBe("updated");
     expect(fold("deleted", "created")).toBe("updated");
     expect(fold("deleted", "updated")).toBe("deleted");
+  });
+});
+
+describe("Slack's format and folders", () => {
+  it("write a change as a line of Slack's text, escaped, and never the note's text", () => {
+    expect(slackText("updated", "Projects/Launch plan.md", "Acme", null)).toBe(
+      "*Launch plan* was changed, in Projects, in Acme.",
+    );
+    expect(slackText("created", "Ideas.md", "R&D <lab>", "https://nether.example.org")).toBe(
+      "*Ideas* was made, in R&amp;D &lt;lab&gt;. <https://nether.example.org/|Open Nether>",
+    );
+    expect(slackText("deleted", "Projects/2026/Old.md", "Acme", "https://nether.example.org")).toBe(
+      "*Old* was removed, from Projects/2026, in Acme.",
+    );
+  });
+
+  it("read a folder as a vault's path, and hold only the notes under it", () => {
+    expect(readFolder(" /Projects/Launch/ ")).toBe("Projects/Launch");
+    expect(readFolder("")).toBe("");
+    expect([readFolder("a/../b"), readFolder("a//b"), readFolder("a\\b")]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(inFolder("Projects/Launch.md", "Projects")).toBe(true);
+    expect(inFolder("Projectsx/Launch.md", "Projects")).toBe(false);
+    expect(inFolder("Launch.md", "")).toBe(true);
+    expect(maskedUrl("https://hooks.slack.com/services/T0/B0/abc123?x=1")).toBe(
+      "https://hooks.slack.com/services/T0/B0/\u2026",
+    );
   });
 });
 
@@ -352,6 +384,65 @@ describe("webhooks", () => {
       expect.objectContaining({ type: "note.deleted", status: "sent", attempts: 1, answer: 204 }),
       expect.objectContaining({ type: "note.created", status: "sent" }),
     ]);
+  });
+
+  it("in Slack's format post a line of text, unsigned, of their folder's notes alone", async () => {
+    const test = await start();
+    const { url, received } = await receiver(() => 200);
+    const made = await call(test, "POST", "webhooks", test.token, {
+      url,
+      format: "slack",
+      folder: "/Projects/",
+    });
+    expect(made.statusCode).toBe(201);
+    const shownHook = made.json<{ id: string; url: string; format: string; folder: string }>();
+    // Its address without its last part, which is its secret.
+    expect(shownHook).toMatchObject({
+      url: url.replace(/\/hook$/, "/\u2026"),
+      format: "slack",
+      folder: "Projects",
+    });
+    const listed = await call(test, "GET", "webhooks");
+    expect(listed.body).not.toContain("/hook");
+    const secret = await token(test);
+    const inside = await call(test, "POST", "notes", secret, {
+      path: "Projects/Launch plan.md",
+      markdown: "Ship it\n",
+    });
+    await call(test, "POST", "notes", secret, { path: "Elsewhere.md", markdown: "x\n" });
+    await round(test);
+    expect(received).toHaveLength(1);
+    expect(JSON.parse(received[0]?.body ?? "{}")).toEqual({
+      text: "*Launch plan* was made, in Projects, in Team.",
+    });
+    expect(received[0]?.headers["webhook-signature"]).toBeUndefined();
+    expect(received[0]?.headers["content-type"]).toBe("application/json");
+    // Removed, it is told by the folder it was last in.
+    await call(test, "DELETE", `notes/${inside.json<{ id: string }>().id}`, secret);
+    await round(test);
+    expect(JSON.parse(received[1]?.body ?? "{}")).toEqual({
+      text: "*Launch plan* was removed, from Projects, in Team.",
+    });
+    // A test is a line of text too.
+    await call(test, "POST", `webhooks/${shownHook.id}/test`);
+    await round(test);
+    expect(JSON.parse(received[2]?.body ?? "{}")).toEqual({
+      text: "This is a test from Nether, for Team's notes.",
+    });
+    // A change keeps the address it is not given, and may name another folder, or none.
+    const changed = await call(test, "PATCH", `webhooks/${shownHook.id}`, test.token, {
+      folder: "",
+    });
+    expect(changed.json()).toMatchObject({ folder: "", format: "slack" });
+    const { rows } = await test.db.query("SELECT url FROM webhooks WHERE id = $1", [shownHook.id]);
+    expect(rows[0]?.url).toBe(url);
+    expect(
+      (await call(test, "PATCH", `webhooks/${shownHook.id}`, test.token, { folder: "a/../b" }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await call(test, "POST", "webhooks", test.token, { url, folder: ".." })).statusCode,
+    ).toBe(400);
   });
 
   it("wait 30 seconds after a note's last store, and at most five minutes after its first", async () => {

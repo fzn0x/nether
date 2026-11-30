@@ -9,10 +9,8 @@ and of Google Calendar show beside a note and in your daily notes;
 GitHub's issues and pull requests preview where you link them, and list
 in a note; Google Docs, Sheets and Drive files preview where you link
 them, and copy into a note; Slack's messages preview where you link
-them, and clip into a note as a quote. Slack's notifications of changed
-notes come next, as the
-[roadmap](https://github.com/fzn0x/nether/blob/main/docs/roadmap.md)
-says.
+them, and clip into a note as a quote; and a workspace's changed notes
+post to a Slack channel.
 
 Each integration is a plugin that comes with Nether, off until you turn
 it on in a vault. It reaches a service only through a **connection**:
@@ -371,6 +369,33 @@ time, up to 1,000 messages. Slack's own marks become Markdown: bold,
 italics, strikes, code, links, and the people and channels mentioned, by
 their names. Times are in your computer's time zone. What was clipped is
 the note's, and does not follow the message at Slack.
+
+### Notifications in a Slack channel
+
+A workspace on a server can post to a Slack channel when its notes are
+made, changed or removed. It is the server that posts, once for the whole
+workspace, not anyone's app. A workspace's owners and admins set it up in
+**Workspace webhooks**, in the **Sync** menu:
+
+- **Add to Slack**, where the server's admin set up a Slack app: Slack
+  opens in your browser, where you pick a channel. A page of your server
+  then asks: "Post the notes changed in Team on nether.example.org to
+  #launch, in Slack workspace Acme?" **Add** makes the webhook.
+- **Or with your own Slack app**: at
+  [api.slack.com/apps](https://api.slack.com/apps), turn on its
+  **Incoming Webhooks**, and **Add New Webhook to Workspace** for the
+  channel. Paste its address in **Add a webhook**, with **Sends** set to
+  **A line of text, to Slack or Mattermost**. A Mattermost incoming
+  webhook's address works the same, for a server with no internet.
+
+Each post is a line, as "Launch plan was changed, in Projects, in Acme",
+with a link to your server's web app. It holds a note's title and folder,
+never what the note says. **Folder** keeps a webhook to one folder's
+notes, as `Projects/Launch`; a note removed is told by the folder it was
+last in. A burst of changes to a note posts once, and each webhook tells
+only of the notes its maker can open, as every
+[webhook](../api/#webhooks) does. The list shows a Slack address without
+its last part, which is its secret.
 
 ## Where integrations run
 

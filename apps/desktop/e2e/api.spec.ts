@@ -2,8 +2,10 @@
 // 0059 and 0060): a token made with the password, shown once, copied and
 // another revoked; webhooks added, with the address the server refuses said
 // so, tested, their events read, edited, turned off, given a new secret and
-// removed; and someone who may not manage them told why. The server here is
-// the test's.
+// removed; and someone who may not manage them told why. And Slack's
+// (ADR 0090): a webhook in Slack's format for one folder, its address shown
+// without its last part, and Add to Slack through the server's Slack app.
+// The server here is the test's.
 import { type Page, type Request, expect, test } from "@playwright/test";
 import {
   type Handler,
@@ -281,6 +283,7 @@ test("a workspace's owner adds, tests, edits, turns off and removes its webhooks
   expect(asked(sent, "PATCH", `${base}/h1`).at(-1)?.postDataJSON()).toEqual({
     url: "https://hooks.example.org/moved",
     events: ["note.created", "note.updated"],
+    folder: "",
   });
 
   await dialog
@@ -291,6 +294,94 @@ test("a workspace's owner adds, tests, edits, turns off and removes its webhooks
   );
   await expect(list).not.toContainText("https://hooks.example.org/new");
   expect(asked(sent, "DELETE", `${base}/h2`)).toHaveLength(1);
+  expect(pageErrors(errors).filter((error) => !error.includes("WebSocket"))).toEqual([]);
+});
+
+test("a workspace's owner posts a folder's changes to Slack, by its address or Add to Slack", async ({
+  page,
+  context,
+}) => {
+  const errors = errorsOf(page);
+  const base = "/api/v1/workspaces/w-team/webhooks";
+  const masked = "https://hooks.slack.com/services/T0/B0/\u2026";
+  // Slack's page, which Add to Slack opens in a tab of its own.
+  await context.route("https://slack.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<title>Slack</title>" }),
+  );
+  let hooks: Record<string, unknown>[] = [];
+  const made = (id: string, folder: string) => ({
+    id,
+    url: masked,
+    format: "slack",
+    folder,
+    events: ["note.created", "note.updated", "note.deleted"],
+    enabled: true,
+    failingSince: null,
+    lastError: null,
+    maker: { id: "u1", name: "Ada" },
+    createdAt: "2026-11-17T09:00:00.000Z",
+  });
+  let polls = 0;
+  const sent = await fakeServer(page, {
+    ...signInRoutes,
+    "GET /api/integrations": () => [
+      200,
+      { on: true, keepsConnections: true, http: false, connections: [], apps: ["slack"] },
+    ],
+    [`GET ${base}`]: () => [200, { webhooks: hooks }],
+    [`POST ${base}`]: (request) => {
+      const body = request.postDataJSON() as { folder?: string };
+      const hook = made("h1", body.folder ?? "");
+      hooks = [...hooks, hook];
+      return [201, { ...hook, secret: "unused" }];
+    },
+    "POST /api/integrations/slack-webhook/start": () => [
+      201,
+      { id: "s1", address: "https://slack.com/oauth/v2/authorize?scope=incoming-webhook" },
+    ],
+    "GET /api/integrations/starts/s1": () => {
+      polls += 1;
+      if (polls < 2) return [200, { status: "asking" }];
+      hooks = [...hooks, made("h2", "")];
+      return [200, { status: "connected", connection: "h2" }];
+    },
+  });
+  await openSample(page);
+  await signIn(page);
+  await page.keyboard.press("Escape");
+  await syncVault(page);
+  await command(page, "workspace webhooks");
+
+  const dialog = page.getByRole("dialog", { name: "Webhooks of Team" });
+  const list = dialog.getByRole("list", { name: "Webhooks" });
+  await dialog.getByRole("combobox", { name: "Sends" }).selectOption("slack");
+  await dialog
+    .getByRole("textbox", { name: "Address" })
+    .fill(["https://hooks.slack.com", "services", "T0", "B0", "s3cret"].join("/"));
+  await dialog.getByRole("textbox", { name: "Folder" }).fill("Projects");
+  expect(await violations(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Add the webhook" }).click();
+  await expect(dialog.getByRole("status")).toHaveText(`The webhook to ${masked} is added.`);
+  // Unsigned, it shows no secret.
+  await expect(dialog.getByRole("textbox", { name: "Its secret" })).toHaveCount(0);
+  expect(asked(sent, "POST", base).at(-1)?.postDataJSON()).toMatchObject({
+    format: "slack",
+    folder: "Projects",
+  });
+  await expect(list).toContainText("To Slack. Notes in Projects.");
+  await expect(
+    dialog.getByRole("button", { name: `Give the webhook to ${masked} a new secret` }),
+  ).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: "Add to Slack" }).click();
+  await expect(dialog.getByRole("status")).toHaveText(
+    "Added: notes changed here now post to the channel you picked.",
+    { timeout: 15_000 },
+  );
+  expect(asked(sent, "POST", "/api/integrations/slack-webhook/start")[0]?.postDataJSON()).toEqual({
+    workspace: "w-team",
+  });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
   expect(pageErrors(errors).filter((error) => !error.includes("WebSocket"))).toEqual([]);
 });
 

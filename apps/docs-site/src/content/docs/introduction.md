@@ -107,7 +107,8 @@ show a day's events from ICS feeds, CalDAV accounts and Google Calendar
 beside a daily note, and GitHub's issues and pull requests, Google
 Drive's files and Slack's messages where they are linked, in the desktop
 app and the web app, each secret kept in the system's keychain or sealed
-on your server, through an app of your organization's own.
+on your server, through an app of your organization's own; and a
+workspace's changed notes post to a Slack channel.
 
 The full requirements, the architecture and the decision records live in
 the [repository](https://github.com/fzn0x/nether/tree/main/docs).

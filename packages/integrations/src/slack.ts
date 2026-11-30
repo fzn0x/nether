@@ -59,6 +59,22 @@ export function slackAuthorizeUrl(start: SlackStart): string {
   return address.href;
 }
 
+/**
+ * The address a workspace's owner adds Nether to a Slack channel at: the
+ * `incoming-webhook` scope alone, a bot's, with which Slack asks the person
+ * to pick a channel, and gives an address that posts to it (ADR 0090).
+ */
+export function slackInstallUrl(start: SlackStart): string {
+  const address = new URL(start.place.authorize);
+  address.searchParams.set("client_id", start.clientId);
+  address.searchParams.set("scope", "incoming-webhook");
+  address.searchParams.set("redirect_uri", start.redirect);
+  address.searchParams.set("state", start.state);
+  address.searchParams.set("code_challenge", start.challenge);
+  address.searchParams.set("code_challenge_method", "S256");
+  return address.href;
+}
+
 /** Why Slack gave no token, or answered `ok: false`, in its own error's words. */
 export class SlackRefused extends Error {
   override readonly name = "SlackRefused";
@@ -151,6 +167,57 @@ export async function slackTokens(
     token,
     ...(typeof refresh === "string" && refresh !== "" ? { refresh } : {}),
     ...(typeof expiresIn === "number" ? { expires: now + expiresIn * 1000 } : {}),
+  };
+}
+
+/** What adding Nether to a channel gave: the address that posts there, the channel, the workspace, and the app's token. */
+export interface SlackInstall {
+  readonly token: string;
+  /** The incoming webhook's address, which is its secret. */
+  readonly webhook: string;
+  /** The channel it posts to, as `#launch`. */
+  readonly channel: string;
+  /** The Slack workspace's name, as `Acme`. */
+  readonly team: string;
+}
+
+/** Exchanges an Add to Slack's code, with the client's secret and the verifier, for its incoming webhook. */
+export async function slackInstall(
+  place: SlackPlace,
+  client: { readonly id: string; readonly secret: string },
+  fields: Readonly<Record<string, string>>,
+  fetch: typeof globalThis.fetch,
+): Promise<SlackInstall> {
+  const answer = await fetch(new URL("oauth.v2.access", place.api).href, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      client_id: client.id,
+      client_secret: client.secret,
+      ...fields,
+    }).toString(),
+  });
+  const body = await readAnswer(answer, "oauth.v2.access");
+  const hook = record(body.incoming_webhook);
+  const webhook = typeof hook.url === "string" ? hook.url : "";
+  let parsed: URL | undefined;
+  try {
+    parsed = new URL(webhook);
+  } catch {
+    parsed = undefined;
+  }
+  if (parsed === undefined || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+    throw new SlackRefused("Slack gave no channel's address.", "");
+  }
+  const channel = typeof hook.channel === "string" ? hook.channel : "";
+  return {
+    token: typeof body.access_token === "string" ? body.access_token : "",
+    webhook: parsed.href,
+    channel: channel === "" || channel.startsWith("#") ? channel : `#${channel}`,
+    team: typeof record(body.team).name === "string" ? (record(body.team).name as string) : "",
   };
 }
 

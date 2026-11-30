@@ -752,7 +752,8 @@ async function fakeSlack() {
   }[] = [];
   let tokens = 0;
   let challenge = "";
-  const state = { expiresIn: 43_200, refuseNext: false };
+  const state = { expiresIn: 43_200, refuseNext: false, install: false };
+  const hookUrl = ["https://hooks.slack.com", "services", "T0123", "B0123", "s3cret"].join("/");
   const server = createServer((request, response) => {
     let text = "";
     request.on("data", (chunk: Buffer) => (text += chunk.toString("utf8")));
@@ -784,6 +785,17 @@ async function fakeSlack() {
             .digest("base64url") !== challenge
         ) {
           return json({ ok: false, error: "invalid_code_verifier" });
+        }
+        if (state.install) {
+          // Add to Slack: a bot's token, and the address that posts to the channel picked.
+          return json({
+            ok: true,
+            access_token: `btok${String(tokens)}`,
+            token_type: "bot",
+            scope: "incoming-webhook",
+            team: { id: "T0123", name: "Acme" },
+            incoming_webhook: { channel: "#launch", channel_id: "C0123", url: hookUrl },
+          });
         }
         return json({ ok: true, app_id: "A0123", authed_user: { id: "U0123", ...user } });
       }
@@ -820,6 +832,7 @@ async function fakeSlack() {
     place,
     heard,
     state,
+    hookUrl,
     setChallenge(value: string) {
       challenge = value;
     },
@@ -964,6 +977,106 @@ describe("Slack's app", () => {
       authorization: "Bearer stok1",
     });
     const { rows } = await test.db.query("SELECT count(*) AS count FROM integration_connections");
+    expect(Number(rows[0]?.count)).toBe(0);
+  });
+});
+
+describe("Add to Slack", () => {
+  async function started(test: Test, fake: Awaited<ReturnType<typeof fakeSlack>>) {
+    await test.server.inject({
+      method: "PUT",
+      url: "/api/instance/integrations/slack",
+      headers: bearer(test.token),
+      payload: { clientId: "123.456", secret: "s3cret" },
+    });
+    fake.state.install = true;
+    const begun = await test.server.inject({
+      method: "POST",
+      url: "/api/integrations/slack-webhook/start",
+      headers: bearer(test.token),
+      payload: { workspace: test.workspaceId },
+    });
+    expect(begun.statusCode).toBe(201);
+    const { id, address } = begun.json<{ id: string; address: string }>();
+    const asked = new URL(address);
+    fake.setChallenge(asked.searchParams.get("code_challenge") ?? "");
+    const callback = await test.server.inject({
+      method: "GET",
+      url: `/api/integrations/slack/callback?code=c0de&state=${encodeURIComponent(asked.searchParams.get("state") ?? "")}`,
+    });
+    return { id, asked, callback };
+  }
+
+  it("asks for incoming-webhook, asks on the page, and makes a webhook of Slack's format", async () => {
+    const fake = await fakeSlack();
+    const test = await start({}, undefined, fake.place);
+    const { id, asked, callback } = await started(test, fake);
+    expect(asked.searchParams.get("scope")).toBe("incoming-webhook");
+    expect(asked.searchParams.has("user_scope")).toBe(false);
+    expect(callback.statusCode).toBe(200);
+    expect(callback.body).toContain(
+      "Post the notes changed in <strong>Team</strong> on nether.example.org to <strong>#launch</strong>, in Slack workspace Acme?",
+    );
+    expect(callback.body).toContain("never their text");
+    const added = await answer(test, id, callback.body, "connect");
+    expect(added.body).toContain("Notes changed there now post to #launch.");
+    const listed = await test.server.inject({
+      method: "GET",
+      url: `/api/v1/workspaces/${test.workspaceId}/webhooks`,
+      headers: bearer(test.token),
+    });
+    const [made] = listed.json<{ webhooks: { url: string; format: string; events: string[] }[] }>()
+      .webhooks;
+    expect(made).toMatchObject({
+      url: "https://hooks.slack.com/services/T0123/B0123/\u2026",
+      format: "slack",
+      events: ["note.created", "note.updated", "note.deleted"],
+    });
+    expect(listed.body).not.toContain("s3cret");
+    const { rows } = await test.db.query("SELECT url FROM webhooks");
+    expect(rows[0]?.url).toBe(fake.hookUrl);
+    const status = await test.server.inject({
+      method: "GET",
+      url: `/api/integrations/starts/${id}`,
+      headers: bearer(test.token),
+    });
+    expect(status.json()).toMatchObject({ status: "connected" });
+    // Its bot's token was neither kept nor revoked, as revoking it may remove the channel's address.
+    expect(fake.heard.some((each) => each.path === "/api/auth.revoke")).toBe(false);
+  });
+
+  it("names its workspace, and Cancel keeps nothing and revokes the app's token", async () => {
+    const fake = await fakeSlack();
+    const test = await start({}, undefined, fake.place);
+    const nameless = await test.server.inject({
+      method: "POST",
+      url: "/api/integrations/slack-webhook/start",
+      headers: bearer(test.token),
+      payload: {},
+    });
+    expect(nameless.statusCode).toBe(409);
+    const { id, callback } = await started(test, fake);
+    const missing = await test.server.inject({
+      method: "POST",
+      url: "/api/integrations/slack-webhook/start",
+      headers: bearer(test.token),
+      payload: {},
+    });
+    expect(missing.statusCode).toBe(400);
+    const other = await test.server.inject({
+      method: "POST",
+      url: "/api/integrations/slack-webhook/start",
+      headers: bearer(test.token),
+      payload: { workspace: "00000000-0000-4000-8000-000000000000" },
+    });
+    expect(other.statusCode).toBe(404);
+    const cancelled = await answer(test, id, callback.body, "cancel");
+    expect(cancelled.body).toContain("Nothing was connected");
+    expect(fake.heard.at(-1)).toMatchObject({
+      path: "/api/auth.revoke",
+      authorization: "Bearer btok1",
+    });
+    const { rows } = await test.db.query("SELECT count(*) AS count FROM webhooks");
     expect(Number(rows[0]?.count)).toBe(0);
   });
 });

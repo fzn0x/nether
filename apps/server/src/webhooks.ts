@@ -2,7 +2,11 @@
 // and admins list, make, change and remove them, with a session or a token,
 // which must be a write token to change anything. A webhook's secret is
 // shown when it is made and when a new one replaces it, never in a list.
-// Encrypted workspaces have none: the server cannot name their notes.
+// Encrypted workspaces have none: the server cannot name their notes. A
+// webhook sends Nether's signed JSON, or, in Slack's format, a line of text
+// to a Slack or Mattermost channel, its address shown without its last
+// part, which is its secret; and it tells of every note, or of a folder's
+// (ADR 0090).
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
@@ -16,9 +20,16 @@ import {
 import { fail, uuidField } from "./http.ts";
 import { type WorkspaceParams, reach, type registerApi, workspaceParams } from "./api.ts";
 import { addressProblem, newSecret, type PrivatePolicy } from "./outbound.ts";
-import { type EventType, eventTypes } from "./outbox.ts";
+import {
+  type EventType,
+  type WebhookFormat,
+  eventTypes,
+  readFolder,
+  slackTestText,
+  webhookFormats,
+} from "./outbox.ts";
 import { type ApiCaller, callerActor, callerOf } from "./tokens.ts";
-import { placeOf } from "./places.ts";
+import { type Permissions, membership, placeOf } from "./places.ts";
 import { type EventDetails, type ServerEvents, originOf } from "./events.ts";
 
 /** The most webhooks a workspace has. */
@@ -40,6 +51,9 @@ const webhookParams = {
 
 const urlField = { type: "string", minLength: 1, maxLength: 2000 } as const;
 
+const formatField = { type: "string", enum: webhookFormats } as const;
+const folderField = { type: "string", maxLength: 500 } as const;
+
 const eventsField = {
   type: "array",
   minItems: 1,
@@ -50,36 +64,62 @@ const eventsField = {
 interface NewWebhook {
   readonly url: string;
   readonly events?: readonly EventType[];
+  readonly format?: WebhookFormat;
+  readonly folder?: string;
 }
 
 interface WebhookChange {
   readonly url?: string;
   readonly events?: readonly EventType[];
   readonly enabled?: boolean;
+  readonly format?: WebhookFormat;
+  readonly folder?: string;
 }
 
 const newBody = {
   type: "object",
   required: ["url"],
   additionalProperties: false,
-  properties: { url: urlField, events: eventsField },
+  properties: { url: urlField, events: eventsField, format: formatField, folder: folderField },
 } as const;
 
 const changeBody = {
   type: "object",
   minProperties: 1,
   additionalProperties: false,
-  properties: { url: urlField, events: eventsField, enabled: { type: "boolean" } },
+  properties: {
+    url: urlField,
+    events: eventsField,
+    enabled: { type: "boolean" },
+    format: formatField,
+    folder: folderField,
+  },
 } as const;
 
 const columns = `w.id, w.url, w.events, w.enabled, w.failing_since, w.last_error, w.created_at,
-  w.maker_id, u.name AS maker_name`;
+  w.format, w.folder, w.maker_id, u.name AS maker_name`;
 
-/** A webhook as its workspace's admins see it: never its secret. */
+const badFolder = "A folder is a vault's path, as Projects/Launch, or none for every note.";
+
+/**
+ * A Slack or Mattermost webhook's address without its last part, which is
+ * its secret: anyone with the whole of it may post to the channel.
+ */
+export function maskedUrl(url: string): string {
+  const parsed = new URL(url);
+  const parts = parsed.pathname.split("/");
+  parts[parts.length - 1] = "\u2026";
+  return `${parsed.origin}${parts.join("/")}`;
+}
+
+/** A webhook as its workspace's admins see it: never its secret, nor a Slack address's last part. */
 function shown(row: Row) {
+  const slack = readText(row, "format") === "slack";
   return {
     id: readText(row, "id"),
-    url: readText(row, "url"),
+    url: slack ? maskedUrl(readText(row, "url")) : readText(row, "url"),
+    format: slack ? "slack" : "standard",
+    folder: readText(row, "folder"),
     events: Array.isArray(row.events) ? (row.events as string[]) : [],
     enabled: row.enabled === true,
     failingSince: row.failing_since === null ? null : readTime(row, "failing_since").toISOString(),
@@ -87,6 +127,71 @@ function shown(row: Row) {
     maker: { id: readText(row, "maker_id"), name: readText(row, "maker_name") },
     createdAt: readTime(row, "created_at").toISOString(),
   };
+}
+
+/**
+ * The workspace an account manages the webhooks of, with its session, as
+ * an owner or an admin does (ADR 0089); or why it may not. Add to Slack
+ * asks it, at its start and once more as its webhook is made.
+ */
+export async function webhookManager(
+  db: Queryable,
+  permissions: Permissions,
+  userId: string,
+  id: string,
+): Promise<string | readonly [number, string]> {
+  const workspace = id.toLowerCase();
+  const member = await membership(db, userId, workspace);
+  if (member === undefined) return [404, "There is no such workspace."];
+  if (member.encryption !== "none") {
+    return [
+      409,
+      "An end-to-end encrypted workspace has no webhooks: the server cannot name its notes.",
+    ];
+  }
+  const place = await placeOf(db, permissions, userId, workspace);
+  if (place?.settings.workspace !== true) return [403, onlyAdmins];
+  return workspace;
+}
+
+/** What a new webhook is. */
+export interface WebhookValues {
+  readonly id: string;
+  readonly workspace: string;
+  readonly maker: string;
+  readonly url: string;
+  readonly secret: string;
+  readonly events: readonly string[];
+  readonly format: WebhookFormat;
+  readonly folder: string;
+}
+
+/**
+ * Adds a webhook in a transaction, counted under a lock on its workspace's
+ * row, so two at once cannot pass the most; false when it has the most.
+ */
+export async function insertWebhook(tx: Queryable, values: WebhookValues): Promise<boolean> {
+  await tx.query("SELECT id FROM workspaces WHERE id = $1 FOR UPDATE", [values.workspace]);
+  const { rows } = await tx.query(
+    "SELECT count(*)::integer AS count FROM webhooks WHERE workspace_id = $1",
+    [values.workspace],
+  );
+  if (Number(rows[0]?.count ?? 0) >= maxWebhooks) return false;
+  await tx.query(
+    `INSERT INTO webhooks (id, workspace_id, maker_id, url, secret, events, format, folder)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      values.id,
+      values.workspace,
+      values.maker,
+      values.url,
+      values.secret,
+      [...values.events],
+      values.format,
+      values.folder,
+    ],
+  );
+  return true;
 }
 
 /** The webhooks' routes, with the checks every route of the API runs. */
@@ -171,32 +276,29 @@ export function registerWebhooks(
       if (typeof workspace !== "string") return fail(reply, workspace[0], workspace[1]);
       const problem = addressProblem(request.body.url, policy);
       if (problem !== undefined) return fail(reply, 400, problem);
+      const folder = readFolder(request.body.folder ?? "");
+      if (folder === undefined) return fail(reply, 400, badFolder);
+      const format = request.body.format ?? "standard";
       const secret = newSecret();
       const id = randomUUID();
       const made = await db.transaction(async (tx) => {
-        // Counted under a lock on the workspace's row, so two at once cannot pass the most.
-        await tx.query("SELECT id FROM workspaces WHERE id = $1 FOR UPDATE", [workspace]);
-        const { rows } = await tx.query(
-          "SELECT count(*)::integer AS count FROM webhooks WHERE workspace_id = $1",
-          [workspace],
-        );
-        if (Number(rows[0]?.count ?? 0) >= maxWebhooks) return false;
-        await tx.query(
-          `INSERT INTO webhooks (id, workspace_id, maker_id, url, secret, events)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [
-            id,
-            workspace,
-            caller.userId,
-            new URL(request.body.url).href,
-            secret,
-            request.body.events ?? eventTypes,
-          ],
-        );
+        const kept = await insertWebhook(tx, {
+          id,
+          workspace,
+          maker: caller.userId,
+          url: new URL(request.body.url).href,
+          secret,
+          events: request.body.events ?? eventTypes,
+          format,
+          folder,
+        });
+        if (!kept) return false;
         await told(tx, request, "webhook.created", workspace, id, {
           // Its origin alone: a path or query may hold a secret of its own.
           to: new URL(request.body.url).origin,
           events: [...(request.body.events ?? eventTypes)],
+          ...(format === "standard" ? {} : { format }),
+          ...(folder === "" ? {} : { folder }),
         });
         return true;
       });
@@ -226,10 +328,15 @@ export function registerWebhooks(
     async (request, reply) => {
       const workspace = await managed(callerOf(request), request.params.workspace, true);
       if (typeof workspace !== "string") return fail(reply, workspace[0], workspace[1]);
-      const { url, events, enabled } = request.body;
+      const { url, events, enabled, format } = request.body;
       if (url !== undefined) {
         const problem = addressProblem(url, policy);
         if (problem !== undefined) return fail(reply, 400, problem);
+      }
+      const folder =
+        request.body.folder === undefined ? undefined : readFolder(request.body.folder);
+      if (request.body.folder !== undefined && folder === undefined) {
+        return fail(reply, 400, badFolder);
       }
       const rows = await db.transaction(async (tx) => {
         const changed = await tx.query(
@@ -238,7 +345,9 @@ export function registerWebhooks(
              events = COALESCE($4, events),
              enabled = COALESCE($5, enabled),
              failing_since = CASE WHEN $5 IS TRUE AND NOT enabled THEN NULL ELSE failing_since END,
-             last_error = CASE WHEN $5 IS TRUE AND NOT enabled THEN NULL ELSE last_error END
+             last_error = CASE WHEN $5 IS TRUE AND NOT enabled THEN NULL ELSE last_error END,
+             format = COALESCE($6, format),
+             folder = COALESCE($7, folder)
            WHERE workspace_id = $1 AND id = $2 RETURNING id`,
           [
             workspace,
@@ -246,6 +355,8 @@ export function registerWebhooks(
             url === undefined ? null : new URL(url).href,
             events ?? null,
             enabled ?? null,
+            format ?? null,
+            folder ?? null,
           ],
         );
         if (changed.rows.length > 0) {
@@ -259,6 +370,8 @@ export function registerWebhooks(
               ...(url === undefined ? {} : { to: new URL(url).origin }),
               ...(events === undefined ? {} : { events: [...events] }),
               ...(enabled === undefined ? {} : { enabled }),
+              ...(format === undefined ? {} : { format }),
+              ...(folder === undefined ? {} : { folder }),
             },
           );
         }
@@ -334,18 +447,23 @@ export function registerWebhooks(
       if (row.enabled !== true) return fail(reply, 409, "This webhook is off: turn it on first.");
       const id = randomUUID();
       const webhook = readText(row, "id");
+      let body = JSON.stringify({
+        type: "webhook.test",
+        timestamp: new Date().toISOString(),
+        data: { workspace, webhook },
+      });
+      if (readText(row, "format") === "slack") {
+        const { rows: named } = await db.query("SELECT name FROM workspaces WHERE id = $1", [
+          workspace,
+        ]);
+        body = JSON.stringify({
+          text: slackTestText(named[0] === undefined ? "" : readText(named[0], "name")),
+        });
+      }
       await db.query(
         `INSERT INTO webhook_deliveries (id, webhook_id, type, body, status, next_at)
          VALUES ($1, $2, 'webhook.test', $3, 'waiting', now())`,
-        [
-          id,
-          webhook,
-          JSON.stringify({
-            type: "webhook.test",
-            timestamp: new Date().toISOString(),
-            data: { workspace, webhook },
-          }),
-        ],
+        [id, webhook, body],
       );
       return reply.code(202).send({ delivery: id });
     },

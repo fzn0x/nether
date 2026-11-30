@@ -5,7 +5,9 @@
 // each a little early or late, then dropped. A webhook failing for three
 // days with no success between is turned off, its waiting events dropped,
 // and its maker emailed. Every node runs this: a node takes a webhook for a
-// minute at a time, so one node sends to it.
+// minute at a time, so one node sends to it. A webhook of Slack's format
+// gets its text unsigned, as Slack's and Mattermost's incoming webhooks
+// read it (ADR 0090).
 import { type Database, readCount, readText } from "./db.ts";
 import type { Mailer } from "./mail.ts";
 import { type Outcome, type SendOptions, post, signature } from "./outbound.ts";
@@ -45,6 +47,7 @@ interface Claimed {
   readonly maker: string;
   readonly url: string;
   readonly secret: string;
+  readonly format: string;
 }
 
 /** Turns a webhook off: its waiting events are dropped, and its maker told, if email goes out. */
@@ -167,12 +170,14 @@ async function sendTo(db: Database, hook: Claimed, options: DeliveryOptions): Pr
       const timestamp = Math.floor(Date.now() / 1000);
       const outcome = await post(
         hook.url,
-        {
-          "user-agent": "Nether webhooks",
-          "webhook-id": id,
-          "webhook-timestamp": String(timestamp),
-          "webhook-signature": signature(hook.secret, id, timestamp, body),
-        },
+        hook.format === "slack"
+          ? { "user-agent": "Nether webhooks" }
+          : {
+              "user-agent": "Nether webhooks",
+              "webhook-id": id,
+              "webhook-timestamp": String(timestamp),
+              "webhook-signature": signature(hook.secret, id, timestamp, body),
+            },
         body,
         options,
       );
@@ -199,7 +204,7 @@ export async function sendDue(db: Database, options: DeliveryOptions): Promise<n
            AND EXISTS (SELECT 1 FROM webhook_deliveries d
                         WHERE d.webhook_id = w.id AND d.status = 'waiting' AND d.next_at <= now())
          LIMIT 20 FOR UPDATE SKIP LOCKED)
-      RETURNING id, workspace_id, maker_id, url, secret`,
+      RETURNING id, workspace_id, maker_id, url, secret, format`,
   );
   const tried = await Promise.all(
     rows.map((row) =>
@@ -211,6 +216,7 @@ export async function sendDue(db: Database, options: DeliveryOptions): Promise<n
           maker: readText(row, "maker_id"),
           url: readText(row, "url"),
           secret: readText(row, "secret"),
+          format: readText(row, "format"),
         },
         options,
       ),
@@ -236,6 +242,8 @@ export function startWebhooks(
   options: DeliveryOptions & {
     /** Whether advanced permissions hold (ADR 0089), which bound what a webhook's maker opens. */
     readonly permissions: Permissions;
+    /** The address people reach the server at, which a Slack webhook's text links to. */
+    readonly publicUrl?: string | null;
   },
   every = 5000,
 ): { readonly round: () => Promise<void>; stop(): Promise<void> } {
@@ -243,7 +251,7 @@ export function startWebhooks(
   const round = (): Promise<void> => {
     running ??= (async () => {
       try {
-        await fanOut(db, options.permissions);
+        await fanOut(db, options.permissions, 200, options.publicUrl ?? null);
         await sendDue(db, options);
       } catch (error) {
         options.log?.warn({ err: error }, "Could not send webhooks' events");

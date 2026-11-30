@@ -8,6 +8,8 @@ import {
   slack,
   slackAuthorizeUrl,
   slackConnection,
+  slackInstall,
+  slackInstallUrl,
   slackTokens,
   slackWho,
 } from "../src/index.ts";
@@ -166,6 +168,50 @@ describe("Slack's OAuth", () => {
     });
     expect(readWho({ ok: true, url: "not an address" })).toBeUndefined();
     expect(readWho({ ok: false })).toBeUndefined();
+  });
+});
+
+describe("Add to Slack", () => {
+  it("asks for incoming-webhook alone, and gives the channel's address", async () => {
+    const address = new URL(
+      slackInstallUrl({
+        place: slack,
+        clientId: "client-1",
+        redirect: "https://nether.example.org/api/integrations/slack/callback",
+        state: "st4te",
+        challenge: "ch4llenge",
+      }),
+    );
+    expect(Object.fromEntries(address.searchParams)).toEqual({
+      client_id: "client-1",
+      scope: "incoming-webhook",
+      redirect_uri: "https://nether.example.org/api/integrations/slack/callback",
+      state: "st4te",
+      code_challenge: "ch4llenge",
+      code_challenge_method: "S256",
+    });
+    const hookUrl = ["https://hooks.slack.com", "services", "T0", "B0", "s3cret"].join("/");
+    const fake = fakeFetch([
+      () =>
+        Response.json({
+          ok: true,
+          access_token: "t0ken",
+          token_type: "bot",
+          scope: "incoming-webhook",
+          team: { id: "T0", name: "Acme" },
+          incoming_webhook: { channel: "#launch", channel_id: "C0", url: hookUrl },
+        }),
+      () => Response.json({ ok: true, access_token: "t0ken", incoming_webhook: { url: "nope" } }),
+    ]);
+    expect(await slackInstall(slack, client, { code: "c0de" }, fake.fetch)).toEqual({
+      token: "t0ken",
+      webhook: hookUrl,
+      channel: "#launch",
+      team: "Acme",
+    });
+    await expect(slackInstall(slack, client, { code: "c0de" }, fake.fetch)).rejects.toThrow(
+      "Slack gave no channel's address.",
+    );
   });
 });
 

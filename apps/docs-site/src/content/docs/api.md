@@ -370,8 +370,12 @@ the server cannot tell its notes apart.
 
 **In the app**, in a vault that syncs with the workspace, choose
 **Workspace webhooks** in the **Sync** menu. Type the address, choose
-what to tell of, and **Add the webhook**: its secret shows once, with
-**Copy** beside it, and an address the server will not reach says why.
+what it sends and a folder if you like, what to tell of, and **Add the
+webhook**: its secret shows once, with **Copy** beside it, and an address
+the server will not reach says why. **Add to Slack**, where the server's
+admin set up a Slack app, makes one for a Slack channel, as
+[Slack's notifications](../integrations/#notifications-in-a-slack-channel)
+say.
 Each webhook in the list shows whether it is on and why it fails, and
 has **Edit**, **Turn off** or **Turn on**, **New secret**, **Send a
 test**, **Recent events** and **Remove**.
@@ -385,7 +389,10 @@ curl https://nether.example.org/api/v1/workspaces/$WORKSPACE/webhooks \
 ```
 
 `events` are any of `note.created`, `note.updated` and `note.deleted`; all
-three without it. The answer, 201, has the webhook's `secret`, which
+three without it. `format` is `standard`, the events below, unless it
+is `slack`, as below. `folder` is a vault's path, as `Projects/Launch`:
+the webhook tells only of notes in it, and, of a note deleted, where it
+last was; none tells of every note. The answer, 201, has the webhook's `secret`, which
 starts with `whsec_`. It is shown this once: keep it with the service
 that receives the events, which checks each one with it. A workspace has
 at most 20 webhooks.
@@ -393,9 +400,9 @@ at most 20 webhooks.
 | Route | Does |
 | --- | --- |
 | `GET .../webhooks` | Lists the workspace's webhooks, without their secrets |
-| `POST .../webhooks` | Makes one, from `url` and `events` |
+| `POST .../webhooks` | Makes one, from `url`, `events`, `format` and `folder` |
 | `GET .../webhooks/{webhook}` | Gives one |
-| `PATCH .../webhooks/{webhook}` | Changes its `url`, `events`, or `enabled` |
+| `PATCH .../webhooks/{webhook}` | Changes its `url`, `events`, `format`, `folder`, or `enabled` |
 | `DELETE .../webhooks/{webhook}` | Removes it |
 | `POST .../webhooks/{webhook}/secret` | Gives it a new secret, which replaces the old one at once |
 | `POST .../webhooks/{webhook}/test` | Sends it a `webhook.test` event |
@@ -439,6 +446,23 @@ deleted within that time sends nothing.
 can open when the event is sent: a page restricted from them, or a
 teamspace they are not in, sends nothing. When they leave the workspace,
 their webhooks go too.
+
+### To Slack and Mattermost
+
+A webhook whose `format` is `slack` posts each event as a line of text,
+the `{"text": ...}` that Slack's and Mattermost's incoming webhooks read:
+
+```json
+{ "text": "*Launch plan* was changed, in Projects, in Acme. <https://nether.example.org/|Open Nether>" }
+```
+
+It holds the note's title, its folder, the workspace's name and a link to
+the server's web app where `NETHER_PUBLIC_URL` is set; never what the
+note says, as every event. A test says so in a line too. It is not
+signed: Slack and Mattermost check nothing, and the address is the
+secret. Its address shows in the list without its last part, as
+`https://hooks.slack.com/services/T0123/B0123/…`; a change that names
+no `url` keeps it.
 
 ### Checking an event
 
@@ -525,6 +549,7 @@ both of Google's services, each its own start, with its own scope:
 | `POST /api/integrations/{service}/start` | Begins, for `github`, `google-calendar`, `google-drive` or `slack`: `id`, the start to wait on, and `address`, the service's page to open, with a random `state` and a PKCE challenge. `409` where no app is set up |
 | `GET /api/integrations/starts/{id}` | How it stands: `waiting`, `asking`, `connected` with the new `connection`, or `cancelled`, `failed` or `expired` with a `message`. Ten minutes at most |
 | `GET /api/integrations/{app}/callback` | Where GitHub, at `github`, Google, at `google`, or Slack, at `slack`, sends the browser back. Taken once by its `state`, for one of that app's services alone; its page asks before anything is kept, and its answer is a form of its own |
+| `POST /api/integrations/slack-webhook/start` | Add to Slack, for a `workspace` whose webhooks the account manages: Slack's page to pick a channel at, with `incoming-webhook` alone. Its callback is Slack's, and its page asks before a webhook of Slack's format is made |
 | `GET /api/instance/integrations` | The apps, `github`, `google` and `slack`, each its `clientId`, whether it has a secret, its `url` (GitHub's alone), whether the environment pins it, and its `callback` address. Never a secret |
 | `PUT` and `DELETE /api/instance/integrations/{app}` | Sets the app, `clientId`, `secret` and, for GitHub, `url`, or removes it. `409` when the environment pins it |
 
