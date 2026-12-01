@@ -1,6 +1,6 @@
 ---
 title: What Nether is
-description: The workspace Nether is building, the principles it follows, and what is free.
+description: What Nether is, the principles it follows, what it does, and what is free.
 ---
 
 Nether is an open-source workspace that combines Obsidian's local-first,
@@ -39,76 +39,78 @@ desktop app, the self-hosted server and every feature, enterprise features
 such as single sign-on and audit logs included, are free. There are no paid
 editions, no license keys and no seat limits, and nothing phones home.
 
-## Where it stands
+## What it does
 
-All six of Nether's phases are done. The desktop app keeps a vault of
-Markdown notes with the block editor, links and backlinks, tags, search,
-templates and export, and turns notes into databases with six views,
-relations, rollups and formulas, with the graph, the canvas, themes, and
-importers from Obsidian, Notion, Logseq, HTML and CSV. A server you
-[start with one `docker compose up`](../self-hosting/) syncs it, with
-end-to-end encryption, spaces and sharing, co-editing, comments and
+**Notes.** The desktop app keeps a vault of Markdown notes with the block
+editor, links and backlinks, tags, search, templates and export. Notes turn
+into databases with six views, relations, rollups and formulas, with the
+graph, the canvas, themes, and importers from Obsidian, Notion, Logseq, HTML
+and CSV. [PDFs](../pdfs/) open in a view of their own and in the notes that
+embed them, their words or areas highlighted and commented on, each
+highlight Markdown that Obsidian reads. [Buttons](../buttons/) in a note,
+written as Obsidian's Meta Bind writes them, run commands, make notes from
+templates and set properties, and a database's
+[triggers](../databases/#triggers) set a row's properties when one becomes
+a value.
+
+**Sync and sharing.** A server you
+[start with one `docker compose up`](../self-hosting/) syncs your vaults,
+with end-to-end encryption, spaces and sharing, co-editing, comments and
 mentions, history and backups, and serves the web app.
+[Share links](../servers/#share-links) open a page to anyone with one, with
+no account, to read, to comment on or to edit. A page or a folder
+[publishes](../publishing/) as a site the server draws for anyone, on a
+domain of your own if you like, its links only between its own pages.
 
-Version 0.2.1, with desktop builds for x64 and Arm64, is ready to
-[install](../install/). The fifth phase, the platform,
-is done: the [plugin API](../plugins/) is done, and Nether's own
-diagrams, panels, canvas, graph and database layouts are built-in plugins
-on it. Plugins from a vault run in a sandbox, with only what each device
-approved for them, and plugins and themes install from Nether's
-directory. The server's [REST API](../api/) reads and writes notes,
-databases and search for scripts, with personal access tokens, and its
-webhooks tell other services when notes change; the app makes both. The
-[web clipper](../clipper/) saves pages and selections from Chrome and
-Firefox as Markdown.
-[PDFs](../pdfs/) open in a view of their own and in the notes that embed
-them, their words or areas highlighted and commented on, each highlight
-Markdown that Obsidian reads. [Writing assist](../ai/) rewrites, fixes,
-summarizes, translates or continues what you select, with an AI provider
-you bring, in the desktop app and in the web app through its server, and
-[search by meaning](../ai/#search-by-meaning) finds notes by what they are
-about, and [asking your notes](../ai/#asking-your-notes) answers from them,
-each citation a link to its passage.
-[Building with AI](../ai/#building-with-ai) makes a database, a template
-or a project plan from a description, previewed before it is made.
-[Share links](../servers/#share-links) open a page to anyone with one,
-with no account, to read, to comment on or to edit.
-[Buttons](../buttons/) in a note, written as Obsidian's Meta Bind writes
-them, run commands, make notes from templates and set properties, and a
-database's [triggers](../databases/#triggers) set a row's properties when
-one becomes a value. A page or a folder [publishes](../publishing/) as a
-site the server draws for anyone, on a domain of your own if you like, its
-links only between its own pages. The
-[roadmap](../roadmap/) lists what each phase delivers.
+**Plugins and the API.** Nether's own diagrams, panels, canvas, graph and
+database layouts are built-in plugins on the [plugin API](../plugins/).
+Plugins from a vault run in a sandbox, with only what each device approved
+for them, and plugins and themes install from Nether's directory. The
+server's [REST API](../api/) reads and writes notes, databases and search
+for scripts, with personal access tokens, and its webhooks tell other
+services when notes change. The [web clipper](../clipper/) saves pages and
+selections from Chrome and Firefox as Markdown.
 
-The sixth phase, enterprise, mobile and scale, is done too. Its features
-are free and off until an instance admin turns them on in the
-[admin console](../admin/), which lists every workspace and sets how long
-sessions last. AI keeps to the [endpoints](../admin/#ai-endpoints) an
-organization approves. [Single sign-on](../admin/#single-sign-on) goes
-through SAML and OpenID Connect providers, and can be required.
+**AI you bring.** [Writing assist](../ai/) rewrites, fixes, summarizes,
+translates or continues what you select, with an AI provider you bring, in
+the desktop app and in the web app through its server.
+[Search by meaning](../ai/#search-by-meaning) finds notes by what they are
+about, [asking your notes](../ai/#asking-your-notes) answers from them, each
+citation a link to its passage, and
+[building with AI](../ai/#building-with-ai) makes a database, a template or
+a project plan from a description, previewed before it is made.
+
+**Integrations.** The [integrations](../integrations/) show a day's events
+from ICS feeds, CalDAV accounts and Google Calendar beside a daily note, and
+GitHub's issues and pull requests, Google Drive's files and Slack's messages
+where they are linked, in the desktop app and the web app. Each secret is
+kept in the system's keychain or sealed on your server, through an app of
+your organization's own, and a workspace's changed notes can post to a
+Slack channel.
+
+**For organizations.** Enterprise features are free and off until an
+instance admin turns them on in the [admin console](../admin/), which lists
+every workspace and sets how long sessions last. AI keeps to the
+[endpoints](../admin/#ai-endpoints) an organization approves.
+[Single sign-on](../admin/#single-sign-on) goes through SAML and OpenID
+Connect providers, and can be required.
 [Data policies](../admin/#data-policies) set public sharing, export,
 retention and legal hold. [Provisioning](../admin/#provisioning) makes,
-changes and deactivates accounts and groups from Okta or Entra ID by
-SCIM, or by reading Active Directory or OpenLDAP.
+changes and deactivates accounts and groups from Okta or Entra ID by SCIM,
+or by reading Active Directory or OpenLDAP.
 [Advanced permissions](../admin/#advanced-permissions) bring custom roles,
 groups given teamspaces and pages, and workspaces that share only within
-their email domains.
-[Audit logs](../admin/#audit-logs) record every
-sign-in, permission change, share, export and deletion, chained so a
-change shows, and send them to a SIEM by syslog or a webhook. And
-[high availability](../high-availability/) runs several server nodes,
-upgraded one at a time, on Kubernetes with the
-[Helm chart](../kubernetes/). The [Android and iOS apps](../install/#on-android)
-keep vaults on the phone, sync while they are open, and
-[capture](../writing/#quick-capture-on-a-phone) from their icon's
-shortcuts and the share sheet. The first [integrations](../integrations/)
-show a day's events from ICS feeds, CalDAV accounts and Google Calendar
-beside a daily note, and GitHub's issues and pull requests, Google
-Drive's files and Slack's messages where they are linked, in the desktop
-app and the web app, each secret kept in the system's keychain or sealed
-on your server, through an app of your organization's own; and a
-workspace's changed notes post to a Slack channel.
+their email domains. [Audit logs](../admin/#audit-logs) record every
+sign-in, permission change, share, export and deletion, chained so a change
+shows, and send them to a SIEM by syslog or a webhook.
+[High availability](../high-availability/) runs several server nodes,
+upgraded one at a time, on Kubernetes with the [Helm chart](../kubernetes/).
 
-The full requirements, the architecture and the decision records live in
-the [repository](https://github.com/fzn0x/nether/tree/main/docs).
+**On phones.** The [Android and iOS apps](../install/#on-android) keep
+vaults on the phone, sync while they are open, and
+[capture](../writing/#quick-capture-on-a-phone) from their icon's shortcuts
+and the share sheet.
+
+[Install](../install/) the desktop app to start. The
+[architecture](https://github.com/fzn0x/nether/blob/main/docs/architecture.md)
+explains how Nether is built.

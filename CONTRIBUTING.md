@@ -6,8 +6,8 @@ the approach before you spend time on it.
 
 ## Principles
 
-The [requirements](docs/requirements.md) start with eight principles that
-settle conflicts; the first ones matter most in review:
+The [architecture](docs/architecture.md) starts with eight principles that
+settle conflicts; these matter most in review:
 
 - **Users own their data.** Notes are Markdown files with YAML
   frontmatter, and nothing may lock content in a format of our own.
@@ -58,7 +58,7 @@ Some parts have checks of their own, which CI runs too:
 | The desktop page in Chromium | `pnpm --filter @nether/desktop exec playwright install chromium` once, then `pnpm --filter @nether/desktop test:e2e`, which checks every screen against WCAG 2.2 AA with axe too |
 | The server with every enterprise feature off | `pnpm --filter @nether/server build`, then `pnpm --filter @nether/server smoke` |
 | Dependency licenses | `node .github/scripts/check-licenses.mjs` |
-| The performance targets on 50,000 notes | `pnpm perf:bench` and `pnpm --filter @nether/desktop perf:ui`, and on Windows `tools/perf/desktop.ps1`: before a phase's gate, and for a change that may cost time or memory, not in CI ([tools/perf](tools/perf/), [ADR 0017](docs/adr/0017-measure-performance-before-each-gate-not-in-ci.md)) |
+| The performance targets on 50,000 notes | `pnpm perf:bench` and `pnpm --filter @nether/desktop perf:ui`, and on Windows `tools/perf/desktop.ps1`: for a change that may cost time or memory, not in CI ([tools/perf](tools/perf/)) |
 
 After changing a Go service the desktop page calls, run
 `pnpm --filter @nether/desktop generate` and commit `src/mygo.ts`. The
@@ -66,18 +66,14 @@ package READMEs say how to run each app.
 
 ## How work is done
 
-Nether ships phase by phase, as the [roadmap](docs/roadmap.md) lays out,
-and inside a phase one feature at a time:
-
-- **One feature, one pull request.** Its description starts with a plan:
-  the requirement it meets, from [docs/requirements.md](docs/requirements.md),
-  the design, the files it touches and how it is tested.
+- **One change, one pull request.** Its description says what it changes
+  and why, the design, the files it touches and how it is tested, and
+  links the issue it closes.
 - **Tests come with the code.** A pull request is ready when lint, types,
   unit and end-to-end tests and the license check pass.
-- **Decisions are recorded.** A significant decision gets an
-  [Architecture Decision Record](docs/adr/) in the same pull request. So
-  does any change to the Markdown export or the vault's file format, with
-  a migration.
+- **Decisions are explained.** A significant decision is explained in its
+  pull request: the options and why this one. A change to the Markdown
+  export or the vault's file format comes with a migration.
 - **Documentation goes with the change**, in `apps/docs-site` for users and
   admins, or in `docs/` for contributors.
 - **The changelog says what users notice.** Add an entry under
@@ -89,8 +85,7 @@ and inside a phase one feature at a time:
 The server's schema is a list of numbered migrations in
 `apps/server/src/migrations.ts`. During a rolling upgrade the previous
 release's server runs on the new schema, so migrations expand, and
-contract a release later
-([ADR 0082](docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)):
+contract a release later:
 
 - **A release's migrations only add**: tables, columns that are nullable
   or have a default, indexes, functions. The server before it must still
@@ -107,7 +102,7 @@ contract a release later
 ## Dependencies
 
 Prefer fewer, well-maintained dependencies. Before adding one, check its
-license against [ADR 0001](docs/adr/0001-license-agpl-and-dco.md), how
+license against the license policy in `.github/scripts/licenses.mjs`, how
 well it is maintained, and what it adds to the size of what we ship. pnpm
 only installs versions that have been public for seven days.
 
@@ -117,7 +112,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org):
 `type(scope): summary`, such as `fix(core): keep empty frontmatter values`.
 Types are `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`
 and `chore`; the scope is the package or app, such as `core`, `server`,
-`desktop`, `docs-site` or `adr`. Keep each commit to one logical change
+`desktop` or `docs-site`. Keep each commit to one logical change
 that builds and passes its tests, and use the body to say why.
 
 Every commit is signed off. By adding a `Signed-off-by:` line, which

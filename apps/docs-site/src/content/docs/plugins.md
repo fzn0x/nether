@@ -403,8 +403,7 @@ await context.propertyTypes.register("rating", {
 here, and the page's `theme`. `property.setValue(value)` sets it; the app
 checks the value as the type it stores as before writing it. Without the
 plugin, a property of its type shows and edits as what it stores as, and
-keeps its type
-([ADR 0057](https://github.com/fzn0x/nether/blob/main/docs/adr/0057-a-plugins-property-type-stores-as-one-of-the-apps-which-shows-without-it.md)).
+keeps its type.
 
 ## Settings
 
@@ -616,8 +615,7 @@ a notice says which plugin moved it there, with Restore.
 ## Connections
 
 Nether's [integrations](../integrations/) reach other services through
-the person's connections, which the app keeps
-([ADR 0090](https://github.com/fzn0x/nether/blob/main/docs/adr/0090-integrations-are-built-in-plugins-that-run-apart-and-reach-each-service-through-a-connection-the-app-keeps.md)).
+the person's connections, which the app keeps.
 Only Nether's own plugins may use them for now: a plugin from a vault or
 the directory that asks for one does not run, and the Plugins tab says
 why. A connection acts as the person at the service, so a plugin that

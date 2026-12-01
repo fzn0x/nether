@@ -16,7 +16,7 @@ export default defineConfig({
       editLink: { baseUrl: "https://github.com/fzn0x/nether/edit/main/apps/docs-site/" },
       customCss: ["./src/styles/theme.css"],
       sidebar: [
-        { label: "Start here", items: ["introduction", "install", "roadmap"] },
+        { label: "Start here", items: ["introduction", "install"] },
         {
           label: "Notes",
           items: [

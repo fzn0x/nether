@@ -258,6 +258,3 @@ in the base as you set it there: a sort, a cover image, a limit, a formula
 or a map view. A filter that uses Obsidian's own functions, such as
 `file.hasTag()`, stays in the base, and the view keeps its own filter in
 Nether.
-
-The [decision record](https://github.com/fzn0x/nether/blob/main/docs/adr/0018-a-database-is-a-note-with-an-obsidian-base-beside-it.md)
-has the details.

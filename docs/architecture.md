@@ -3,7 +3,22 @@
 Nether is a TypeScript monorepo: one shared core runs in every client, each
 client keeps a local database and works offline, and an optional server
 syncs CRDT updates between them. Clients talk to the server only to sync
-and share. The [decision records](adr/) say why each part was chosen.
+and share.
+
+## Principles
+
+When two goals conflict, the higher principle wins.
+
+1. **Users own their data.** Every note can be exported as standard Markdown with YAML frontmatter, plus attachments, at any time, with no loss of text. Databases export to CSV and Markdown. No feature may lock content in a proprietary format.
+2. **Local-first, server-optional.** The desktop app works fully offline with no account. A server adds sync, collaboration, sharing and publishing; it is never required for writing.
+3. **Self-hosting is a first-class path.** One `docker compose up` starts a working server. A hosted server runs the same code as a self-hosted one.
+4. **Fast on large workspaces.** Opening the app, switching notes and searching stay fast at 50,000 notes ([targets](../tools/perf/)).
+5. **Structure is optional.** A note starts as plain writing. Properties, database views and templates are added when the user wants them, never forced.
+6. **Extensible by default.** Core features use the same plugin API that third-party plugins use, wherever practical.
+7. **Private by default.** No telemetry unless the user opts in. End-to-end encryption is available for sync.
+8. **AI is bring-your-own.** Nether never ships a hard dependency on one AI vendor. Users or admins configure any OpenAI-compatible endpoint, Anthropic, or a local model.
+
+## Overview
 
 ```mermaid
 flowchart TB
@@ -30,28 +45,28 @@ flowchart TB
 
 ## Stack
 
-| Layer | Choice | Decided in |
-| --- | --- | --- |
-| Language | TypeScript for the web, mobile and server apps and the shared packages; Go for the desktop app's native side | [0004](adr/0004-desktop-on-mygo.md) |
-| Monorepo | pnpm workspaces and Turborepo | |
-| Editor | TipTap 3 on ProseMirror; CodeMirror 6 for source mode | [0002](adr/0002-editor-tiptap.md) |
-| Markdown | remark and micromark, with Nether's extensions for Obsidian's syntax | [0002](adr/0002-editor-tiptap.md) |
-| Real-time data model | Yjs: one document per note, one per vault | [0003](adr/0003-sync-yjs-hocuspocus.md) |
-| Sync server | Hocuspocus, inside the server's Node service | [0003](adr/0003-sync-yjs-hocuspocus.md) |
-| Server framework | Fastify | [0005](adr/0005-server-on-fastify.md) |
-| Server database | PostgreSQL 16 or later: metadata, permissions, Yjs updates, full-text search | |
-| Cache and pub/sub | Redis or Valkey: the rate limits' counts now; presence and sync fan-out across nodes with high availability | [0054](adr/0054-docker-compose-starts-the-server-with-postgresql-valkey-and-volumes.md) |
-| File storage | Local disk or any S3-compatible store (MinIO, R2, S3) | |
-| Client storage | SQLite with FTS5; on the desktop, Markdown files in the vault too | [0003](adr/0003-sync-yjs-hocuspocus.md) |
-| Desktop | MyGO, its main window a web page with the shared UI | [0004](adr/0004-desktop-on-mygo.md) |
-| Mobile | Capacitor, reusing the web UI | |
-| Web | React and Vite | |
-| Graph view | Sigma.js or Cytoscape.js, chosen in Phase 2 | |
-| Canvas | The open JSON Canvas format | |
-| Server search | PostgreSQL full-text search, with an optional Meilisearch adapter | |
-| Sign-in | Email and password, magic links, OIDC; SAML as an enterprise feature | |
-| Deployment | A Docker image with Compose, and a Helm chart for Kubernetes | |
-| License | AGPL-3.0-or-later for everything, contributions under the DCO | [0001](adr/0001-license-agpl-and-dco.md) |
+| Layer | Choice |
+| --- | --- |
+| Language | TypeScript for the web, mobile and server apps and the shared packages; Go for the desktop app's native side |
+| Monorepo | pnpm workspaces and Turborepo |
+| Editor | TipTap 3 on ProseMirror; CodeMirror 6 for source mode |
+| Markdown | remark and micromark, with Nether's extensions for Obsidian's syntax |
+| Real-time data model | Yjs: one document per note, one per vault |
+| Sync server | Hocuspocus, inside the server's Node service |
+| Server framework | Fastify |
+| Server database | PostgreSQL 16 or later: metadata, permissions, Yjs updates, full-text search |
+| Cache and pub/sub | Redis or Valkey: the rate limits' counts now; presence and sync fan-out across nodes with high availability |
+| File storage | Local disk or any S3-compatible store (MinIO, R2, S3) |
+| Client storage | SQLite with FTS5; on the desktop, Markdown files in the vault too |
+| Desktop | MyGO, its main window a web page with the shared UI |
+| Mobile | Capacitor, reusing the web UI |
+| Web | React and Vite |
+| Graph view | Sigma.js, its layout by ForceAtlas2 in a worker |
+| Canvas | The open JSON Canvas format |
+| Server search | PostgreSQL full-text search |
+| Sign-in | Email and password, magic links, OIDC; SAML as an enterprise feature |
+| Deployment | A Docker image with Compose, and a Helm chart for Kubernetes |
+| License | AGPL-3.0-or-later for everything, contributions under the DCO |
 
 ## Data model
 
@@ -59,7 +74,7 @@ flowchart TB
   renames never break links.
 - On the desktop, each note is mirrored to a `.md` file in the user's
   vault folder. Edits made to that file by other apps are detected and
-  merged into the note's CRDT ([ADR 0003](adr/0003-sync-yjs-hocuspocus.md)).
+  merged into the note's CRDT.
 - Every block has a stable ID, so it can be linked, embedded and commented
   on.
 - A database is a note with a schema, and its rows are notes with
@@ -92,4 +107,3 @@ flowchart TB
 | [`tools/vault-generator`](../tools/vault-generator/) | The generator of the 50,000-note reference vault for performance tests |
 | [`enterprise`](../enterprise/) | SSO, SCIM, audit logs, policies, advanced permissions, the admin console, high availability: free, same license |
 | [`deploy`](../deploy/) | The Docker image, Compose file and Helm chart |
-| [`docs/adr`](adr/) | Architecture Decision Records |
