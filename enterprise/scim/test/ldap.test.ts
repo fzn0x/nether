@@ -1,4 +1,4 @@
-// An LDAP directory on the server (ADR 0085), read through a fake in place
+// An LDAP directory on the server, read through a fake in place
 // of the network: its settings and sealed bind password on the console;
 // the first run a preview, applied once confirmed; people known by their
 // stable IDs, made, taken over, changed, deactivated when no longer read

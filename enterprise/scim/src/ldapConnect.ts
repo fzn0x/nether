@@ -1,8 +1,8 @@
-// Reaching an LDAP directory (ADR 0085): always encrypted, by `ldaps://`
+// Reaching an LDAP directory: always encrypted, by `ldaps://`
 // or StartTLS on `ldap://`, its certificate checked against the system's
 // authorities, those the admin pasted, or a pinned SHA-256 fingerprint,
 // with no way to skip the check. Its host is resolved and checked under
-// the outbound rules (ADR 0060): an address that is not public only when
+// the outbound rules: an address that is not public only when
 // NETHER_LDAP_PRIVATE allows it, and the connection goes to the address
 // checked, with TLS given the name. A run reads on one connection: ldapts
 // reconnects on its own, without the bind or StartTLS, so the socket

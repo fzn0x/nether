@@ -1,4 +1,4 @@
-// What a run reads of an LDAP directory (ADR 0085): its people and its
+// What a run reads of an LDAP directory: its people and its
 // groups, each known by a stable ID that renaming or moving keeps, and who
 // is in each group. Membership is read from each person's memberOf by
 // default, or from each group's member, uniqueMember or memberUid. Nested

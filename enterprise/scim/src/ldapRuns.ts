@@ -1,4 +1,4 @@
-// An LDAP directory's runs (ADR 0085). One job, `scim.ldap` on the
+// An LDAP directory's runs. One job, `scim.ldap` on the
 // cluster's `every`, looks each minute for directories that are due; each
 // runs every hour unless its admin picks another time, and Sync now runs
 // one at once. A run claims its directory's row until it ends, or for an
@@ -83,7 +83,7 @@ export interface RunServices {
   readonly events: ServerEvents;
   readonly disconnect: (userId: string) => void;
   readonly log: FastifyBaseLogger;
-  /** Advanced permissions, whose sharing domains groups' places reach only within (ADR 0089). */
+  /** Advanced permissions, whose sharing domains groups' places reach only within. */
   readonly permissions?: Permissions;
   /** What gives a directory's host's addresses; the system's resolver unless a test gives another. */
   readonly resolve?: Resolver;

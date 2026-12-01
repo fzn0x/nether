@@ -27,7 +27,7 @@ export async function stop(): Promise<void> {
 /**
  * Advanced permissions, with a module of the test's own, off unless
  * NETHER_ENTERPRISE_PERMISSIONS pins them on: a test makes custom roles
- * in SQL (ADR 0089).
+ * in SQL.
  */
 const permissions: EnterpriseModule = {
   feature: "permissions",

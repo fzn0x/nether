@@ -1,4 +1,4 @@
-// The nodes' bus over Valkey or Redis (ADR 0082): each topic a pub/sub
+// The nodes' bus over Valkey or Redis: each topic a pub/sub
 // channel under a prefix, published on one connection and heard on another,
 // since a connection that subscribes does nothing else. A hint is never data
 // a node depends on, so a lost one costs time, not data; when the

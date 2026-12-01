@@ -1,4 +1,4 @@
-// The approved AI endpoints (ADR 0086): the console's routes while the
+// The approved AI endpoints: the console's routes while the
 // `policies` feature is on, and the lock they set: the apps read it in
 // /api/me, and the server neither keeps nor relays to a provider elsewhere.
 import {

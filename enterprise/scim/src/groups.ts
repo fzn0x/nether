@@ -1,4 +1,4 @@
-// A SCIM directory's groups, read (ADR 0085): each with its members, the
+// A SCIM directory's groups, read: each with its members, the
 // directory's accounts. Entra ID's test connection looks one up by a
 // random name, as it does a user; making and changing groups, and the
 // places they give in workspaces, come with the next part.

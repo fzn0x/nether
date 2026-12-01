@@ -1,4 +1,4 @@
-// The console's Security page (ADR 0084): nothing while the `admin`
+// The console's Security page: nothing while the `admin`
 // feature is off; then each security setting with what pins it, and an
 // instance admin's changes, all or none, refused where the environment
 // pins a setting or a value is out of range.

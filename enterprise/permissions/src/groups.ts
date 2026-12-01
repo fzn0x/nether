@@ -1,4 +1,4 @@
-// Groups granted teamspaces and pages (ADR 0089): the groups a workspace
+// Groups granted teamspaces and pages: the groups a workspace
 // may grant to, its own groups and their members, and groups' grants on
 // its units. A workspace's own groups are made by those whose role manages
 // members; changing one's members takes full access to everything it is

@@ -1,5 +1,5 @@
-// The console's Directories page and the SCIM address's way in (ADR
-// 0085): nothing answers while the feature is off; directories, their
+// The console's Directories page and the SCIM address's way in:
+// nothing answers while the feature is off; directories, their
 // domains and tokens are the instance admins'; a token is shown once, kept
 // as its hash, ends, and works only at its own directory's address; wrong
 // tokens are limited by address; and removing a directory keeps what its

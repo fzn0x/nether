@@ -1,4 +1,4 @@
-// Single sign-on's providers as the console keeps them (ADR 0080): each
+// Single sign-on's providers as the console keeps them: each
 // SAML 2.0 or OpenID Connect, by a short name of the admin's, with the
 // email domains it is trusted for, one provider at most each, and whether
 // accounts at those domains sign in through it alone. Their secrets,
@@ -57,7 +57,7 @@ export interface Provider {
   readonly id: string;
   readonly name: string;
   readonly makeAccounts: boolean;
-  /** Whether accounts at its domains sign in through it alone (ADR 0080). */
+  /** Whether accounts at its domains sign in through it alone. */
   readonly required: boolean;
   readonly domains: readonly string[];
   readonly settings: Settings;

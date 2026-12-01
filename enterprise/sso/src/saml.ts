@@ -1,4 +1,4 @@
-// Signing in through a SAML 2.0 provider (ADR 0080), with node-saml:
+// Signing in through a SAML 2.0 provider, with node-saml:
 // requests signed and sent over the Redirect binding, answers taken over
 // the POST binding at the provider's own address, only for requests the
 // server made, each counting once, the assertion signed, and for this

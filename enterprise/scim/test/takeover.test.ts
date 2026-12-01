@@ -1,4 +1,4 @@
-// Accounts a directory makes or takes (ADR 0085): an account that already
+// Accounts a directory makes or takes: an account that already
 // has the address is taken over at the directory's own domains, keeping
 // its password, places and identities; refused anywhere else, or when
 // another directory manages it; a directory that may make accounts at

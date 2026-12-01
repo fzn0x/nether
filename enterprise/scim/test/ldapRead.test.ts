@@ -1,4 +1,4 @@
-// What a run makes of what it read (ADR 0085), on fixtures: Active
+// What a run makes of what it read, on fixtures: Active
 // Directory's objectGUID as bytes, its preset's filter, DNs compared
 // without case, nested groups flattened through the groups between with
 // loops ignored, membership read each way, and the entries skipped, with

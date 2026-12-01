@@ -1,4 +1,4 @@
-// Searching the audit log (ADR 0081): the newest events first, by an actor,
+// Searching the audit log: the newest events first, by an actor,
 // an action or a group of them, a workspace, an outcome and a time, a page
 // at a time by place in the log, so a page reads the same however many
 // events come in meanwhile.
@@ -65,7 +65,7 @@ export const actionGroups = {
     "role.changed",
     "role.deleted",
     "sharing.domains_changed",
-    // An account's connection kept on the server acts as it at another service (ADR 0090).
+    // An account's connection kept on the server acts as it at another service.
     "integration.connected",
     "integration.app_changed",
   ],

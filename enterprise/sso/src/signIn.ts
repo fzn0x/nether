@@ -1,5 +1,5 @@
-// Signing in through the console's providers (ADR 0080), as the apps sign
-// in through the environment's (ADR 0034): the app starts a flow with its
+// Signing in through the console's providers, as the apps sign
+// in through the environment's: the app starts a flow with its
 // loopback or web address and a PKCE challenge; the browser signs in at
 // the provider, which answers at this provider's own address; the server
 // finds the account and sends the browser back with a code that lasts a
@@ -64,20 +64,20 @@ export interface SignInContext {
   readonly db: Database;
   readonly config: Config;
   readonly whenOn: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
-  /** The server's events, told of each sign-in as core's own are (ADR 0081). */
+  /** The server's events, told of each sign-in as core's own are. */
   readonly events: ServerEvents;
   /** Every guard the server asks, single sign-on's among them. */
   readonly guards: SignInGuards;
   /** What single sign-on requires. */
   readonly enforcement: Enforcement;
-  /** Advanced permissions, whose sharing domains an invitation is accepted within (ADR 0089). */
+  /** Advanced permissions, whose sharing domains an invitation is accepted within. */
   readonly permissions?: Permissions;
 }
 
 /** The setting that lets the console's providers be on a private network. */
 export const privateSetting = "NETHER_SSO_PRIVATE";
 
-/** The fetch that reaches the console's providers, under the outbound rules (ADR 0060). */
+/** The fetch that reaches the console's providers, under the outbound rules. */
 export function providerFetch(config: Config) {
   return checkedFetch({ policy: config.ssoPrivate, allowedBy: privateSetting });
 }
@@ -221,7 +221,7 @@ export function registerSignIn(app: FastifyInstance, context: SignInContext): vo
 
   /**
    * Ends a flow that found no account, told of as a failed sign-in by the
-   * address the provider gave, if it gave one, as core's are (ADR 0081).
+   * address the provider gave, if it gave one, as core's are.
    */
   async function failed(
     request: FastifyRequest,
@@ -539,7 +539,7 @@ export function registerSignIn(app: FastifyInstance, context: SignInContext): vo
       });
       if ("refused" in outcome) {
         await refusedSignIn(db, events, request, outcome.refused);
-        // The provider has said who it is, so it is told why (ADR 0085).
+        // The provider has said who it is, so it is told why.
         return fail(
           reply,
           403,
@@ -549,7 +549,7 @@ export function registerSignIn(app: FastifyInstance, context: SignInContext): vo
         );
       }
       if ("failed" in outcome) {
-        // Told of as core's own failed redemptions are (ADR 0081).
+        // Told of as core's own failed redemptions are.
         await events.attempt(
           db,
           {
@@ -567,7 +567,7 @@ export function registerSignIn(app: FastifyInstance, context: SignInContext): vo
         );
         return fail(reply, 401, "That sign-in code was used, has expired, or is not this app's.");
       }
-      // From the web app, the session goes in its cookie, not in the answer (ADR 0053).
+      // From the web app, the session goes in its cookie, not in the answer.
       if (wantsCookie(request)) {
         const { token, ...rest } = outcome;
         setSessionCookies(reply, request, token, outcome.expiresAt);

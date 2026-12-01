@@ -1,5 +1,5 @@
-// The directories an instance admin adds on the console's Directories page
-// (ADR 0085): each by a short name of the admin's, which its SCIM address
+// The directories an instance admin adds on the console's Directories page:
+// each by a short name of the admin's, which its SCIM address
 // carries, with the email domains it speaks for, one directory at most
 // each, and whether it may make accounts at other domains. A SCIM
 // directory has one bearer token at a time, kept as its SHA-256 with its

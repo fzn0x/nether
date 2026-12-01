@@ -1,6 +1,6 @@
 // A user the directory deactivates or removes loses its open connections
 // once the change commits: its sync connection closes, and its apps are
-// refused when they connect again (ADR 0085); so does one whose place a
+// refused when they connect again; so does one whose place a
 // group gave, when the group lets it go.
 import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";

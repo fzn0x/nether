@@ -1,4 +1,4 @@
-// The console's Workspaces page (ADR 0083): nothing while the `admin`
+// The console's Workspaces page: nothing while the `admin`
 // feature is off; then every workspace with its owners, members, notes and
 // size, a page at a time; its members; and an instance admin setting a
 // member's role, keeping an owner and closing that account's connections.
@@ -26,7 +26,7 @@ afterEach(async () => {
   running = undefined;
 });
 
-/** Advanced permissions, with a module of the test's own: its roles are made in SQL (ADR 0089). */
+/** Advanced permissions, with a module of the test's own: its roles are made in SQL. */
 const permissions: EnterpriseModule = {
   feature: "permissions",
   plugin: () => Promise.resolve(),
@@ -217,7 +217,7 @@ describe("the console's workspaces", () => {
       "UPDATE memberships SET user_id = $2 WHERE workspace_id = $1 AND role = 'owner'",
       [beas, bea.id],
     );
-    // Archive's owner left, and Bea, the other's only owner, was deactivated (ADR 0085).
+    // Archive's owner left, and Bea, the other's only owner, was deactivated.
     await test.db.query("DELETE FROM memberships WHERE workspace_id = $1", [archive]);
     await test.db.query("UPDATE users SET deactivated_at = now() WHERE id = $1", [bea.id]);
     const page = (await list(test)).json<WorkspacePage>();
@@ -233,7 +233,7 @@ describe("the console's workspaces", () => {
   it("open to their members, marking those deactivated", async () => {
     const test = await start();
     const bea = await join(test, "member", "Bea");
-    // As a directory deactivates an account (ADR 0085), made an owner first.
+    // As a directory deactivates an account, made an owner first.
     await test.db.query("UPDATE memberships SET role = 'owner' WHERE user_id = $1", [bea.id]);
     await test.db.query("UPDATE users SET deactivated_at = now() WHERE id = $1", [bea.id]);
     const response = await open(test, test.workspaceId);

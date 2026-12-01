@@ -1,4 +1,4 @@
-// Checking the audit log's chain (ADR 0081): from the oldest row kept, each
+// Checking the audit log's chain: from the oldest row kept, each
 // row's place one after the last, its link the last row's hash, and its
 // hash as computed again. Rows before the last change of key are checked
 // by their links alone, as the key they were made under is gone. The

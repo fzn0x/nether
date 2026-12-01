@@ -1,4 +1,4 @@
-// The server as the image runs it (ADR 0079): with every enterprise
+// The server as the image runs it: with every enterprise
 // feature's module, each off until an admin switches it on in the console,
 // or the environment pins it. The server never imports these; this entry
 // gives them to it.

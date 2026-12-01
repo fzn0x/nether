@@ -1,4 +1,4 @@
-// What single sign-on requires (ADR 0080), rule by rule: a provider's
+// What single sign-on requires, rule by rule: a provider's
 // domains through it alone, everyone through a provider, instance admins
 // exempt unless covered, and nothing while the feature is off or the
 // environment pins enforcement off.

@@ -1,5 +1,5 @@
-// Paths, filters and PATCH on their own: every form ADR 0085's table
-// lists, as both providers send them, and what is refused.
+// Paths, filters and PATCH on their own: every form the server
+// reads, as both providers send them, and what is refused.
 import { describe, expect, it } from "vitest";
 import { ScimError } from "../src/errors.ts";
 import { enterpriseUserSchema, parseFilter, parsePath } from "../src/paths.ts";

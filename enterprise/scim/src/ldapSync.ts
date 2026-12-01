@@ -1,4 +1,4 @@
-// What an LDAP run changes (ADR 0085), worked out from what it read and
+// What an LDAP run changes, worked out from what it read and
 // what the directory's accounts and groups are now, then applied through
 // the paths SCIM requests take: accounts made, taken over, changed and
 // reactivated by `writeUser`, deactivated by core's `deactivateAccount`,
@@ -344,7 +344,7 @@ export interface ApplyContext {
   readonly disconnect: (userId: string) => void;
   /** Whether the server is stopping, so the run stops between batches. */
   readonly stopped: () => boolean;
-  /** Advanced permissions, whose sharing domains groups' places reach only within (ADR 0089). */
+  /** Advanced permissions, whose sharing domains groups' places reach only within. */
   readonly permissions?: Permissions;
 }
 
@@ -517,7 +517,7 @@ export async function applyPlan(context: ApplyContext, plan: Plan): Promise<Appl
     }
     const { created, groups, userId } = outcome.done;
     places.push(...groups.places);
-    // A custom role or a grant a group gives changes what they may do, though their role stays (ADR 0089).
+    // A custom role or a grant a group gives changes what they may do, though their role stays.
     if (groups.access) closing.add(userId);
     counts.membersAdded += groups.added;
     counts.membersRemoved += groups.removed;

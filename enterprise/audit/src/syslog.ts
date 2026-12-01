@@ -1,4 +1,4 @@
-// The audit log by syslog (ADR 0081): RFC 5424 messages over TLS, framed by
+// The audit log by syslog: RFC 5424 messages over TLS, framed by
 // their length in octets as RFC 5425 has it. Facility 13, log audit;
 // severity 5, notice, or 4, warning, for a failure. TIMESTAMP is the
 // event's time, HOSTNAME the server's, APP-NAME `nether`, MSGID the action,

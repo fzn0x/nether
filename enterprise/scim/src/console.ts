@@ -1,4 +1,4 @@
-// The console's Directories page's routes (ADR 0085), for instance admins
+// The console's Directories page's routes, for instance admins
 // while the feature is on: each directory with its domains, whether it may
 // make accounts at other domains, and a SCIM directory's address and
 // token, or an LDAP directory's settings and runs. A token is shown once,
@@ -124,7 +124,7 @@ const mappingBody = {
   additionalProperties: false,
   properties: {
     role: { type: "string", enum: groupRoles },
-    // A custom role of the workspace on `role` as its base (ADR 0089).
+    // A custom role of the workspace on `role` as its base.
     customRole: { type: ["string", "null"], pattern: uuidField.pattern },
   },
 } as const;
@@ -176,7 +176,7 @@ export interface ConsoleContext {
     request: FastifyRequest,
     reply: FastifyReply,
   ) => Promise<FastifyReply | undefined>;
-  /** Whether advanced permissions hold, so a group may give a custom role (ADR 0089). */
+  /** Whether advanced permissions hold, so a group may give a custom role. */
   readonly permissions: Permissions;
 }
 
@@ -383,7 +383,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
         const closing = await db.transaction(async (tx) => {
           const kept = await findDirectory(tx, id, true);
           if (kept === undefined) throw new Refused(404, "There is no such directory.");
-          // Those its groups' grants reach lose them with the groups (ADR 0089).
+          // Those its groups' grants reach lose them with the groups.
           const { rows: granted } = await tx.query(
             `SELECT DISTINCT gm.user_id FROM unit_group_grants gg
                JOIN groups g ON g.id = gg.group_id
@@ -393,7 +393,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
           );
           // What its groups gave becomes each account's own, at the role it has,
           // with the custom role of the group that gave it, unless one gives
-          // that role as it is built in, which gives more (ADR 0089).
+          // that role as it is built in, which gives more.
           await tx.query(
             `UPDATE memberships m SET own_role = NULL,
                 custom_role = CASE
@@ -555,7 +555,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
           ORDER BY lower(g.name), g.id`,
         [id],
       );
-      // Each with the custom roles a group may give there, on a role a group gives (ADR 0089).
+      // Each with the custom roles a group may give there, on a role a group gives.
       const customOn = await permissions.on();
       const workspaces = await db.query(
         `SELECT w.id, w.name,
@@ -630,7 +630,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
       mapping(request, reply, async (tx, changer, group, workspace) => {
         const { role } = request.body;
         const customRole = request.body.customRole?.toLowerCase() ?? null;
-        // A custom role of the workspace, on the role as its base (ADR 0089).
+        // A custom role of the workspace, on the role as its base.
         if (customRole !== null) {
           if (!(await permissions.on(tx))) throw new Refused(409, customRolesOff);
           const custom = await customRoleOf(tx, workspace, customRole);

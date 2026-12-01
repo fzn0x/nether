@@ -1,4 +1,4 @@
-// Where the audit log is sent (ADR 0081): up to five destinations an
+// Where the audit log is sent: up to five destinations an
 // instance admin adds in the console, each syslog over TLS or a webhook,
 // and one of each the environment may pin, NETHER_AUDIT_SYSLOG and
 // NETHER_AUDIT_WEBHOOK, shown in the console with no control. Each keeps

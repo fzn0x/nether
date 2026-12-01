@@ -1,4 +1,4 @@
-// The `permissions` enterprise feature (ADR 0089): custom roles, groups'
+// The `permissions` enterprise feature: custom roles, groups'
 // access to teamspaces and pages, and sharing within a workspace's domains.
 // Core reads what each role may do wherever the server decides, through
 // `placeOf`, and enforces it; this module gives the workspaces their routes

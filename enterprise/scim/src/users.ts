@@ -1,11 +1,11 @@
-// A SCIM directory's users (ADR 0085): each an account the directory
+// A SCIM directory's users: each an account the directory
 // manages. A new one has no password, its address from the directory's
 // emails, and its name from what the directory calls it. An account that
 // already has the address is taken over when the address is at one of the
 // directory's domains and no other directory manages it; otherwise the
 // request is a duplicate. `active` deactivates and reactivates it, and a
 // removal deactivates it, then takes it out of every workspace and lets
-// it go, unless a workspace it is in is on legal hold (ADR 0088).
+// it go, unless a workspace it is in is on legal hold.
 import { randomUUID } from "node:crypto";
 import {
   type AccountChanger,
@@ -426,7 +426,7 @@ export async function writeUser(
     );
   }
 
-  // A directory that manages the account vouches for its address (ADR 0089).
+  // A directory that manages the account vouches for its address.
   await proveAddress(tx, userId);
   const outcome = doc.active
     ? await reactivateAccount(tx, userId, by, events)

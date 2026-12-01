@@ -1,4 +1,4 @@
-// A SAML identity provider's metadata (ADR 0080): only what signing in
+// A SAML identity provider's metadata: only what signing in
 // takes from it, its entity ID, its address for the Redirect binding, and
 // the certificates it signs with. node-saml reads no metadata, so this
 // does, with the XML parser node-saml itself uses.
