@@ -1,0 +1,39 @@
+{
+  "realm": "gate",
+  "enabled": true,
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "nether",
+      "name": "Nether",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "gate-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://server:3000/api/sso/keycloak/oidc/callback"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "grace",
+      "enabled": true,
+      "email": "grace@corp.example",
+      "emailVerified": true,
+      "firstName": "Grace",
+      "lastName": "Hopper",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "a long password for the gate",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

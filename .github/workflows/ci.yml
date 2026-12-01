@@ -146,6 +146,12 @@ jobs:
         run: node deploy/docker/check.mjs
         env:
           NETHER_VERSION: check
+      # Phase 5's gate (#312): the same image air-gapped, with single sign-on
+      # through Keycloak and audit logs on, and no license key.
+      - name: Run it air-gapped with single sign-on and audit logs on
+        run: node deploy/docker/gate.mjs
+        env:
+          NETHER_VERSION: check
 
   licenses:
     name: Licenses
