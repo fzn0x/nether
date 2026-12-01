@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 ### Added
 
 - Integrations begin with calendars (ADR 0090, part 1). A Connections tab
@@ -1460,7 +1462,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   multi-select cell are both kept: the second no longer writes the list
   as the cell showed it before the first was read back.
 
-[Unreleased]: https://github.com/fzn0x/nether/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/fzn0x/nether/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/fzn0x/nether/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/fzn0x/nether/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/fzn0x/nether/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fzn0x/nether/compare/v0.0.1...v0.1.0
