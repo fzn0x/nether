@@ -1,6 +1,6 @@
 name: Kubernetes
 
-# The chart on a kind cluster (ADR 0082), on changes to the chart or the
+# The chart on a kind cluster, on changes to the chart or the
 # server, and nightly: the image built from this commit and loaded into
 # kind, installed with two nodes, high availability and the bundled
 # PostgreSQL and Valkey; sync through the Service, a pod deleted, and an

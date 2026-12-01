@@ -1,6 +1,6 @@
 name: iOS
 
-# The iOS app (ADR 0087), on macOS, whose runners cost more than Linux's: it
+# The iOS app, on macOS, whose runners cost more than Linux's: it
 # runs only for changes to the app, its plugin, or the page it is built from.
 on:
   push:
@@ -81,7 +81,7 @@ jobs:
           xcodebuild -resolvePackageDependencies
           -project apps/mobile/ios/App/App.xcodeproj -scheme App
           -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
-      - name: Check the Swift packages' licenses against ADR 0001
+      - name: Check the Swift packages' licenses against the license policy
         run: >-
           node .github/scripts/check-swift-licenses.mjs
           apps/mobile/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

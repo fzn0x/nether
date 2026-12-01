@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { identify, permits, swiftPins } from "./licenses.mjs";
 
-test("allows the licenses ADR 0001 lists, alone and combined", () => {
+test("allows the licenses the policy lists, alone and combined", () => {
   for (const expression of [
     "MIT",
     "Apache-2.0",

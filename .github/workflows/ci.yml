@@ -37,7 +37,7 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-      # The server's rate limits count in it in every server test (ADR 0054).
+      # The server's rate limits count in it in every server test.
       valkey:
         image: valkey/valkey:9-alpine
         ports: ["6379:6379"]
@@ -60,7 +60,7 @@ jobs:
         run: pnpm format:check
       - name: Types
         run: pnpm typecheck
-      # The LDAP pull's tests read a real OpenLDAP (ADR 0085), built from
+      # The LDAP pull's tests read a real OpenLDAP, built from
       # Alpine's packages beside them. A service container cannot be built
       # here, so it starts here; it writes its test authority to a folder
       # the tests read, and answers on 1389 and 1636.
@@ -95,7 +95,7 @@ jobs:
           done
           docker logs ad
           exit 1
-      # The calendar's CalDAV tests read a real Radicale (ADR 0090), installed
+      # The calendar's CalDAV tests read a real Radicale, installed
       # from PyPI with every file's hash pinned; it answers on 5232.
       - name: Start the test CalDAV server
         run: sh apps/desktop/test/radicale/start.sh "$RUNNER_TEMP/radicale"
@@ -111,18 +111,17 @@ jobs:
           NETHER_TEST_RADICALE: http://127.0.0.1:5232
       - name: Build the server, the desktop page and the documentation site
         run: pnpm build
-      # The Phase 0 gate: the server runs with every enterprise feature off.
       - name: Run the server with every enterprise feature off
         run: pnpm --filter @nether/server smoke
         env:
           NETHER_DATABASE_URL: postgres://nether:nether@localhost:5432/nether
-      # The documented restore procedure, as an admin runs it (ADR 0052).
+      # The documented restore procedure, as an admin runs it.
       - name: Back the server up and restore it
         run: pnpm --filter @nether/server drill
         env:
           NETHER_DATABASE_URL: postgres://nether:nether@localhost:5432/nether
 
-  # The Phase 3 gate's first half: `docker compose up` gives a working
+  # `docker compose up` gives a working
   # server, set up from its log, which keeps its data when started again.
   docker:
     name: Docker compose
@@ -146,7 +145,7 @@ jobs:
         run: node deploy/docker/check.mjs
         env:
           NETHER_VERSION: check
-      # Phase 5's gate (#312): the same image air-gapped, with single sign-on
+      # The same image air-gapped, with single sign-on
       # through Keycloak and audit logs on, and no license key.
       - name: Run it air-gapped with single sign-on and audit logs on
         run: node deploy/docker/gate.mjs
@@ -170,7 +169,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Test the license policy
         run: node --test ".github/scripts/*.test.mjs"
-      - name: Check every dependency's license against ADR 0001
+      - name: Check every dependency's license against the license policy
         run: node .github/scripts/check-licenses.mjs
 
   go:
@@ -379,10 +378,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium and WebKit
         run: pnpm --filter @nether/desktop exec playwright install --with-deps chromium webkit
-      # The phone's layout runs in WebKit too, as iOS's WebView is (ADR 0087).
+      # The phone's layout runs in WebKit too, as iOS's WebView is.
       - name: The desktop page in Chromium, and on phones in Chromium and WebKit
         run: pnpm --filter @nether/desktop test:e2e
-      # Single sign-on against a real Keycloak (ADR 0080), its realm beside the
+      # Single sign-on against a real Keycloak, its realm beside the
       # web app's tests. The image needs its start command, which a service
       # container cannot pass, so it starts here.
       - name: Start Keycloak
@@ -413,9 +412,9 @@ jobs:
             apps/clipper/playwright-report/
           retention-days: 7
 
-  # The Android app (ADR 0087): the page built for it, its debug APK, signed
+  # The Android app: the page built for it, its debug APK, signed
   # with the SDK's debug key, the plugin's tests on the JVM, and a check of
-  # every library the app ships against ADR 0001's licenses. No key is ever
+  # every library the app ships against the license policy. No key is ever
   # in the repository; releases are signed apart.
   android:
     name: Android app

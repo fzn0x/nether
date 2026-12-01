@@ -1,5 +1,5 @@
-// What ADR 0001 allows (docs/adr/0001-license-agpl-and-dco.md), a check of
-// SPDX license expressions against it, and the license of a package known by
+// The license policy: the licenses a dependency may have, as Nether is
+// AGPL-3.0-or-later, a check of SPDX license expressions against it, and the license of a package known by
 // its license file, for Go modules and Swift packages, which name none.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ export const allowed = new Set([
   "BSD-3-Clause",
   "Apache-2.0",
   "0BSD",
-  // MIT without its attribution clause: more permissive than MIT (ADR 0008).
+  // MIT without its attribution clause: more permissive than MIT.
   "MIT-0",
   "Zlib",
   "Unlicense",
@@ -40,7 +40,7 @@ export const allowedExceptions = new Set(["LLVM-exception"]);
 // "name": "the license found, and where".
 export const reviewed = {
   khroma: "MIT, in its license file; package.json has no license field",
-  // Under @hocuspocus/extension-redis, for the `ha` module (ADR 0082).
+  // Under @hocuspocus/extension-redis, for the `ha` module.
   "@sesamecare-oss/redlock":
     "MIT, in its LICENSE.md (Mike Marcacci's, as the original redlock); package.json says UNLICENSED",
 };

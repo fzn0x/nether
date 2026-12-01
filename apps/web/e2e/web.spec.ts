@@ -405,8 +405,8 @@ test("opens offline once opened, and one tab at a time", async ({ page, context 
 });
 
 /**
- * Starts a plugin in a sandboxed frame of the app's own, as the app does
- * (ADR 0058), and gives the first message its worker sends: the plugin
+ * Starts a plugin in a sandboxed frame of the app's own, as the app does,
+ * and gives the first message its worker sends: the plugin
  * asking the app who it is.
  */
 function startFrame(page: Page): Promise<string> {
@@ -460,7 +460,7 @@ test("a plugin's frame starts under the server's policies", async ({ page }) => 
   expect(problems).toEqual([]);
 });
 
-// PDFs (ADR 0061): a PDF kept in the browser opens through pdf.js and its
+// PDFs: a PDF kept in the browser opens through pdf.js and its
 // worker, under the server's policy, and a highlight goes in a note there.
 test("a PDF pasted into a note opens, and is highlighted, under the server's policies", async ({
   page,
@@ -751,7 +751,7 @@ test("the admin's provider for everyone, kept on the server, and writing assist 
   expect(problems).toEqual([]);
 });
 
-// Connections kept on the server (ADR 0090): an ICS feed added in the
+// Connections kept on the server: an ICS feed added in the
 // Connections tab, which the server checks and keeps sealed, and the
 // Calendar showing its events beside a note, read through the server's
 // relay; the page never holds the feed's address, nor reaches it.
@@ -1064,7 +1064,7 @@ test("a page published from the Share dialog opens for anyone, with no account, 
   expect(problems).toEqual([]);
 });
 
-// Phase 4's gate: a published site loads on a custom domain. The domain is
+// A published site loads on a custom domain. The domain is
 // claimed in the Share dialog and proven by its TXT record, which the test
 // server's DNS has once written; a browser of its own resolves the domain
 // to this machine, as its DNS would point it at the server.

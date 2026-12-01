@@ -1,4 +1,4 @@
-// Phase 5's gate (#312): a self-hosted install that runs air-gapped, with
+// The air-gapped check: a self-hosted install that runs air-gapped, with
 // single sign-on and audit logs on and no license key.
 //
 // It starts gate/compose.yml: the server's image, PostgreSQL, Valkey and
@@ -98,9 +98,7 @@ try {
     },
   );
   check(drive.status === 0, "the driver signed in through Keycloak and found it in the audit log");
-  console.log(
-    "Phase 5's gate holds: air-gapped, single sign-on and audit logs on, no license key.",
-  );
+  console.log("The air-gapped check holds: single sign-on and audit logs on, no license key.");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(compose(["logs", "--no-color", "--tail", "80"], { allowFailure: true }).stdout);

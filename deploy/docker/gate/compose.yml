@@ -1,4 +1,4 @@
-# Phase 5's gate (#312): a self-hosted install that runs air-gapped, with
+# The air-gapped check: a self-hosted install that runs air-gapped, with
 # single sign-on and audit logs on and no license key. The server,
 # PostgreSQL, Valkey and Keycloak share one network with no route out;
 # the environment alone turns single sign-on and audit logs on. The driver,

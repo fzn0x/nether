@@ -1,4 +1,4 @@
-// The Phase 3 gate: two people co-edit offline and online with no lost
+// Two people co-edit offline and online with no lost
 // edits. Ada, the admin, and Grace, a member she invites, each sync a vault
 // of their own through a real server. Each makes the edits a seeded random
 // sequence picks: a new word written in at a word's boundary, or a word of
@@ -110,7 +110,7 @@ async function invite(served: { url: string; token: string; workspaceId: string 
   return ((await accepted.json()) as { token: string }).token;
 }
 
-describe("the Phase 3 gate", () => {
+describe("co-editing offline and online", () => {
   it.each(seeds)(
     "two people co-edit online and offline and lose no edit (seed %i)",
     async (seed) => {
