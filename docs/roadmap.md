@@ -149,6 +149,9 @@ One feature per pull request, in this order:
 
 ## Phase 5: Enterprise, mobile and scale
 
+Done on 2026-12-02; the [report](reports/phase-5.md) says what shipped,
+what was deferred and what comes next.
+
 Every enterprise feature is free and open source, in `enterprise/`, and an
 admin turns each on or off, with no license key, seat limit or phone-home.
 One feature per pull request, in this order:
