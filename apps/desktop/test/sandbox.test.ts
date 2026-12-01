@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Plugins from a vault's folders (ADR 0058): what they draw is cleaned, the
+// Plugins from a vault's folders: what they draw is cleaned, the
 // folders are read with what keeps each from running, this device's
 // approval is of the code as it is, and the host runs one through a frame,
 // which a test stands in for here with a port.
@@ -289,7 +289,7 @@ describe("PluginHost, a plugin from a folder", () => {
     };
     expect(host.addFolder({ manifest: echo, code: "the code" })).toEqual([]);
     expect(frame.opened).toEqual([]);
-    // A button asks each time it runs a command of a plugin from the vault (ADR 0072).
+    // A button asks each time it runs a command of a plugin from the vault.
     expect(commands.get("echo:say")?.fromVault).toBe(true);
     commands.get("echo:say")?.run();
     await settle();

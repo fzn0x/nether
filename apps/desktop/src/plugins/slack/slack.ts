@@ -1,4 +1,4 @@
-// What the Slack plugin reads of Slack (ADR 0090): the message a link
+// What the Slack plugin reads of Slack: the message a link
 // names, and its thread, by `conversations.replies`; the people who wrote
 // them and whom they mention, by `users.info`; and the channel they are
 // in, by `conversations.info`. Each through the app, with the Slack

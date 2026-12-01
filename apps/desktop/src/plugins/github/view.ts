@@ -1,4 +1,4 @@
-// What the GitHub plugin shows (ADR 0090): a link's card, in plain fields
+// What the GitHub plugin shows: a link's card, in plain fields
 // the app draws; a `github` block's issues and pull requests as a table,
 // each a link to its page at the web host, which the app's cleaning keeps
 // for its connections; and a line a card's action writes into a note. Its

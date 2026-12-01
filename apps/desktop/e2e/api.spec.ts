@@ -1,9 +1,9 @@
-// The REST API's tokens and the workspace's webhooks, from the app (ADRs
-// 0059 and 0060): a token made with the password, shown once, copied and
+// The REST API's tokens and the workspace's webhooks, from the app:
+// a token made with the password, shown once, copied and
 // another revoked; webhooks added, with the address the server refuses said
 // so, tested, their events read, edited, turned off, given a new secret and
-// removed; and someone who may not manage them told why. And Slack's
-// (ADR 0090): a webhook in Slack's format for one folder, its address shown
+// removed; and someone who may not manage them told why. And Slack's:
+// a webhook in Slack's format for one folder, its address shown
 // without its last part, and Add to Slack through the server's Slack app.
 // The server here is the test's.
 import { type Page, type Request, expect, test } from "@playwright/test";

@@ -1,4 +1,4 @@
-// Which AI provider a vault uses (ADR 0068): the default, one chosen for it,
+// Which AI provider a vault uses: the default, one chosen for it,
 // or none; none for an encrypted workspace's vault until one is chosen, and
 // none where the workspace's owners turned AI off. What this device chose,
 // and what the workspace's server last said, stay in the vault's index.
@@ -112,7 +112,7 @@ describe("the provider a vault uses", () => {
     });
   });
 
-  it("is only one at an approved endpoint where the server locks AI to them (ADR 0086)", () => {
+  it("is only one at an approved endpoint where the server locks AI to them", () => {
     const locked = (endpoints: readonly string[]) => ({
       encrypted: false,
       workspaceAllows: true,

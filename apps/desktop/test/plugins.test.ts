@@ -1,4 +1,4 @@
-// The plugin host and its registries (ADR 0055): a built-in plugin's
+// The plugin host and its registries: a built-in plugin's
 // commands, code block languages and block types are there before its
 // code loads, its code loads when one is first used, and the same plugin
 // runs within the page and through a port, as a sandboxed one will.
@@ -1060,7 +1060,7 @@ describe("PluginHost, adding", () => {
       ["code:mermaid", "Diagram", "flowchart LR"],
       ["code:base", "Query", "views:"],
       ["code:meta-bind-button", "Button", "label: Mark done"],
-      // The calendar and GitHub run apart, off until a vault turns them on (ADR 0090).
+      // The calendar and GitHub run apart, off until a vault turns them on.
       ["code:calendar", "Events", "days: 1"],
       ["code:github", "GitHub issues", "repo: owner/name"],
     ]);

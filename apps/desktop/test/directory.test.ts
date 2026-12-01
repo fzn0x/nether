@@ -1,4 +1,4 @@
-// The plugin and theme directory (ADR 0065): what of its index reads as
+// The plugin and theme directory: what of its index reads as
 // entries, files fetched at their commit and checked by hash before
 // anything is written, and themes that load nothing from an address.
 import { MemoryFiles, MemoryStore, Vault } from "@nether/storage";

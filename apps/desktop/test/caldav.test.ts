@@ -1,4 +1,4 @@
-// The calendar plugin's CalDAV (ADR 0090) on answers shaped as servers
+// The calendar plugin's CalDAV on answers shaped as servers
 // that are not in CI write them, by their documentation: iCloud, whose
 // calendars are at another host than its address; Fastmail, whose
 // well-known address sends a request on to where it may not go; Nextcloud,

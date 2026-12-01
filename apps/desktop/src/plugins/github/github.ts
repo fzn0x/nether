@@ -1,4 +1,4 @@
-// What the GitHub plugin reads of GitHub (ADR 0090): an issue or a pull
+// What the GitHub plugin reads of GitHub: an issue or a pull
 // request a link names, by `GET /repos/{owner}/{repo}/issues/{number}` and
 // `/pulls/{number}`; a repository's issues and pull requests, by `GET
 // /repos/{owner}/{repo}/issues`; or a search, by `GET /search/issues`. Each

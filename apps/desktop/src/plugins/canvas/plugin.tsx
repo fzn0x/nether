@@ -1,4 +1,4 @@
-// The canvas (ADR 0051), the view of `.canvas` files: an infinite
+// The canvas, the view of `.canvas` files: an infinite
 // whiteboard of notes, text, images, links and arrows, in the open JSON
 // Canvas format. A built-in plugin, through the host's live view.
 import CanvasView from "../../CanvasView.tsx";

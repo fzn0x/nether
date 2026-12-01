@@ -1,4 +1,4 @@
-// The GitHub plugin (ADR 0090): a link to an issue or a pull request, alone
+// The GitHub plugin: a link to an issue or a pull request, alone
 // on its line, previews as its number and title, its repository, its state
 // and its facts, with **Copy into the note**; and a `github` code block
 // shows a repository's issues and pull requests, or a search, as a table

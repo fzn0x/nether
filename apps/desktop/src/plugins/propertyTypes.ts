@@ -1,4 +1,4 @@
-// The property types plugins add (ADR 0057), each `plugin-id/type`, which
+// The property types plugins add, each `plugin-id/type`, which
 // store as one of the app's types: the type menus list them, and a value
 // of one shows in its plugin's view. Without its plugin, a value shows
 // and edits as the type it stores as.

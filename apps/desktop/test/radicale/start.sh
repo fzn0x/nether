@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Starts Radicale for the calendar's CalDAV tests (ADR 0090), as CI does:
+# Starts Radicale for the calendar's CalDAV tests, as CI does:
 # installed in a virtual environment in the folder named, from PyPI with
 # every file's hash pinned in requirements.txt, with the tests' user in an
 # htpasswd file, answering on 127.0.0.1:5232. The tests read it when

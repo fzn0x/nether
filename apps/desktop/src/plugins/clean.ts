@@ -1,10 +1,10 @@
-// Cleans the HTML a plugin from a vault draws (ADR 0058) before the page
+// Cleans the HTML a plugin from a vault draws before the page
 // shows it, in a note and in an exported page: no scripts, event handlers,
 // styles, forms or frames, and, unless it was approved for the network,
 // no address outside the page, which would carry what it knows out. For
 // Nether's own plugins with connections, `https:` links to the
 // connections' web hosts stay, as a GitHub issue's, which open in the
-// system's browser (ADR 0090).
+// system's browser.
 import createDOMPurify from "dompurify";
 
 type Purify = ReturnType<typeof createDOMPurify>;

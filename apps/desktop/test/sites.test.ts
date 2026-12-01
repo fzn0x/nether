@@ -1,5 +1,5 @@
-// Published sites from the Share dialog (ADR 0076): the requests it sends,
-// a site's custom domain and indexing (ADR 0077), the sites a page is on,
+// Published sites from the Share dialog: the requests it sends,
+// a site's custom domain and indexing, the sites a page is on,
 // and the name a site takes from a title.
 import { describe, expect, it } from "vitest";
 import {
@@ -60,7 +60,7 @@ describe("the site requests", () => {
     );
     expect(await listSites(fetcher, base, "t0k", workspace)).toEqual({
       publishing: true,
-      // A server from before data policies allows it (ADR 0088).
+      // A server from before data policies allows it.
       allowed: true,
       manages: false,
       sites: [

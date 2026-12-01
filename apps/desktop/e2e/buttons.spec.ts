@@ -1,4 +1,4 @@
-// Buttons (ADR 0072): a `meta-bind-button` block, as Meta Bind writes it,
+// Buttons: a `meta-bind-button` block, as Meta Bind writes it,
 // shows a button below its code that runs its actions through the app.
 import { type Page, expect, test } from "@playwright/test";
 import { endOfFirstParagraph, errorsOf, openNote, openSample, violations } from "./helpers.ts";

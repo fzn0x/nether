@@ -1,4 +1,4 @@
-// What the Google Drive plugin shows and writes (ADR 0090): a link's card,
+// What the Google Drive plugin shows and writes: a link's card,
 // in plain fields the app draws, with the file's name, its kind, its owner
 // and when it changed; a Sheet's CSV as a Markdown table; a file's name in
 // the vault, cleaned as the app cleans a pasted file's; and what a card's

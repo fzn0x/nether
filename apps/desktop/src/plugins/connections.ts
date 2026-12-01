@@ -1,5 +1,5 @@
 // What the host gives plugins of the person's connections, and what it
-// keeps for them on the device (ADR 0090). Connections are the app's: a
+// keeps for them on the device. Connections are the app's: a
 // plugin lists those of the services its manifest asks for, asks the app
 // to add one, and sends requests the app makes with their secrets, never
 // seeing one. Only Nether's own plugins may use them for now. A plugin's

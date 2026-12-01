@@ -1,4 +1,4 @@
-// Link previews from plugins (ADR 0090): an entry by its hosts or its
+// Link previews from plugins: an entry by its hosts or its
 // connections' web hosts, a card read in plain fields within their bounds,
 // and a note's previews asking a plugin as the note shows a link, again
 // only after an hour, keeping what it had when the service is away.

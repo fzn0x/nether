@@ -1,4 +1,4 @@
-// The Slack plugin (ADR 0090) on answers shaped as Slack's Web API
+// The Slack plugin on answers shaped as Slack's Web API
 // reference shows them: `conversations.replies` of a thread, in pages,
 // `users.info` and `conversations.info`, and errors as `ok: false`; links
 // to a message and to a reply; Slack's markup turned into Markdown; and a

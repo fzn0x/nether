@@ -1,4 +1,4 @@
-// What the page knows of a phone (ADR 0087): its media queries, read where
+// What the page knows of a phone: its media queries, read where
 // the page can read them, and the commands a phone leaves out.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { commandIds } from "../src/commands.ts";

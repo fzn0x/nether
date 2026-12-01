@@ -1,4 +1,4 @@
-// Sharing within a workspace's domains, in the app (ADR 0089): its owners
+// Sharing within a workspace's domains, in the app: its owners
 // set the domains in the Members dialog, which marks those outside them,
 // refuses an invitation outside them before sending it, and removes those
 // outside; the Share dialog refuses access and guests outside them, and

@@ -1,4 +1,4 @@
-// PDFs embedded in notes (ADR 0067): drawn by pdf.js in the note, once on
+// PDFs embedded in notes: drawn by pdf.js in the note, once on
 // screen and not before; the whole PDF at a page and a height, a passage
 // or a box of a page alone, marked in its color; and a highlight's embed
 // with its passage above it.

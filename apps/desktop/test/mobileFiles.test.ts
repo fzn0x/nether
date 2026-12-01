@@ -1,4 +1,4 @@
-// A vault's folder on the phone (ADR 0087): the plugin's calls as the folder
+// A vault's folder on the phone: the plugin's calls as the folder
 // DeviceFiles builds on, bytes as base64 across the bridge.
 import { describe, expect, it } from "vitest";
 import type { NetherVaultsPlugin } from "../src/mobile.ts";

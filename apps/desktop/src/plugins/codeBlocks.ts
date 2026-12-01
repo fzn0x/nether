@@ -1,4 +1,4 @@
-// The code block languages plugins draw, each by one plugin (ADR 0055).
+// The code block languages plugins draw, each by one plugin.
 // A note open in the app shows what a plugin draws below the block's code,
 // and an HTML page in the code's place. A plugin's code loads when a block
 // in a language its manifest declares is first drawn.
@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import type { VaultMedia } from "../backend.ts";
 import { KeyedRegistry } from "./keyed.ts";
 
-/** A note a button makes (ADR 0072). */
+/** A note a button makes. */
 export interface NoteRequest {
   /** Its folder, from the vault's; "" for the vault's own. */
   readonly folder: string;
@@ -27,7 +27,7 @@ export interface NoteRequest {
 /** How a command a button names ran: it did, the app has none, or it cannot run now. */
 export type CommandRun = "ran" | "missing" | "unavailable";
 
-/** A command a button asks about before it runs it (ADR 0072). */
+/** A command a button asks about before it runs it. */
 export interface CommandTitle {
   /** Its name as the palette shows it now. */
   readonly title: string;
@@ -35,7 +35,7 @@ export interface CommandTitle {
   readonly fromVault: boolean;
 }
 
-/** What a live view may do from the note its block is in, as a button does (ADR 0072). */
+/** What a live view may do from the note its block is in, as a button does. */
 export interface CodeBlockNote {
   /** The note the block is in. */
   readonly id: NoteId;
@@ -47,7 +47,7 @@ export interface CodeBlockNote {
   readonly createNote: (request: NoteRequest) => Promise<void>;
   /** Opens what a link names, as a link in the note does: a note, a part of one, or a file. */
   readonly openLink: (target: LinkTarget) => void;
-  /** Tells what watches the app's changes that the view set a note's property (ADR 0072). */
+  /** Tells what watches the app's changes that the view set a note's property. */
   readonly propertyChanged: (
     note: NoteId,
     key: string,

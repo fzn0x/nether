@@ -1,4 +1,4 @@
-// The database layouts plugins add (ADR 0056): the built-in plugin's board,
+// The database layouts plugins add: the built-in plugin's board,
 // gallery, list, calendar and timeline, by their names, and other plugins'
 // by `plugin-id/layout`. The table is the app's own, where every view
 // falls back. A plugin's code loads when a view of its layout first shows.

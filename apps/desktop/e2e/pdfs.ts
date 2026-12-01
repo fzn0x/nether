@@ -1,7 +1,7 @@
-// PDFs for the end-to-end tests, desktop and web (ADR 0061): made here, as
+// PDFs for the end-to-end tests, desktop and web: made here, as
 // plain text, so that no binary file is kept for them.
 
-/** What a test PDF holds besides its text (ADR 0062): an outline, and links on its pages. */
+/** What a test PDF holds besides its text: an outline, and links on its pages. */
 export interface PdfExtras {
   /** Entries to the top of a page, in order. */
   readonly outline?: readonly { readonly title: string; readonly page: number }[];

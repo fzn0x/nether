@@ -1,4 +1,4 @@
-// The plugins in a vault's folders, `.nether/plugins/<id>/` (ADR 0058), and
+// The plugins in a vault's folders, `.nether/plugins/<id>/`, and
 // what this device approved of them. A plugin from a folder runs only when
 // the vault has it on and this device approved its code, by the hash of
 // its main.js, with the version and the permissions it asked for then. The
@@ -76,7 +76,7 @@ export async function readFolders(
         if (builtinIds.has(manifest.id)) {
           problems.push(`A plugin that comes with the app is ${manifest.id}.`);
         }
-        // Only Nether's own plugins may use the person's connections, for now (ADR 0090).
+        // Only Nether's own plugins may use the person's connections, for now.
         const refused = refusedConnections(manifest);
         if (refused !== undefined) problems.push(refused);
       }

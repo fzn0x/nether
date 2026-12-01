@@ -1,4 +1,4 @@
-// What a role may do, as the apps read it (ADR 0089): the built-in roles'
+// What a role may do, as the apps read it: the built-in roles'
 // settings, a server's answer read with its role's as the fallback, who may
 // give a role, and settings kept together as the server asks.
 import { describe, expect, it } from "vitest";

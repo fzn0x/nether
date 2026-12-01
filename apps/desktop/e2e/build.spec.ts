@@ -1,4 +1,4 @@
-// Building with AI (ADR 0078), in the desktop app's preview: the File
+// Building with AI, in the desktop app's preview: the File
 // menu's command shows only once a provider is set up; a database is
 // described, previewed with every note it would make, and made as it was
 // shown, its schema in its note; Cancel makes nothing; a reply that does

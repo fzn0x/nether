@@ -1,4 +1,4 @@
-// The links plugins preview (ADR 0090): each entry a plugin's manifest
+// The links plugins preview: each entry a plugin's manifest
 // declares, by its hosts and, for Nether's own, its connections' web hosts,
 // as a GitHub Enterprise Server's. A link's card is the plain fields the
 // plugin answers, read here and drawn by the app, so nothing of the

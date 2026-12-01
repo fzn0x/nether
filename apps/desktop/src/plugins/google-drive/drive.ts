@@ -1,4 +1,4 @@
-// What the Google Drive plugin reads of Drive (ADR 0090): the file a link
+// What the Google Drive plugin reads of Drive: the file a link
 // to docs.google.com or drive.google.com names, by `files.get`; a Doc as
 // Markdown and a Sheet's first sheet as CSV, by `files.export`; and any
 // other file's bytes, by `files.get` with `alt=media`. Each through the

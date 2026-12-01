@@ -1,4 +1,4 @@
-// A vault's index on the phone (ADR 0087): the SQLite plugin's connection as
+// A vault's index on the phone: the SQLite plugin's connection as
 // the Database the store takes. Node's own SQLite stands in for the plugin
 // here, answering as the plugin does: rows as objects by column, BLOBs as
 // arrays of numbers, and bytes bound from a Node Buffer's JSON.

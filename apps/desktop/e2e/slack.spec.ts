@@ -1,7 +1,7 @@
 import { type Page, type Route, expect, test } from "@playwright/test";
 import { errorsOf, openSample, violations } from "./helpers.ts";
 
-// Nether's Slack plugin (ADR 0090): a user token added in the Connections
+// Nether's Slack plugin: a user token added in the Connections
 // tab, checked by auth.test, which names the workspace; the plugin turned
 // on; a message's link previewed as a card of its plugin's plain fields;
 // and the card's action putting the message in the link's place as a

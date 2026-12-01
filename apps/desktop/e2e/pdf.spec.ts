@@ -1,4 +1,4 @@
-// PDFs (ADR 0061): a PDF in the tree opens in a tab, drawn by pdf.js with
+// PDFs: a PDF in the tree opens in a tab, drawn by pdf.js with
 // its words over its pages; words selected, or found from the keyboard,
 // become highlights in a note beside it, callouts linking to their passage
 // as Obsidian links to one; a highlight is commented on and removed from
@@ -184,7 +184,7 @@ test("links to a passage and to a highlight open the PDF there", async ({ page }
   await editor.locator(".chip-wikiLink", { hasText: "Reading, page 2" }).click();
   await expect(page.getByRole("tab", { name: "Reading" })).toHaveAttribute("aria-selected", "true");
   const second = page.getByRole("group", { name: "Page 2 of 2" });
-  // The link is the essay's own link to the passage (ADR 0062), chosen in the list.
+  // The link is the essay's own link to the passage, chosen in the list.
   await expect(second.locator(".pdf-mark-chosen").first()).toBeInViewport();
   await expect(
     page.getByRole("list", { name: "Linked from notes" }).locator("li.chosen"),

@@ -1,4 +1,4 @@
-// The person's connections and Nether's integrations (ADR 0090): the hub
+// The person's connections and Nether's integrations: the hub
 // keeps connections with their secrets apart and sends plugins' requests
 // with them; the host lets Nether's own plugins, run apart, reach the
 // connections their manifests ask for, and keep a store on the device;

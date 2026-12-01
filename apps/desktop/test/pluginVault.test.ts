@@ -1,4 +1,4 @@
-// A plugin reaches the vault as far as its manifest asks (ADR 0064): the
+// A plugin reaches the vault as far as its manifest asks: the
 // app reads notes as they are now, writes them through their documents,
 // moves them to the trash as it does itself, and never reaches a hidden
 // folder.

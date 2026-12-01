@@ -1,4 +1,4 @@
-// The Google Drive plugin (ADR 0090): a link to a Google Doc, a Sheet or a
+// The Google Drive plugin: a link to a Google Doc, a Sheet or a
 // Drive file, alone on its line, previews as its name, its kind, its owner
 // and when it changed, from `files.get`; and **Copy into the note** puts a
 // Doc there as Markdown, a Sheet's first sheet as a table, or any other

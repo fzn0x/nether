@@ -1,4 +1,4 @@
-// The calendars the calendar plugin reads (ADR 0090): each of the person's
+// The calendars the calendar plugin reads: each of the person's
 // ICS feeds, and each calendar of their CalDAV accounts, kept in the
 // plugin's store on this device with when it was read, and read again when
 // what shows it finds it older than the plugin's period. A feed is asked

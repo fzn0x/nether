@@ -1,4 +1,4 @@
-// The plugin and theme directory (ADR 0065): its index and files come from
+// The plugin and theme directory: its index and files come from
 // GitHub, which these tests stand in for, so nothing here reaches the
 // network. A plugin installs off until approved; a theme that would load
 // from an address is refused; a file not the one named is refused.

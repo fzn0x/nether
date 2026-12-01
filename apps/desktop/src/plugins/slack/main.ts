@@ -1,4 +1,4 @@
-// The Slack plugin (ADR 0090): a link to a Slack message, alone on its
+// The Slack plugin: a link to a Slack message, alone on its
 // line, previews as its author, its channel, its time and the start of its
 // text; and **Clip into the note** and **Clip the thread** put the message,
 // or its thread, in the link's place as a quote callout, Slack's markup as

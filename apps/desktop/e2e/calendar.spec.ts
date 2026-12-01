@@ -1,7 +1,7 @@
 import { type Page, type Route, expect, test } from "@playwright/test";
 import { errorsOf, openSample, violations } from "./helpers.ts";
 
-// Nether's calendar (ADR 0090): an ICS feed added in the Connections tab,
+// Nether's calendar: an ICS feed added in the Connections tab,
 // the calendar turned on in the Plugins tab, its events beside a note,
 // drawn by the plugin running apart in the sandbox, and added to the note;
 // and a CalDAV account whose calendars are at another host, which the

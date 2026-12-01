@@ -1,5 +1,5 @@
 // A database made in the app: its properties, rows and their values, kept
-// in the files as ADR 0018 has it, and a view's sorts, groups and filters.
+// in the note's files and the base beside it, and a view's sorts, groups and filters.
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 import { errorsOf, openSample } from "./helpers.ts";

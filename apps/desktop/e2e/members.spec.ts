@@ -29,7 +29,7 @@ test("an owner changes a role, removes a member, and invites by a link", async (
   let people = [
     { ...ada, role: "owner" },
     { id: "u2", name: "Bea", email: "bea@example.org", role: "member" },
-    // Deactivated by the organization's directory (ADR 0085).
+    // Deactivated by the organization's directory.
     { id: "u3", name: "Cal", email: "cal@example.org", role: "member", deactivated: true },
     // A group of the directory's gives Dee her place, as an admin.
     {

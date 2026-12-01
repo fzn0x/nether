@@ -1,4 +1,4 @@
-// Spaces and sharing, from the app (ADR 0042): making a teamspace from a
+// Spaces and sharing, from the app: making a teamspace from a
 // folder, giving a member access and renaming it, making a private space;
 // and sharing a page on its own, restricting it, giving a member access and
 // inviting a guest. The server here is the test's.

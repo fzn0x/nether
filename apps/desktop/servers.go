@@ -21,7 +21,7 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// Servers keeps the Nether servers the user has signed in to (ADR 0036):
+// Servers keeps the Nether servers the user has signed in to:
 // each server's address and account in servers.json beside the list of
 // vaults, and its session's token in the system's keychain (the Keychain
 // on macOS, the Credential Manager on Windows, the Secret Service on
@@ -145,7 +145,7 @@ func (s *Servers) Token(address string) (string, error) {
 }
 
 // keyName is where the keychain keeps an account's private key for a
-// server's encrypted workspaces (ADR 0038), beside its session's token.
+// server's encrypted workspaces, beside its session's token.
 func keyName(address string) string {
 	return "key " + address
 }

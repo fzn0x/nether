@@ -1,4 +1,4 @@
-// The calendar plugin's CalDAV against a real server (ADR 0090): Radicale,
+// The calendar plugin's CalDAV against a real server: Radicale,
 // pinned in test/radicale/requirements.txt, with htpasswd users, seeded by
 // MKCALENDAR and PUT. An account's calendars found from the server's
 // well-known address, a wrong password refused, events read by time range,

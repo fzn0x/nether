@@ -1,4 +1,4 @@
-// AI, bring your own (ADRs 0068 and 0069): nothing of it shows until a
+// AI, bring your own: nothing of it shows until a
 // provider is set up in the settings' AI tab; then writing assist works on
 // the selection, names where the text goes, streams the reply into a
 // preview, and puts it in the note as one edit that one undo takes out. A

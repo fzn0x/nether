@@ -58,7 +58,7 @@ test("the settings turn a built-in plugin off and on again, and the vault keeps 
       graph: true,
       pdf: true,
       layouts: true,
-      // Nether's integrations start off (ADR 0090).
+      // Nether's integrations start off.
       calendar: false,
       github: false,
       "google-drive": false,

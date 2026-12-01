@@ -1,4 +1,4 @@
-// A provider's sign-in on a phone (ADR 0087): the handoff through the app's
+// A provider's sign-in on a phone: the handoff through the app's
 // own scheme, by the iOS sign-in sheet or an Android Custom Tab.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

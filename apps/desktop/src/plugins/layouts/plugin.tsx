@@ -1,4 +1,4 @@
-// The database layouts beside the table (ADR 0056): a board, a gallery, a
+// The database layouts beside the table: a board, a gallery, a
 // list, a calendar and a timeline, which keep their names in a database's
 // schema. A built-in plugin, through the host's live views.
 import {

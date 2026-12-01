@@ -1,4 +1,4 @@
-// A PDF's highlights in the vault (ADR 0061): found by their links, in
+// A PDF's highlights in the vault: found by their links, in
 // whatever notes hold them; added to the note that holds most, or to a
 // new one beside the PDF; commented on and removed in their note.
 import type { BlockId, NoteId } from "@nether/core";

@@ -1,4 +1,4 @@
-// Requests to a server from the phones (ADR 0087): native, with their
+// Requests to a server from the phones: native, with their
 // answers read back as a Response, whatever form the native side gave.
 import type { HttpOptions, HttpResponse } from "@capacitor/core";
 import { describe, expect, it } from "vitest";

@@ -1,4 +1,4 @@
-// Google on the desktop with no server (ADR 0090): the person's own client
+// Google on the desktop with no server: the person's own client
 // connects by loopback with PKCE, its state checked; the hub refreshes its
 // token before it expires and once more after a 401, once for requests at
 // once, and revokes it when the connection is removed. Google is a fake

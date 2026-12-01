@@ -1,4 +1,4 @@
-// Query blocks (ADR 0021): below a `base` code block's code, the notes its
+// Query blocks: below a `base` code block's code, the notes its
 // query finds, found again as the vault changes. The notes show in a live
 // view, which only the host can give, so this is a built-in plugin's
 // work; an exported page shows the block's code.

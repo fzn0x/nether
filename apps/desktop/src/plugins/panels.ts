@@ -1,4 +1,4 @@
-// The panels plugins add (ADR 0055), each `plugin-id:panel`: tabs in the
+// The panels plugins add, each `plugin-id:panel`: tabs in the
 // sidebar after the app's own, and sections beside the note open. The app
 // gives each its name and landmark, and the plugin's view fills it. A
 // plugin's code loads when one of its panels first shows.

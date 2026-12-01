@@ -1,4 +1,4 @@
-# Radicale for the CalDAV tests in CI (ADR 0090), and what it needs, each
+# Radicale for the CalDAV tests in CI, and what it needs, each
 # pinned with its file's hash. Radicale is GPL-3.0 and only runs in CI.
 radicale==3.9.2 \
     --hash=sha256:88a28c460af1f1c09745fefe1fb91aaf1b631499240eaaef5796a347b4c965ba

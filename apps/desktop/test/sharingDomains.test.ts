@@ -1,4 +1,4 @@
-// A workspace's sharing domains, as the apps read them (ADR 0089): an
+// A workspace's sharing domains, as the apps read them: an
 // address's domain matched exactly, and domains as someone types them.
 import { describe, expect, it } from "vitest";
 import { addressDomain, typedDomains, withinDomains } from "../src/sharingDomains.ts";

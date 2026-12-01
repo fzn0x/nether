@@ -1,4 +1,4 @@
-// The layout on a phone (ADR 0087), on a Pixel 7's viewport in Chromium, as
+// The layout on a phone, on a Pixel 7's viewport in Chromium, as
 // Android's WebView is, and an iPhone 15's in WebKit, as iOS's is, pressed
 // by touch: one note at a time under a bar, the sidebar a drawer, menus and
 // dialogs sheets along the bottom, a bar of formatting over the keyboard,
@@ -339,7 +339,7 @@ interface PreviewShare {
   }[];
 }
 
-/** The preview's stand-in for a phone's shortcuts and share sheet (ADR 0087). */
+/** The preview's stand-in for a phone's shortcuts and share sheet. */
 interface CaptureHooks {
   shortcut(id: string): void;
   share(given: PreviewShare): void;
