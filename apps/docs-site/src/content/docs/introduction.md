@@ -41,7 +41,7 @@ editions, no license keys and no seat limits, and nothing phones home.
 
 ## Where it stands
 
-Five of Nether's six phases are done. The desktop app keeps a vault of
+All six of Nether's phases are done. The desktop app keeps a vault of
 Markdown notes with the block editor, links and backlinks, tags, search,
 templates and export, and turns notes into databases with six views,
 relations, rollups and formulas, with the graph, the canvas, themes, and
@@ -81,7 +81,7 @@ site the server draws for anyone, on a domain of your own if you like, its
 links only between its own pages. The
 [roadmap](../roadmap/) lists what each phase delivers.
 
-The sixth phase, enterprise, mobile and scale, is under way. Its features
+The sixth phase, enterprise, mobile and scale, is done too. Its features
 are free and off until an instance admin turns them on in the
 [admin console](../admin/), which lists every workspace and sets how long
 sessions last. AI keeps to the [endpoints](../admin/#ai-endpoints) an
