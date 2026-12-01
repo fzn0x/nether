@@ -1,7 +1,6 @@
 # @nether/mobile
 
-The Nether apps for Android and iOS
-([ADR 0087](../../docs/adr/0087-the-mobile-apps-run-the-shared-page-in-capacitor-with-each-vaults-files-and-index-on-the-phone.md)):
+The Nether apps for Android and iOS:
 the desktop app's page in Capacitor, with each vault Markdown files on the
 phone and its index in SQLite.
 
@@ -72,7 +71,7 @@ pnpm --filter @nether/mobile build                  # the page into dist/, copie
 cd apps/mobile/android
 ./gradlew assembleDebug                             # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest                         # the plugin's tests, on the JVM
-./gradlew licensee                                  # every library's license, against ADR 0001
+./gradlew licensee                                  # every library's license, against the license policy
 ```
 
 Debug builds sign with the SDK's own debug key. Release builds are

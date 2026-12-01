@@ -2,9 +2,9 @@
 
 Advanced permissions, free and open source as every enterprise feature is,
 and off until an instance admin turns **Advanced permissions** on, or
-`NETHER_ENTERPRISE_PERMISSIONS` pins it (ADR 0079).
+`NETHER_ENTERPRISE_PERMISSIONS` pins it.
 
-- **What a role may do** (ADR 0089): ten settings, which each built-in role
+- **What a role may do**: ten settings, which each built-in role
   fixes to what it has always given. Core reads them through `placeOf`
   wherever the server decides what an account may do, and gives each
   workspace's to the apps in `/api/me`, as `may`.
@@ -27,4 +27,3 @@ and off until an instance admin turns **Advanced permissions** on, or
   one set apart. Core holds the rules wherever access is given, in
   `apps/server/src/sharing.ts`.
 
-Roadmap: Phase 5, enterprise, mobile and scale.

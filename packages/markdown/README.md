@@ -3,8 +3,7 @@
 Markdown files to and from Nether's notes. It reads CommonMark, GFM, YAML
 frontmatter and Obsidian's syntax into the blocks and inlines of
 [`@nether/core`](../core/), and writes notes back so that every block that
-did not change keeps its exact bytes. The format is recorded in
-[ADR 0006](../../docs/adr/0006-markdown-file-format.md).
+did not change keeps its exact bytes.
 
 ```ts
 import { parseMarkdown, serializeMarkdown } from "@nether/markdown";

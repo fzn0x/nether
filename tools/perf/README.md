@@ -1,24 +1,22 @@
 # @nether/perf
 
-Measures Nether's [performance targets](../../docs/requirements.md#non-functional-requirements)
-on the reference vault of 50,000 notes that
-[`@nether/vault-generator`](../vault-generator/) writes, and the server's
-under load. Six harnesses share the work, each measuring the targets that
-need what it runs:
+Measures Nether's performance targets on the reference vault of 50,000
+notes that [`@nether/vault-generator`](../vault-generator/) writes, and the
+server's under load. Six harnesses share the work, each measuring the
+targets that need what it runs:
 
 | Harness | Targets | Where it runs |
 | --- | --- | --- |
-| `pnpm perf:bench`, in Node.js | Title search under 50 ms, full-text search under 300 ms, and reading and parsing a note | A maintainer's machine, before each phase's gate |
-| `pnpm --filter @nether/desktop perf:ui`, the desktop page in Chromium | Switching notes under 100 ms, and typing under 16 ms | A maintainer's machine, before each phase's gate |
-| `pnpm --filter @nether/desktop perf:graph`, the desktop page in Chromium | The graph of 10,000 notes shows in under 3 s and moves at 30 frames a second or better | A maintainer's machine, before each phase's gate |
-| `tools/perf/desktop.ps1`, the desktop app on Windows | Opening to the last note under 1.5 s, idle memory under 300 MB, and picking up another app's edit within 2 s | A maintainer's machine, before each phase's gate |
-| `pnpm --filter @nether/perf sync`, the server in Docker | Co-editing under 200 ms, with 200 people writing at once on a server of 2 vCPU and 4 GB | A maintainer's machine with Docker, before each phase's gate |
-| `pnpm --filter @nether/perf android`, the Android app | Opening to the last note under 1.5 s at 5,000 notes and 3 s at 50,000, and idle memory under 300 MB ([ADR 0087](../../docs/adr/0087-the-mobile-apps-run-the-shared-page-in-capacitor-with-each-vaults-files-and-index-on-the-phone.md)) | An emulator for each change, a mid-range phone before the gate |
+| `pnpm perf:bench`, in Node.js | Title search under 50 ms, full-text search under 300 ms, and reading and parsing a note | A maintainer's machine, before a release |
+| `pnpm --filter @nether/desktop perf:ui`, the desktop page in Chromium | Switching notes under 100 ms, and typing under 16 ms | A maintainer's machine, before a release |
+| `pnpm --filter @nether/desktop perf:graph`, the desktop page in Chromium | The graph of 10,000 notes shows in under 3 s and moves at 30 frames a second or better | A maintainer's machine, before a release |
+| `tools/perf/desktop.ps1`, the desktop app on Windows | Opening to the last note under 1.5 s, idle memory under 300 MB, and picking up another app's edit within 2 s | A maintainer's machine, before a release |
+| `pnpm --filter @nether/perf sync`, the server in Docker | Co-editing under 200 ms, with 200 people writing at once on a server of 2 vCPU and 4 GB | A maintainer's machine with Docker, before a release |
+| `pnpm --filter @nether/perf android`, the Android app | Opening to the last note under 1.5 s at 5,000 notes and 3 s at 50,000, and idle memory under 300 MB | An emulator for each change, a mid-range phone before a release |
 
 Each writes what it measured and exits with 1 when a target is missed.
 None runs in CI, whose shared runners vary too much from run to run to
-time a frame by
-([ADR 0017](../../docs/adr/0017-measure-performance-before-each-gate-not-in-ci.md));
+time a frame by;
 run them for a change that may cost time or memory, and give their numbers
 before and after in its pull request.
 
@@ -64,8 +62,7 @@ three seconds while ForceAtlas2 lays it out, and for two while it zooms in
 and out once laid out. Chromium draws it with the GPU, as WebView2 and
 WebKit do: through Direct3D on Windows, Metal on macOS and OpenGL on Linux.
 Without that, headless Chromium draws WebGL in software, which says nothing
-about the app
-([ADR 0025](../../docs/adr/0025-graph-view-with-sigma-and-forceatlas2-in-a-worker.md)).
+about the app.
 
 ## In the desktop app
 
@@ -132,13 +129,6 @@ the process started. After 60 s idle it sums the PSS of the app's process
 and its WebView's renderer, a process of its own, from `dumpsys meminfo`;
 no other app's WebView may run meanwhile. An emulator's numbers compare
 one change with another; the targets are for a mid-range phone.
-
-## What it took
-
-The numbers of each phase's gate are in its
-[report](../../docs/reports/), and how the desktop app meets the startup
-and memory targets on a large vault is in
-[ADR 0014](../../docs/adr/0014-load-a-vaults-links-lean-and-after-its-note.md).
 
 ## The server under load
 

@@ -1,15 +1,13 @@
 # @nether/editor
 
 The block and Markdown editor: Nether's schema on [TipTap](https://tiptap.dev)
-and ProseMirror, as [ADR 0002](../../docs/adr/0002-editor-tiptap.md)
-decided. Every block of the core model has a node, so a note opens without
+and ProseMirror. Every block of the core model has a node, so a note opens without
 losing anything, and every block node holds the block's stable ID. A slash
 menu inserts blocks, a handle beside each block moves it or opens its menu,
-and math and code render in place, with what the app draws for a code block's language below it
-([ADR 0009](../../docs/adr/0009-math-code-and-diagrams.md)). Images, PDFs,
+and math and code render in place, with what the app draws for a code block's language below it.
+Images, PDFs,
 audio and video show from the files the app finds for their links, and
-files pasted or dropped into a note are embedded where they land
-([ADR 0010](../../docs/adr/0010-vault-files-in-notes.md)).
+files pasted or dropped into a note are embedded where they land.
 
 ```tsx
 import { NoteEditor } from "@nether/editor";

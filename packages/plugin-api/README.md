@@ -1,7 +1,6 @@
 # @nether/plugin-api
 
-What Nether's plugins import
-([ADR 0055](../../docs/adr/0055-plugins-declare-what-they-add-and-reach-the-app-only-by-messages.md)):
+What Nether's plugins import:
 the manifest's schema, `definePlugin`, and the plugin's side of the
 messages it exchanges with the app. Nether's own features use it too,
 wherever they can.
@@ -15,8 +14,7 @@ wherever they can.
 - `startPlugin(plugin, transport)` runs a plugin at its end of a
   connection. `Endpoint` is either end. `pagePair()` connects two ends
   within the page, and `portTransport(port)` one end of a `MessagePort`.
-- `context.connections`, `context.http` and `context.store` (API 0.1.1,
-  [ADR 0090](../../docs/adr/0090-integrations-are-built-in-plugins-that-run-apart-and-reach-each-service-through-a-connection-the-app-keeps.md))
+- `context.connections`, `context.http` and `context.store` (API 0.1.1)
   list the person's connections to a service, send requests through the
   app with a connection's credential, and keep a cache on the device. A
   manifest asks for them with `connection:<service>` permissions, which

@@ -11,6 +11,3 @@ and, across the vault, the note each link names, backlinks and tags.
 The desktop app keeps each note's index in the vault's SQLite index, with
 the size and modification time of the file it read, and parses notes in a
 web worker, so a vault opens without reading every note again.
-
-Roadmap: backlinks, tags and the outline in the app in Phase 1, the graph
-view and unlinked mentions in Phase 2.

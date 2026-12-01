@@ -1,8 +1,7 @@
 # @nether/integrations
 
 The services the person's connections reach, and the rules every request
-through the app keeps for a plugin
-([ADR 0090](../../docs/adr/0090-integrations-are-built-in-plugins-that-run-apart-and-reach-each-service-through-a-connection-the-app-keeps.md)).
+through the app keeps for a plugin.
 The desktop page sends its plugins' requests with them through Go's
 fetch; the server's relay will keep the same rules.
 

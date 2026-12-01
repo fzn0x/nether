@@ -8,7 +8,7 @@ Its window shows the Nether UI as a web page, built by Vite from `src/`,
 and the page calls the Go services in `main.go` through the client that
 `mygo generate` writes to `src/mygo.ts`. Go keeps to what only the desktop
 can do: the vault folder, the file watcher, SQLite and the operating
-system. See [ADR 0004](../../docs/adr/0004-desktop-on-mygo.md).
+system.
 
 ## Develop
 
@@ -126,8 +126,7 @@ job puts them in [fzn0x/homebrew-tap](https://github.com/fzn0x/homebrew-tap)
 and [fzn0x/scoop-bucket](https://github.com/fzn0x/scoop-bucket) with the
 `PACKAGES_TOKEN` secret, a fine-grained token that can write the contents
 of those two repositories only. Both kinds of install update themselves,
-and `brew upgrade` and `scoop update` update them too
-([ADR 0091](../../docs/adr/0091-homebrew-and-scoop-installs-update-themselves-and-their-package-manager-updates-them-too.md)).
+and `brew upgrade` and `scoop update` update them too.
 
 ## Updates
 

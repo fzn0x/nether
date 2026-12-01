@@ -1,7 +1,6 @@
 # @nether/ai
 
-AI from a provider the user chooses, with their own key
-([ADR 0068](../../docs/adr/0068-ai-comes-from-the-users-own-provider-reached-from-their-device.md)):
+AI from a provider the user chooses, with their own key:
 one interface for streaming chat and embeddings, over any `fetch`, with an
 adapter for each of two APIs.
 
@@ -29,8 +28,7 @@ for await (const text of provider.chat(assistRequest("fixGrammar", "Teh quick fo
 ```
 
 Writing assist's requests, `assistRequest`, and `cleanReply` for its
-replies, are here too
-([ADR 0069](../../docs/adr/0069-writing-assist-streams-into-a-preview-and-goes-in-as-one-edit.md)).
+replies, are here too.
 
 Tests run every adapter against a fake `fetch` that serves streams written
 as each provider's documentation shows them; no test reaches a provider.

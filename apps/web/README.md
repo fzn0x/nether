@@ -1,8 +1,7 @@
 # @nether/web
 
 The Nether web app: the desktop app's page, built from its sources for the
-browser, which the Nether server serves
-([ADR 0053](../../docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)).
+browser, which the Nether server serves.
 `VITE_NETHER_TARGET=web` picks its backend, `apps/desktop/src/webBackend.ts`:
 
 - It signs in to the server that serves it, and only that one. The session

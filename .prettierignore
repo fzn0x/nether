@@ -7,8 +7,5 @@ apps/desktop/src/mygo.ts
 # The iOS project's files, as Xcode writes them, and the page Capacitor copies in
 apps/mobile/ios/
 
-# Evidence kept exactly as the spike produced it
-docs/adr/0002-editor-spike/
-
 # Helm's Go templates are not YAML until Helm renders them.
 deploy/helm/nether/templates/

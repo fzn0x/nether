@@ -1,7 +1,7 @@
 # Nether's directory
 
 `index.json` lists the plugins and themes that Nether's settings offer to
-install ([ADR 0065](../docs/adr/0065-the-directory-is-an-index-in-the-repository-of-files-pinned-by-commit-and-hash.md)).
+install.
 The app reads it from this repository's `main` branch, so an entry shows
 once its pull request is merged.
 
