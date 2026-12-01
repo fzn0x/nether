@@ -1,4 +1,4 @@
-// A workspace's groups, in the Members dialog (ADR 0089): its own, which a
+// A workspace's groups, in the Members dialog: its own, which a
 // role that manages members makes, renames and deletes, and whose members
 // it adds and takes out; and a directory's groups placed in it or offered
 // to it for access alone, with how many of their members are here. A group

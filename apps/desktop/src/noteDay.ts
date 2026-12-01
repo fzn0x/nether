@@ -1,7 +1,7 @@
 // The day a daily note stands for, read back from its path by the vault's
 // daily notes settings: its folder and the moment.js format of its name, as
 // `YYYY-MM-DD` or `YYYY/MM/YYYY-MM-DD`. Plugins are told it beside the note
-// they draw for, as the calendar is (ADR 0090).
+// they draw for, as the calendar is.
 import { formatDate } from "@nether/core";
 import { createContext } from "react";
 import { type PeriodicSettings, cleanFolder } from "./templates.ts";

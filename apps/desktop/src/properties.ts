@@ -2,7 +2,7 @@
 // the vault's choice for its key or else what its value looks like, as
 // Obsidian reads them, and values carried over when a type changes. A
 // plugin's type for a key is kept with the app's type it stores as, which
-// is how it shows without the plugin (ADR 0057).
+// is how it shows without the plugin.
 import {
   type JsonValue,
   type PluginPropertyType,

@@ -1,4 +1,4 @@
-// A query block's notes (ADR 0021): what the base in a `base` code block
+// A query block's notes: what the base in a `base` code block
 // finds across the vault, shown below its code as a table, a list or
 // cards, and found again as the vault's notes change. It only shows
 // notes: a note opens from its name, and nothing is written.

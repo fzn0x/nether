@@ -1,4 +1,4 @@
-// Requests to a server from the mobile apps (ADR 0087): native, through
+// Requests to a server from the mobile apps: native, through
 // Capacitor's CapacitorHttp, outside the page's CORS, as Go's fetch is on
 // the desktop; the page's own fetch is left as it is. Its answers come back
 // as a `Response`, so the page's code reads them as it reads any other.

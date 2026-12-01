@@ -1,4 +1,4 @@
-// A plugin's tab in the vault's settings (ADR 0055): the fields its
+// A plugin's tab in the vault's settings: the fields its
 // manifest declares, drawn as the app draws its own, text, number, toggle
 // and choice, each with what it says it does.
 import { type Manifest, localize, settingValues } from "@nether/plugin-api";

@@ -1,4 +1,4 @@
-// What the phone hands the app (ADR 0087), over whatever shows: the
+// What the phone hands the app, over whatever shows: the
 // Capture shortcut opens the capture sheet at once, before any vault's
 // index; New note, Today's note and Search open the vault opened last at
 // those commands; a share from another app opens the sheet with what was

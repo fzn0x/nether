@@ -1,7 +1,7 @@
 // A note in the editor, with its title and what happened to its last save.
 // It shows as blocks, or as its Markdown source, which Ctrl or Cmd and /
 // switches between. In a vault linked to a workspace, its comments show
-// beside it, their text highlighted in it (ADR 0044).
+// beside it, their text highlighted in it.
 import type { JsonObject, NoteId } from "@nether/core";
 import {
   type AssistSelection,
@@ -40,14 +40,14 @@ import type { CodeBlockNote, CommandRun, NoteRequest } from "./plugins/codeBlock
 
 export type NoteMode = "blocks" | "source";
 
-/** Writing assist in the note, while the vault has an AI provider (ADR 0069). */
+/** Writing assist in the note, while the vault has an AI provider. */
 export interface NoteAi {
   readonly provider: AIProvider;
   /** Changes when the user asks for writing assist on the selection. */
   readonly request: number;
   /** Whether AI may run now, as the workspace's server says before text is sent. */
   readonly allowedNow: () => Promise<boolean>;
-  /** The workspace the vault syncs with, whose relay the web app sends through (ADR 0070). */
+  /** The workspace the vault syncs with, whose relay the web app sends through. */
   readonly workspaceId?: string | undefined;
   /** The server the text goes through first, by its host, as in the web app. */
   readonly through?: string | undefined;
@@ -102,7 +102,7 @@ export default function NoteView(props: {
   readonly onOpenFile?: (path: string, part?: string) => boolean;
   /** Shows the notes with a tag, as a tag in this note does. */
   readonly onOpenTag: (name: string) => void;
-  /** Makes a note, as a button in this one asks (ADR 0072); rejects with why it could not. */
+  /** Makes a note, as a button in this one asks; rejects with why it could not. */
   readonly onCreateNote?: (request: NoteRequest) => Promise<void>;
   readonly mode: NoteMode;
   readonly onMode: (mode: NoteMode) => void;
@@ -128,7 +128,7 @@ export default function NoteView(props: {
   readonly canComment?: boolean;
   /**
    * Whether this person may change the note's text, as below edit access to
-   * its unit they may not (ADR 0042, ADR 0089): its editors then only read.
+   * its unit they may not: its editors then only read.
    */
   readonly writes?: boolean;
   /** Changes when the user asks to comment on the selection. */
@@ -137,7 +137,7 @@ export default function NoteView(props: {
   readonly commentKeys?: string | undefined;
   /** The people a comment may mention. */
   readonly people?: readonly CommentAuthor[];
-  /** Called when a comment mentions people, to tell them (ADR 0045). */
+  /** Called when a comment mentions people, to tell them. */
   readonly onMention?: (thread: string, people: readonly CommentAuthor[], body: string) => void;
   /** A thread to show, as a notification asks; a new `key` shows it again. */
   readonly threadRequest?: { readonly thread: string; readonly key: number } | undefined;
@@ -145,7 +145,7 @@ export default function NoteView(props: {
   readonly titleId?: string;
   /** Writing assist, while the vault has an AI provider; nothing of it shows otherwise. */
   readonly ai?: NoteAi;
-  /** On a phone, the editor's bar of formatting and block actions above the keyboard (ADR 0087). */
+  /** On a phone, the editor's bar of formatting and block actions above the keyboard. */
   readonly keyboardBar?: boolean;
 }) {
   const {
@@ -258,7 +258,7 @@ export default function NoteView(props: {
   );
   // What plugins add to the slash menu.
   const slashEntries = useSlashEntries(plugins.codeBlocks, plugins.blocks);
-  // Its links' previews: a page's when asked, a plugin's for this note (ADR 0090).
+  // Its links' previews: a page's when asked, a plugin's for this note.
   const previews = useMemo(
     () =>
       linkPreviews(
@@ -295,7 +295,7 @@ export default function NoteView(props: {
       onOpenTag,
       onOpenFile,
     );
-    // What a button in the note does through the app (ADR 0072).
+    // What a button in the note does through the app.
     const blockNote: CodeBlockNote = {
       id,
       runCommand: (command): CommandRun => {

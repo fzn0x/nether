@@ -1,4 +1,4 @@
-// The Connections tab of the vault's settings (ADR 0090): the person's
+// The Connections tab of the vault's settings: the person's
 // accounts at other services, which Nether's integrations reach for them.
 // On the desktop, those kept on this device, their secrets in the system's
 // keychain, shared by every vault here; and, for a vault of a workspace,
@@ -904,8 +904,7 @@ function throughWords(service: ThroughService, server: string): ThroughWords {
 /**
  * **Connect with GitHub through nether.example.org**, or one of Google's
  * services: the server's start, the service's page opened in the system's
- * browser, and the start asked about until the person answers on its page
- * (ADR 0090).
+ * browser, and the start asked about until the person answers on its page.
  */
 function ConnectThrough(props: {
   readonly hub: ConnectionsHub;

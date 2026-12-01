@@ -1,8 +1,8 @@
-// Publishing from the Share dialog (ADR 0076): this page with its
+// Publishing from the Share dialog: this page with its
 // subpages, or the folder it is in, as a site anyone opens at its address
 // on the server, drawn from the notes as they are now. Those with full
 // access publish under a name and unpublish, give a site a custom domain
-// and let search engines index it or not (ADR 0077); a workspace's owners
+// and let search engines index it or not; a workspace's owners
 // and admins turn publishing on and off for it.
 import { type SyntheticEvent, useCallback, useEffect, useState } from "react";
 import type { NoteEntry } from "@nether/storage";

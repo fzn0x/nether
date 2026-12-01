@@ -1,7 +1,6 @@
-// Where notes are open (ADR 0046): one pane, or two side by side, each
+// Where notes are open: one pane, or two side by side, each
 // with its tabs and the one it shows, and the pane the keyboard is in. A tab
-// holds a note, by its ID, or a canvas, a file of the vault, by its path
-// (ADR 0051).
+// holds a note, by its ID, or a canvas, a file of the vault, by its path.
 // Opening a note shows it in the pane's tab, or in a new tab, or in the
 // pane to the right; a note open in a pane's tab is shown there rather
 // than opened twice. Closing a pane's last tab closes the pane, while

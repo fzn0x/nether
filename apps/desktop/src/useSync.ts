@@ -23,7 +23,7 @@ export interface VaultSyncState {
   linkTo(link: VaultLink): Promise<void>;
   /** Stops syncing the vault, forgetting what sync knew. */
   unlink(): Promise<void>;
-  /** Syncs an open note live, with the others' carets (ADR 0043), while sync runs. */
+  /** Syncs an open note live, with the others' carets, while sync runs. */
   readonly live: GoLive | undefined;
   /** Who this person is in the workspace, as their comments name them; undefined when not linked. */
   readonly me: CommentAuthor | undefined;
@@ -158,7 +158,7 @@ export function useSync(vault: Vault | undefined): VaultSyncState {
     };
   }, [vault, link, round]);
 
-  // On a phone (ADR 0087): coming back on screen, or online, starts sync
+  // On a phone: coming back on screen, or online, starts sync
   // again at once, rather than after the socket's wait, and it catches up
   // as opening the vault does. Leaving, the open notes are saved, then the
   // engine has what is left of the system's time to send what is pending.

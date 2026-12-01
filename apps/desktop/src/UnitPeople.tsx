@@ -1,7 +1,7 @@
-// Who opens a teamspace or a shared page by a grant of their own (ADR 0042),
+// Who opens a teamspace or a shared page by a grant of their own,
 // at which level, for someone with full access to it: changing a level,
 // taking access back, giving it to another member, and for a page,
-// inviting a guest by a link, as the account's roles allow (ADR 0089).
+// inviting a guest by a link, as the account's roles allow.
 // While advanced permissions are on, groups beside people: each granted
 // with how many of its members are here, and a person a group reaches too
 // marked so.
@@ -34,16 +34,16 @@ export function UnitPeople(props: {
   readonly link: VaultLink;
   readonly unit: string;
   readonly kind: "team" | "page";
-  /** What the account's roles may do: one that sees no members picks none, and one may invite no guests (ADR 0089). */
+  /** What the account's roles may do: one that sees no members picks none, and one may invite no guests. */
   readonly may: RoleMay;
   /** Says what changed, or what went wrong. */
   readonly onStatus: (status: string) => void;
   readonly onError: (error: string) => void;
   /** Tells of each change, as one that adds or takes access. */
   readonly onChanged?: () => void;
-  /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
+  /** Whether advanced permissions are on, so groups are granted beside people. */
   readonly groups?: boolean;
-  /** The domains the workspace shares within, or null for anyone: no one outside them is given access (ADR 0089). */
+  /** The domains the workspace shares within, or null for anyone: no one outside them is given access. */
   readonly domains?: readonly string[] | null;
 }) {
   const {

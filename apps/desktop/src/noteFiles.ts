@@ -71,7 +71,7 @@ export function noteFiles(
       }
     },
   };
-  // PDFs the app draws itself, once on screen (ADR 0067).
+  // PDFs the app draws itself, once on screen.
   files.pdf = (link, part) => {
     const path = find(link);
     return path === undefined

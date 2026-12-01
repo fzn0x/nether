@@ -2,10 +2,10 @@
 // role, and for those whose role manages them, changing roles, removing
 // members and inviting people by a link. Anyone may leave, after which the
 // vault keeps its notes and syncs no more. An account a directory
-// deactivated is marked (ADR 0085). While advanced permissions are on, the
+// deactivated is marked. While advanced permissions are on, the
 // role lists hold the workspace's custom roles, each with its base, and its
 // owners make, change and delete them under Roles, and its groups are
-// under Groups (ADR 0089). What the account's roles may do decides what is
+// under Groups. What the account's roles may do decides what is
 // offered, as the server decides. While the workspace shares only within
 // its domains, those outside them are marked, an invitation names an address
 // at them, and its owners set the domains under Sharing.

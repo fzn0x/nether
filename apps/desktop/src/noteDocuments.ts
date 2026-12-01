@@ -1,4 +1,4 @@
-// A vault's open notes, as ADR 0003 has them: a note's Yjs document is the
+// A vault's open notes: a note's Yjs document is the
 // truth inside Nether, kept in the vault's index before an edit counts as
 // saved, and its file is kept in step both ways. Edits are written to the
 // file after a pause in typing, keeping every unchanged block's bytes. An
@@ -156,7 +156,7 @@ export class OpenNote {
   /**
    * Saves what is waiting at once, the document's updates to the index and
    * its text to the file, and keeps the note open: as a phone's app leaves
-   * the screen, before the system may end it (ADR 0087).
+   * the screen, before the system may end it.
    */
   async save(): Promise<void> {
     const current = this.#loaded;

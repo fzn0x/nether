@@ -25,7 +25,7 @@
 
 /*
  * Dark: as the system prefers until the page says otherwise, then as its
- * data-mode says, which a vault's appearance sets (ADR 0026). Each rule
+ * data-mode says, which a vault's appearance sets. Each rule
  * weighs what :root does, so a theme's :root, which comes after, replaces
  * it in both modes. Matches BackgroundColor in main.go, so the window
  * never flashes.
@@ -67,7 +67,7 @@
   color-scheme: light;
 }
 
-/* JSON Canvas's preset colors (ADR 0051): red, orange, yellow, green, cyan and purple. */
+/* JSON Canvas's preset colors: red, orange, yellow, green, cyan and purple. */
 :root {
   --canvas-color-1: #e5484d;
   --canvas-color-2: #f76b15;
@@ -269,7 +269,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* What a built-in theme draws, behind everything and taking no pointer (ADR 0049). */
+/* What a built-in theme draws, behind everything and taking no pointer. */
 .theme-effect {
   position: fixed;
   z-index: -1;
@@ -628,7 +628,7 @@ button {
   color: var(--muted);
 }
 
-/* Notes open in tabs, in one pane or two side by side (ADR 0046). */
+/* Notes open in tabs, in one pane or two side by side. */
 .pane:has(> .panes) {
   padding: 0;
   overflow: hidden;
@@ -1461,7 +1461,7 @@ button {
   color: var(--muted);
 }
 
-/* A button below its block (ADR 0072), in Meta Bind's four styles. */
+/* A button below its block, in Meta Bind's four styles. */
 .note-button {
   display: grid;
   gap: 0.25rem;
@@ -1543,7 +1543,7 @@ button {
   border-radius: 6px;
 }
 
-/* A PDF embedded in a note, drawn by pdf.js (ADR 0067), or a passage of it alone. */
+/* A PDF embedded in a note, drawn by pdf.js, or a passage of it alone. */
 .pdf-embed {
   max-width: 100%;
   overflow: hidden;
@@ -2082,7 +2082,7 @@ button {
   margin-top: 0.5rem;
 }
 
-/* Search by words or by meaning (ADR 0074), while search by meaning is on. */
+/* Search by words or by meaning, while search by meaning is on. */
 .search-modes {
   display: flex;
   gap: 0.25rem;
@@ -2466,7 +2466,7 @@ button {
   font-size: 0.9rem;
 }
 
-/* A plugin from a vault's frame, which shows nothing (ADR 0058). */
+/* A plugin from a vault's frame, which shows nothing. */
 .plugin-frame {
   display: none;
 }
@@ -2483,7 +2483,7 @@ button {
   margin: 0.15rem 0 0;
 }
 
-/* A shared page's links, in its Share dialog (ADR 0071). */
+/* A shared page's links, in its Share dialog. */
 .share-links {
   margin-top: 1rem;
 }
@@ -2506,7 +2506,7 @@ button {
   margin-top: 0.25rem;
 }
 
-/* A published site's custom domain and indexing (ADR 0077). */
+/* A published site's custom domain and indexing. */
 .site-domain {
   margin-top: 0.5rem;
 }
@@ -2577,7 +2577,7 @@ button {
   font-weight: 600;
 }
 
-/* The admin console, in the web app at /admin (ADR 0079). */
+/* The admin console, in the web app at /admin. */
 .admin {
   max-width: 48rem;
   margin: 0 auto;
@@ -2620,7 +2620,7 @@ button {
   margin: 0;
 }
 
-/* The server's nodes, in every build (ADR 0082). */
+/* The server's nodes, in every build. */
 .admin-nodes {
   margin: 0;
   padding-inline-start: 1.2em;
@@ -2645,7 +2645,7 @@ button {
   margin: 0;
 }
 
-/* The console's Single sign-on page (ADR 0080). */
+/* The console's Single sign-on page. */
 .admin-sso-providers {
   margin: 0 0 1rem;
   padding: 0;
@@ -2688,7 +2688,7 @@ button {
   border: 0;
 }
 
-/* The console's Directories page (ADR 0085). */
+/* The console's Directories page. */
 .admin-directories {
   margin: 0 0 1rem;
   padding: 0;
@@ -2756,7 +2756,7 @@ button {
   gap: 0.25rem;
 }
 
-/* An LDAP directory's settings and runs (ADR 0085). */
+/* An LDAP directory's settings and runs. */
 .admin-directory-form fieldset {
   display: grid;
   gap: 0.75rem;
@@ -2790,7 +2790,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* A workspace whose owners left or were deactivated (ADR 0085). */
+/* A workspace whose owners left or were deactivated. */
 .admin-ownerless {
   color: var(--accent);
   font-weight: 600;
@@ -2863,7 +2863,7 @@ button {
   max-width: 32rem;
 }
 
-/* The console's data policies (ADR 0088), one form for each. */
+/* The console's data policies, one form for each. */
 .admin-policy {
   margin-bottom: 1.5rem;
 }
@@ -2888,7 +2888,7 @@ button {
   justify-self: start;
 }
 
-/* The audit log (ADR 0081): its filters, and its events in a table that scrolls on its own. */
+/* The audit log: its filters, and its events in a table that scrolls on its own. */
 .audit-filters {
   display: flex;
   flex-wrap: wrap;
@@ -2938,7 +2938,7 @@ button {
   margin: 0 0 1rem;
 }
 
-/* Where the audit log is sent (ADR 0081): each destination, how it fares, and the form. */
+/* Where the audit log is sent: each destination, how it fares, and the form. */
 .audit-siem {
   margin: 0.5rem 0 1rem;
   padding: 0;
@@ -3006,7 +3006,7 @@ button {
   }
 }
 
-/* The plugin and theme directory, in the Plugins and Appearance tabs (ADR 0065). */
+/* The plugin and theme directory, in the Plugins and Appearance tabs. */
 .directory {
   margin-top: 1.5rem;
 }
@@ -3462,7 +3462,7 @@ kbd {
   font-size: 0.875rem;
 }
 
-/* A plugin's card (ADR 0090): its state, then its facts, each a name and a value. */
+/* A plugin's card: its state, then its facts, each a name and a value. */
 .bookmark-state {
   justify-self: start;
   padding: 0 0.4rem;
@@ -4113,7 +4113,7 @@ kbd {
   gap: 0.5rem 0.75rem;
 }
 
-/* Others editing the note at once (ADR 0043): a line in their color where
+/* Others editing the note at once: a line in their color where
    their caret is, their name above it; their selection tinted the same. */
 .collaboration-carets__caret {
   position: relative;
@@ -4137,7 +4137,7 @@ kbd {
   user-select: none;
 }
 
-/* Comments (ADR 0044): in the note, the text each thread is on, tinted and
+/* Comments: in the note, the text each thread is on, tinted and
    underlined in the accent, the active thread's more; beside the note, its
    threads, each with its quote, its comments and a box to reply. */
 .nether-editor .comment-highlight {
@@ -4291,7 +4291,7 @@ kbd {
   cursor: pointer;
 }
 
-/* Writing assist (ADR 0069): the text it works on, marked in the note, and
+/* Writing assist: the text it works on, marked in the note, and
    beside the note where it goes, what to do with it, and the reply. */
 .nether-editor .assist-highlight {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -4369,7 +4369,7 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-/* The AI tab of the settings (ADR 0068). */
+/* The AI tab of the settings. */
 .ai-provider-head {
   display: flex;
   flex-wrap: wrap;
@@ -4401,7 +4401,7 @@ kbd {
   border-radius: 6px;
 }
 
-/* Asking your notes (ADR 0075), in the sidebar: questions and their answers,
+/* Asking your notes, in the sidebar: questions and their answers,
    each citation a link to its passage, then the question's box. */
 .ask-panel {
   display: flex;
@@ -4511,7 +4511,7 @@ kbd {
   margin-top: 0.375rem;
 }
 
-/* Building with AI (ADR 0078): what to build, then every note it would make. */
+/* Building with AI: what to build, then every note it would make. */
 .build-dialog {
   width: min(40rem, calc(100vw - 2rem));
   max-height: 85vh;
@@ -4579,7 +4579,7 @@ kbd {
   white-space: pre-wrap;
 }
 
-/* Mentions (ADR 0045): the people offered as @ is typed in a comment, the
+/* Mentions: the people offered as @ is typed in a comment, the
    people a comment mentions, this person's own more strongly, and the
    notifications that tell of them. */
 .comment-box {
@@ -4683,7 +4683,7 @@ kbd {
   align-self: flex-start;
 }
 
-/* The capture sheet (ADR 0087): a capture's text, what was shared, and the vault it goes to. */
+/* The capture sheet: a capture's text, what was shared, and the vault it goes to. */
 .capture-sheet {
   align-self: flex-start;
   /* Above the on-screen keyboard there may be no room for all of it. */
@@ -4743,7 +4743,7 @@ kbd {
   pointer-events: none;
 }
 
-/* A canvas in its pane (ADR 0051): the board fills it, and moves and scales within. */
+/* A canvas in its pane: the board fills it, and moves and scales within. */
 .pane-body.view-body {
   padding: 0;
   overflow: hidden;
@@ -5144,7 +5144,7 @@ kbd {
   content: attr(data-kind);
 }
 
-/* A PDF (ADR 0061): its pages, and its highlights beside them. */
+/* A PDF: its pages, and its highlights beside them. */
 .pdf-view {
   display: flex;
   flex-direction: column;
@@ -5253,7 +5253,7 @@ kbd {
   mix-blend-mode: multiply;
 }
 
-/* A highlight's color, PDF++'s (ADR 0062), yellow by default. */
+/* A highlight's color, PDF++'s, yellow by default. */
 .pdf-mark-highlight {
   background: color-mix(in srgb, var(--mark-color, #fad63c) 55%, transparent);
 }
@@ -5273,7 +5273,7 @@ kbd {
   outline: 2px dashed var(--accent);
 }
 
-/* An area being drawn (ADR 0067): a drag draws it, and the keyboard moves the box. */
+/* An area being drawn: a drag draws it, and the keyboard moves the box. */
 .pdf-draw {
   position: absolute;
   inset: 0;
@@ -5589,7 +5589,7 @@ kbd {
 }
 
 /*
- * A phone (ADR 0087): below 40rem, as phone.ts has it, one note at a time
+ * A phone: below 40rem, as phone.ts has it, one note at a time
  * under a bar, the sidebar a drawer over it, and dialogs and menus sheets
  * along the bottom, above the on-screen keyboard, whose height the bar keeps
  * in --keyboard-inset. The page keeps clear of notches and the home
@@ -5765,7 +5765,7 @@ kbd {
 }
 
 /*
- * A finger (ADR 0087): every control at least 48 by 48 CSS pixels, a dp on
+ * A finger: every control at least 48 by 48 CSS pixels, a dp on
  * Android and above iOS's 44 points, whatever the page's width.
  */
 @media (pointer: coarse) {

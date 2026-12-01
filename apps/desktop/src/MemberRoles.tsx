@@ -1,4 +1,4 @@
-// A workspace's custom roles, for its owners (ADR 0089): each with how many
+// A workspace's custom roles, for its owners: each with how many
 // hold it and the built-in role it acts as while advanced permissions are
 // off; made, changed and deleted in a form of its ten settings, which
 // starts from its base. The form keeps the settings together as the server

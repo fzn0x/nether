@@ -1,4 +1,4 @@
-// Building with AI (ADR 0078): what to build and its description, sent to
+// Building with AI: what to build and its description, sent to
 // the vault's provider, which the dialog names first; then a preview of
 // every note it would make, at its path, with what each holds, where the
 // name can change and notes can be left out. Nothing is written until the
@@ -76,7 +76,7 @@ function schemaWords(built: Built): readonly string[] {
 export function BuildDialog(props: {
   readonly vault: Vault;
   readonly provider: AiProviderEntry;
-  /** The workspace the vault syncs with, whose relay the web app sends through (ADR 0070). */
+  /** The workspace the vault syncs with, whose relay the web app sends through. */
   readonly workspaceId: string | undefined;
   /** The server the description goes through first, by its host, as in the web app. */
   readonly through: string | undefined;

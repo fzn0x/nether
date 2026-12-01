@@ -1,4 +1,4 @@
-// What a canvas's cards show (ADR 0051): a text card's Markdown, a note's
+// What a canvas's cards show: a text card's Markdown, a note's
 // title and opening, an image, a link's site and address, and a group's
 // label. Markdown is drawn by the renderer exports use, which escapes the
 // HTML a file holds and keeps only safe addresses; a click on a link opens

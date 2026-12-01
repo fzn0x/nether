@@ -1,4 +1,4 @@
-// A note's history in the desktop app (ADR 0041): the versions this
+// A note's history in the desktop app: the versions this
 // computer keeps, and those the server keeps of a note in a workspace it
 // can read; what changed between one and the note now, with long runs of
 // unchanged lines folded away; and putting a version back through the

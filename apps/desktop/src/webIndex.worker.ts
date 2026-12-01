@@ -1,4 +1,4 @@
-// A web vault's index in SQLite's WebAssembly build, in a worker (ADR 0053),
+// A web vault's index in SQLite's WebAssembly build, in a worker,
 // kept in the origin private file system through the `opfs-sahpool` store,
 // which needs no cross-origin isolation. Each workspace has its own pool, so
 // two tabs may open two workspaces; a second tab on the same one is refused,

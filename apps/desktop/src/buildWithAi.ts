@@ -1,9 +1,9 @@
-// Building with AI (ADR 0078): a database, a template or a project plan
+// Building with AI: a database, a template or a project plan
 // from a description. The model is asked for one JSON object of a shape
 // the prompt spells out; the reply is read against the app's own types, a
 // database's schema as core checks it and each row's values against it,
 // and refused with the reason when it does not read. What reads becomes an
-// import plan (ADR 0027): the notes to make, at paths the vault does not
+// import plan: the notes to make, at paths the vault does not
 // have, numbered as imports number them, which the user previews and
 // changes before anything is written.
 import type { ChatRequest } from "@nether/ai";

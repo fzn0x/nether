@@ -1,4 +1,4 @@
-// The admin console's Nodes section (ADR 0082): the server's nodes that
+// The admin console's Nodes section: the server's nodes that
 // wrote their heartbeat in the last two minutes, the one that answered this
 // page marked. It is in every build, as the Features page is.
 import { useCallback, useEffect, useState } from "react";

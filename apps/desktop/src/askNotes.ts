@@ -1,7 +1,7 @@
-// Asking your notes (ADR 0075): which notes and passages a question is
+// Asking your notes: which notes and passages a question is
 // asked from. The vault's own search finds notes by the question's words,
 // one search a word, fused by their ranks, so a note with more of them comes
-// first; search by meaning, when it is on for the vault (ADR 0074), adds its
+// first; search by meaning, when it is on for the vault, adds its
 // own ranking. The vault holds only what this person can open, so nothing
 // else is found. Each note found is read as the editor holds it, cut into
 // passages under its headings, each opening at its first block; the best of
@@ -47,7 +47,7 @@ export interface MeaningHit {
 
 /**
  * Notes found by meaning, the closest first, for when search by meaning is
- * on for the vault (ADR 0074); asking works by words alone without it.
+ * on for the vault; asking works by words alone without it.
  */
 export type MeaningSource = (question: string, limit: number) => Promise<readonly MeaningHit[]>;
 

@@ -1,4 +1,4 @@
-// A note's history (ADR 0041): the versions this computer keeps of it, and
+// A note's history: the versions this computer keeps of it, and
 // for a vault synced with a workspace the server can read, the server's,
 // the latest first, each shown as what changed from it to the note now.
 // Restoring one keeps the note as it is now as a version first, so a

@@ -1,4 +1,4 @@
-// The Audit log page's destinations (ADR 0081): where the log is sent, by
+// The Audit log page's destinations: where the log is sent, by
 // syslog over TLS or by a webhook, each with its last delivery, the events
 // waiting and its last error; up to five added here, and those the
 // server's environment pins, shown with no control. A webhook's secret is

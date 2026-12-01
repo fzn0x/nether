@@ -1,4 +1,4 @@
-// Who is editing a note at once (ADR 0043): each person's color, beside
+// Who is editing a note at once: each person's color, beside
 // their caret and behind their name, from their account's ID, so it is the
 // same on every device. White text on each of them meets WCAG AA's 4.5:1.
 

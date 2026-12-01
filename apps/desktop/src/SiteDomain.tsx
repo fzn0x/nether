@@ -1,5 +1,5 @@
-// A published site's custom domain and its indexing, in the Share dialog
-// (ADR 0077). Those who may change the site name a domain, add the TXT
+// A published site's custom domain and its indexing, in the Share dialog.
+// Those who may change the site name a domain, add the TXT
 // record the server gives at its DNS provider, and check it, when the site
 // holds the domain; they give it up, and let search engines index the site
 // or ask them not to.

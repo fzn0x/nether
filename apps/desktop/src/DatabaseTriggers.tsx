@@ -1,4 +1,4 @@
-// A database's triggers in its settings (ADR 0072): each rule as a
+// A database's triggers in its settings: each rule as a
 // sentence, "When status becomes Done, set completed to {{date}}", which
 // can be removed, and a form that adds one. A rule with the same property
 // and value as one there sets its property beside the others. Values are

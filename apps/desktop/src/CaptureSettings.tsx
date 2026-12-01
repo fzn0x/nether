@@ -1,5 +1,5 @@
 // The vault's quick capture settings, a tab of its settings in the mobile
-// apps (ADR 0087): the folder captures go in, from the app icon's shortcuts
+// apps: the folder captures go in, from the app icon's shortcuts
 // and the share sheet, `Inbox` when none is named. They are kept in the
 // vault's `.nether/capture.json`, which a capture reads before the vault's
 // index is open.

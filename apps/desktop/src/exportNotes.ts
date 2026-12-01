@@ -1,6 +1,6 @@
 // Exports notes: one, a folder's, or the whole vault's. As Markdown, the
 // notes' files as they are, with the files they show and their comments as
-// JSON in `.nether/comments.json` (ADR 0044); as HTML, a page for
+// JSON in `.nether/comments.json`; as HTML, a page for
 // each note, its links leading to the pages exported with it and its files
 // beside it; as a PDF, every note printed from a view of the page, each on
 // a new page. The user chooses where first, and a ZIP goes to the app in

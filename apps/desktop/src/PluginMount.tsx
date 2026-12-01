@@ -1,4 +1,4 @@
-// A plugin's view, mounted in an element of its own (ADR 0055): given its
+// A plugin's view, mounted in an element of its own: given its
 // props when it mounts, told again as they change, and unmounted when it
 // leaves the page. A view that mounts after its props changed is given
 // the latest; one that fails shows why.

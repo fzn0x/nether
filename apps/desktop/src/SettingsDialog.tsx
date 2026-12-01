@@ -1,4 +1,4 @@
-// The vault's settings, in one dialog (ADR 0055): a tab for each part,
+// The vault's settings, in one dialog: a tab for each part,
 // down its start side, the app's own first, then Plugins, then a tab for
 // each plugin that has settings. Each tab's form keeps what it changes, as
 // its own dialog did. Up and Down, Home and End move between the tabs.

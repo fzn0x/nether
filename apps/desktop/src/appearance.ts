@@ -1,4 +1,4 @@
-// A vault's appearance (ADR 0026): light, dark or as the system, a theme
+// A vault's appearance: light, dark or as the system, a theme
 // from `.nether/themes`, and the CSS snippets turned on from
 // `.nether/snippets`, kept in `.nether/appearance.json`. Themes and
 // snippets are CSS files put on the page after the app's own styles, the
@@ -25,7 +25,7 @@ export const snippetsFolder = ".nether/snippets";
 export const defaultAppearance: Appearance = { mode: "system", snippets: [] };
 
 /**
- * The themes Nether has itself (ADR 0049), each a stylesheet and an effect
+ * The themes Nether has itself, each a stylesheet and an effect
  * drawn behind the app. Their names have a colon, which no file's name in
  * `.nether/themes` can have on every system, so they never meet a vault's.
  */

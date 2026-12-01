@@ -1,5 +1,5 @@
 /*
- * Pixel grid, a theme built in (ADR 0049): a grid behind the app whose
+ * Pixel grid, a theme built in: a grid behind the app whose
  * cells light up around the pointer, each in a color of its own, and
  * scatter pixels as it moves. The sidebar and the notes sit on panels the
  * grid shows through, so text keeps its contrast.

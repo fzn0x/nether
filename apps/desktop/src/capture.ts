@@ -1,4 +1,4 @@
-// Quick capture and the share sheet (ADR 0087): what the phones hand the
+// Quick capture and the share sheet: what the phones hand the
 // app, from the app icon's shortcuts or from another app's share sheet,
 // and the new note each capture becomes in its vault's capture folder,
 // `Inbox` unless the vault's settings name another. Its title is the

@@ -1,7 +1,7 @@
-// Talking to a Nether server (ADR 0036): its address as someone types it,
+// Talking to a Nether server: its address as someone types it,
 // the ways it offers to sign in, and signing in with a password, a code it
 // emails, or its OpenID Connect provider, or single sign-on's provider
-// for the address's domain (ADR 0080). Requests go through the
+// for the address's domain. Requests go through the
 // backend's fetch: Go makes them in the desktop app, so the page's CORS
 // does not apply, and the browser does in the preview.
 import { type MessageKey, t } from "./messages.ts";
@@ -25,7 +25,7 @@ export interface SignInMethods {
   readonly emailCode: boolean;
   /** The provider's name, when the server signs in with one. */
   readonly oidc: { readonly name: string } | null;
-  /** The single sign-on providers its console names (ADR 0080), by their short names; none while that is off. */
+  /** The single sign-on providers its console names, by their short names; none while that is off. */
   readonly sso: readonly SsoProvider[];
   /** Whether every account signs in through a provider, instance admins aside. */
   readonly ssoEveryone: boolean;
@@ -41,21 +41,21 @@ export interface Workspace {
   readonly id: string;
   readonly name: string;
   readonly role: string;
-  /** Whether its members' apps encrypt it, so the server cannot read it (ADR 0038). */
+  /** Whether its members' apps encrypt it, so the server cannot read it. */
   readonly encrypted: boolean;
-  /** Whether its members' apps offer AI in it, as its owners and admins choose (ADR 0068). */
+  /** Whether its members' apps offer AI in it, as its owners and admins choose. */
   readonly ai: boolean;
-  /** Whether its server's data policy lets its notes be exported (ADR 0088). */
+  /** Whether its server's data policy lets its notes be exported. */
   readonly exportAllowed: boolean;
   /** How many days its server's policy keeps its vaults' trash; null for each vault's own. */
   readonly trashDays: number | null;
   /** Whether its server's policy holds it: nothing of it deleted for good. */
   readonly legalHold: boolean;
-  /** What the account's roles may do there (ADR 0089), for the apps to offer only that. */
+  /** What the account's roles may do there, for the apps to offer only that. */
   readonly may: RoleMay;
   /** The custom roles that hold for the account there, its own and its groups'. */
   readonly customRoles: readonly HeldRole[];
-  /** The domains it shares within, or null for anyone (ADR 0089). */
+  /** The domains it shares within, or null for anyone. */
   readonly sharingDomains: readonly string[] | null;
 }
 
@@ -64,7 +64,7 @@ function daysOf(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
 }
 
-/** What a page's share links may do under its workspace's data policy (ADR 0088). */
+/** What a page's share links may do under its workspace's data policy. */
 export type LinksPolicy = "on" | "view" | "off";
 
 /** Where the browser comes back to after a provider, and the wait for it. */
@@ -72,7 +72,7 @@ export interface LoopbackWait {
   readonly redirect: string;
   /**
    * Opens the provider so that it comes back to this wait, as a phone's
-   * sign-in sheet or tab does (ADR 0087); absent where the system's browser
+   * sign-in sheet or tab does; absent where the system's browser
    * opens it, as on the desktop.
    */
   readonly open?: (url: string) => Promise<void>;
@@ -86,7 +86,7 @@ type Fetch = typeof fetch;
 /** A server's answer that is not a success, with the message it gave. */
 export class ServerError extends Error {
   readonly status: number;
-  /** The provider an address must sign in with, when the server named one (ADR 0080). */
+  /** The provider an address must sign in with, when the server named one. */
   readonly sso: SsoProvider | undefined;
 
   constructor(status: number, message: string, sso?: SsoProvider) {
@@ -177,7 +177,7 @@ export async function request(
   return answer;
 }
 
-/** The versions a server keeps of a note, the latest first (ADR 0041). */
+/** The versions a server keeps of a note, the latest first. */
 export async function noteVersions(
   fetcher: Fetch,
   base: string,
@@ -236,7 +236,7 @@ function userOf(answer: unknown, base: string): ServerUser {
 
 function signedIn(answer: unknown, base: string): SignedIn {
   const body = record(answer);
-  // The web app's answer has none: the session is in a cookie (ADR 0053).
+  // The web app's answer has none: the session is in a cookie.
   const token = body.token === undefined && "expiresAt" in body ? "" : text(body.token, base);
   return { token, user: userOf(body.user, base) };
 }
@@ -289,7 +289,7 @@ export async function ssoProviders(fetcher: Fetch, base: string): Promise<SsoPro
 
 /**
  * The provider an address signs in through, by its domain alone, and
- * whether it must (ADR 0080); none from a server without single sign-on.
+ * whether it must; none from a server without single sign-on.
  */
 export async function findProvider(
   fetcher: Fetch,
@@ -323,7 +323,7 @@ export async function signInWithPassword(
   );
 }
 
-/** Whether the server has no account yet, and waits to be set up with the code in its log (ADR 0031). */
+/** Whether the server has no account yet, and waits to be set up with the code in its log. */
 export async function setupNeeded(fetcher: Fetch, base: string): Promise<boolean> {
   return record(await request(fetcher, base, "/api/setup")).needed === true;
 }
@@ -404,8 +404,8 @@ const providerErrors: Readonly<Record<string, MessageKey>> = {
  * system's browser signs in at the provider, comes back to the app's
  * loopback address, or a phone's own scheme, with a code, which the app
  * redeems with its verifier.
- * The provider is the server's own (ADR 0034), or one of its console's by
- * its short name (ADR 0080). With an invitation's token, the account it
+ * The provider is the server's own, or one of its console's by
+ * its short name. With an invitation's token, the account it
  * signs in to accepts it.
  */
 export async function signInWithProvider(
@@ -451,7 +451,7 @@ export async function signInWithProvider(
 
 /**
  * The account a token signs in, the workspaces it is in, and the endpoints
- * the server locks AI to: null when it locks nothing (ADR 0086).
+ * the server locks AI to: null when it locks nothing.
  */
 export async function account(
   fetcher: Fetch,
@@ -481,7 +481,7 @@ export async function account(
         exportAllowed: record(workspace.policies).export !== false,
         trashDays: daysOf(record(workspace.policies).trashDays),
         legalHold: record(workspace.policies).legalHold === true,
-        // A server from before ADR 0089 gives the role's own settings.
+        // A server from before custom roles gives the role's own settings.
         may: readMay(workspace.may, mayOf(text(workspace.role, base))),
         customRoles: heldRoles(workspace.customRoles),
         sharingDomains: domainsOf(workspace.sharingDomains),
@@ -549,7 +549,7 @@ export interface AccountKeys {
   readonly recoveryBox: string;
 }
 
-/** What an app exported from a vault linked to a workspace, as it tells the server (ADR 0081). */
+/** What an app exported from a vault linked to a workspace, as it tells the server. */
 export interface ExportMade {
   readonly scope: "note" | "folder" | "vault" | "view";
   readonly format: "markdown" | "html" | "pdf" | "csv";
@@ -693,9 +693,9 @@ export interface Member {
   readonly name: string;
   readonly email: string;
   readonly role: string;
-  /** Its own custom role, on `role` as its base, while advanced permissions are on (ADR 0089). */
+  /** Its own custom role, on `role` as its base, while advanced permissions are on. */
   readonly customRole: RoleName | null;
-  /** Whether a directory deactivated the account, which then signs in no way (ADR 0085). */
+  /** Whether a directory deactivated the account, which then signs in no way. */
   readonly deactivated: boolean;
   /** The groups that give it a place, the highest role first: below it, its role is the directory's. */
   readonly groups: readonly {
@@ -744,7 +744,7 @@ export async function members(
 
 /**
  * Changes a member's role, as an owner or admin may: a built-in role, or a
- * custom role of the workspace on it as its base (ADR 0089).
+ * custom role of the workspace on it as its base.
  */
 export async function setMemberRole(
   fetcher: Fetch,
@@ -780,7 +780,7 @@ export async function removeMember(
 export const customBases = ["admin", "member", "guest"] as const;
 export type CustomBase = (typeof customBases)[number];
 
-/** A workspace's custom role, as those who see its members see it (ADR 0089). */
+/** A workspace's custom role, as those who see its members see it. */
 export interface CustomRole {
   readonly id: string;
   readonly name: string;
@@ -874,7 +874,7 @@ export async function deleteRole(
   });
 }
 
-/** A group a workspace may grant teamspaces and pages to (ADR 0089). */
+/** A group a workspace may grant teamspaces and pages to. */
 export interface WorkspaceGroup {
   readonly id: string;
   readonly name: string;
@@ -1046,7 +1046,7 @@ export async function setGroupGrant(
   });
 }
 
-/** A workspace's sharing domains, as its owners see them (ADR 0089). */
+/** A workspace's sharing domains, as its owners see them. */
 export interface WorkspaceSharing {
   /** Its owners' own domains. */
   readonly domains: readonly string[];
@@ -1136,7 +1136,7 @@ export async function removeOutside(
 export interface Invitation {
   readonly id: string;
   readonly role: string;
-  /** The custom role it gives, on `role` as its base (ADR 0089). */
+  /** The custom role it gives, on `role` as its base. */
   readonly customRole: RoleName | null;
   /** The address it is for; none when anyone with its link may accept it. */
   readonly email: string | null;
@@ -1241,7 +1241,7 @@ export function readInvitationLink(
 export interface InvitationOffer {
   readonly workspace: { readonly id: string; readonly name: string };
   readonly role: string;
-  /** The custom role it gives, on `role` as its base (ADR 0089). */
+  /** The custom role it gives, on `role` as its base. */
   readonly customRole: RoleName | null;
   readonly email: string | null;
   readonly invitedBy: string | null;
@@ -1302,12 +1302,12 @@ export function roleName(role: string): string {
   }
 }
 
-/** A custom role as a role list offers it: its name, then its base (ADR 0089). */
+/** A custom role as a role list offers it: its name, then its base. */
 export function customRoleLabel(role: { readonly name: string; readonly base: string }): string {
   return t("roleCustom", { name: role.name, base: roleName(role.base) });
 }
 
-/** A unit the account opens (ADR 0042): General, a teamspace, its private space or a shared page. */
+/** A unit the account opens: General, a teamspace, its private space or a shared page. */
 export interface ServerUnit {
   readonly id: string;
   readonly kind: "general" | "team" | "private" | "page";
@@ -1481,7 +1481,7 @@ export async function removeGrant(
   });
 }
 
-/** A page's share link, as those with full access to it see it (ADR 0071). */
+/** A page's share link, as those with full access to it see it. */
 export interface ShareLink {
   readonly id: string;
   readonly url: string;
@@ -1489,7 +1489,7 @@ export interface ShareLink {
   readonly password: boolean;
   readonly expiresAt: string | null;
   readonly createdBy: string | null;
-  /** Whom it opens for: anyone with it, or someone signed in at the workspace's domains (ADR 0089). */
+  /** Whom it opens for: anyone with it, or someone signed in at the workspace's domains. */
   readonly audience: "anyone" | "domains";
   /** A link for anyone while its workspace shares within its domains: kept, opening nothing. */
   readonly paused: boolean;
@@ -1519,7 +1519,7 @@ export async function shareLinks(
 ): Promise<{
   readonly links: ShareLink[];
   readonly policy: LinksPolicy;
-  /** The domains its workspace shares within, or null for anyone (ADR 0089). */
+  /** The domains its workspace shares within, or null for anyone. */
   readonly domains: readonly string[] | null;
 }> {
   const answer = record(
@@ -1645,7 +1645,7 @@ export function levelName(level: string): string {
   }
 }
 
-/** A mention to tell a server of (ADR 0045): the people a comment on a note mentions. */
+/** A mention to tell a server of: the people a comment on a note mentions. */
 export interface MentionNotice {
   readonly note: string;
   readonly thread: string;

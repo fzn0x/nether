@@ -1,11 +1,11 @@
-// A PDF, opened in a tab (ADR 0061): its pages drawn by pdf.js, only those
+// A PDF, opened in a tab: its pages drawn by pdf.js, only those
 // near the screen, with the page's words laid over them for selecting;
 // its highlights marked on the pages and listed beside them, each a
 // callout in a note that links to its passage. Words are highlighted from
 // a selection, or from Find, so the keyboard alone can highlight; a
 // highlight's comment is written in its callout. Every other note's link
 // to a passage shows too, highlights and links in PDF++'s colors, and the
-// PDF's own outline and links go to their places (ADR 0062).
+// PDF's own outline and links go to their places.
 import type { NoteId } from "@nether/core";
 import type { LinkGraph } from "@nether/graph";
 import {
@@ -382,7 +382,7 @@ export default function PdfView(props: {
     const controller = new AbortController();
     void (async () => {
       const found = new Map<string, PdfMarked | null>();
-      // An area is found by its box alone, on its page if the PDF still has it (ADR 0067).
+      // An area is found by its box alone, on its page if the PDF still has it.
       const place = async (passage: PdfMarked, words: string) =>
         isArea(passage)
           ? passage.page <= doc.numPages
@@ -393,7 +393,7 @@ export default function PdfView(props: {
         const { passage, words } = item.highlight;
         found.set(keyOf(item), (await place(passage, words)) ?? null);
       }
-      // Other links, by their selection alone, as Obsidian and PDF++ find them (ADR 0062).
+      // Other links, by their selection alone, as Obsidian and PDF++ find them.
       for (const item of links) {
         const { passage } = item.link;
         found.set(linkKeyOf(item), (await place(passage, "")) ?? null);
@@ -456,7 +456,7 @@ export default function PdfView(props: {
     });
   };
 
-  // Drawing an area to highlight (ADR 0067): by a drag on a page, or a box the keyboard moves.
+  // Drawing an area to highlight: by a drag on a page, or a box the keyboard moves.
   const [drawing, setDrawing] = useState(false);
   const [areaFocus, setAreaFocus] = useState(0);
   const startArea = async () => {
@@ -498,7 +498,7 @@ export default function PdfView(props: {
     },
   };
 
-  // The color new highlights take: PDF++'s name, yellow writing none (ADR 0062).
+  // The color new highlights take: PDF++'s name, yellow writing none.
   const [color, setColor] = useState<string>(highlightColors[0]?.name ?? "yellow");
   const highlight = async () => {
     if (pending === undefined) return;

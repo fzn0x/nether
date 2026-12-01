@@ -1,4 +1,4 @@
-// A note syncing live while it is open (ADR 0043): the editor gets the
+// A note syncing live while it is open: the editor gets the
 // awareness that shows where the others editing it are, and who this person
 // is to them; closing the note, or another note opening, stops it.
 import type { NoteCollaboration } from "@nether/editor";

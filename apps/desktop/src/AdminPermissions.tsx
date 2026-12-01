@@ -1,4 +1,4 @@
-// The admin console's Permissions page (ADR 0089): a directory's groups
+// The admin console's Permissions page: a directory's groups
 // offered to workspaces for access alone. An offered group places no one
 // there; the workspace may grant it teamspaces and pages, which reach its
 // members who are in the workspace by other means. Taking the offer back

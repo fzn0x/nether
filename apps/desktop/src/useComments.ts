@@ -1,4 +1,4 @@
-// A note's comments while it is open (ADR 0044): its comments' document,
+// A note's comments while it is open: its comments' document,
 // held from the vault's index, and its threads as they change, here or
 // through sync.
 import type { NoteId } from "@nether/core";

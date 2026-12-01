@@ -3,7 +3,7 @@
 // CSS snippets, each change shown and kept at once. Themes and snippets are
 // the CSS files of the vault's `.nether/themes` and `.nether/snippets`
 // folders, read again with Reload after they change. The directory installs
-// themes into that folder (ADR 0065).
+// themes into that folder.
 import type { Vault } from "@nether/storage";
 import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
 import { DirectoryList } from "./DirectoryList.tsx";

@@ -1,4 +1,4 @@
-// The console's Directories page (ADR 0085), while the `scim` feature is
+// The console's Directories page, while the `scim` feature is
 // on: the directories that provision the server's accounts, each with the
 // email domains it speaks for, and a SCIM directory's address and token or
 // an LDAP directory's settings and runs, and a form to add or change one.
@@ -281,7 +281,7 @@ interface GroupView {
     readonly id: string;
     readonly name: string;
     readonly role: string;
-    /** The custom role it gives there, on `role` as its base (ADR 0089). */
+    /** The custom role it gives there, on `role` as its base. */
     readonly customRole?: { readonly id: string; readonly name: string } | null;
   }[];
 }

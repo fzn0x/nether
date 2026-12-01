@@ -1,11 +1,11 @@
-// Sharing the open page (ADR 0042). A page goes with the space it is in,
+// Sharing the open page. A page goes with the space it is in,
 // until it is shared on its own: it and its subpages then become a unit,
 // which keeps the people of where it sits unless it is restricted to its
 // own. Those with full access to it give members a level, invite guests by
-// a link, make links anyone may open it with (ADR 0071), and stop sharing
+// a link, make links anyone may open it with, and stop sharing
 // it on its own, when it goes back where it sits. Publishing it, or its
-// folder, as a site for anyone is here too (ADR 0076). Guests, links and
-// publishing are offered only to a role that may give them (ADR 0089).
+// folder, as a site for anyone is here too. Guests, links and
+// publishing are offered only to a role that may give them.
 import type { NoteEntry } from "@nether/storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
@@ -29,9 +29,9 @@ export function ShareDialog(props: {
   readonly link: VaultLink;
   /** What the account's roles may do in the workspace. */
   readonly may: RoleMay;
-  /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
+  /** Whether advanced permissions are on, so groups are granted beside people. */
   readonly groups: boolean;
-  /** The domains the workspace shares within, or null for anyone (ADR 0089). */
+  /** The domains the workspace shares within, or null for anyone. */
   readonly domains: readonly string[] | null;
   readonly note: NoteEntry;
   readonly onClose: () => void;

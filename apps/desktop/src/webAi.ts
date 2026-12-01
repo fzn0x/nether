@@ -1,4 +1,4 @@
-// The web app's AI, through its server (ADR 0070): the providers the
+// The web app's AI, through its server: the providers the
 // server keeps, the account's own and everyone's, changed through its API,
 // and each request sent to the server's relay for the workspace, which adds
 // the provider's key. The page never holds a key, and talks to its own
@@ -36,7 +36,7 @@ function serverOf(answer: Readonly<Record<string, unknown>>): ServerAi {
     mode: answer.mode === "admin" || answer.mode === "off" ? answer.mode : "on",
     keepsKeys: answer.keepsKeys === true,
     manage: { own: manage.own === true, instance: manage.instance === true },
-    // The endpoints its admin locks AI to (ADR 0086); a server from before locks nothing.
+    // The endpoints its admin locks AI to; a server from before locks nothing.
     endpoints: Array.isArray(answer.endpoints)
       ? (answer.endpoints as unknown[]).filter(
           (endpoint): endpoint is string => typeof endpoint === "string",

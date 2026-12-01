@@ -546,7 +546,7 @@ export const Updates = {
 } as const;
 
 /**
- * Servers keeps the Nether servers the user has signed in to (ADR 0036):
+ * Servers keeps the Nether servers the user has signed in to:
  * each server's address and account in servers.json beside the list of
  * vaults, and its session's token in the system's keychain (the Keychain
  * on macOS, the Credential Manager on Windows, the Secret Service on
@@ -610,7 +610,7 @@ export const Servers = {
 } as const;
 
 /**
- * AI keeps the AI providers the user has set up on this device (ADR 0068):
+ * AI keeps the AI providers the user has set up on this device:
  * each provider's address and model in ai.json beside the list of vaults,
  * and its key in the system's keychain, as server tokens are kept, never
  * in a file or a vault. The page reads a key when it sends a request, and
@@ -653,8 +653,8 @@ export const AI = {
 } as const;
 
 /**
- * Connections keeps the person's connections to services on this device
- * (ADR 0090): each one's name, the address it is shown by and the origins
+ * Connections keeps the person's connections to services on this device:
+ * each one's name, the address it is shown by and the origins
  * its requests may reach in connections.json beside the list of vaults,
  * and its secret, a feed's whole address, a password or a token, in the
  * system's keychain, never in a file or a vault. The page reads a secret

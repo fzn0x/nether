@@ -1,5 +1,5 @@
-// A workspace's sharing domains, in the Members dialog, for its owners (ADR
-// 0089): the domains it shares within, or the instance admin's setting and
+// A workspace's sharing domains, in the Members dialog, for its owners:
+// the domains it shares within, or the instance admin's setting and
 // why it holds; the people outside them; and Remove those outside, which
 // takes away the places of everyone outside them whose place is their own,
 // keeping an active owner. Published sites are public: the domains do not

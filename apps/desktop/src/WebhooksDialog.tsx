@@ -1,4 +1,4 @@
-// The webhooks of the workspace the vault syncs with (ADR 0060), for its
+// The webhooks of the workspace the vault syncs with, for its
 // owners and admins: each with its address, what it tells of, whether it
 // is on and why it fails; adding one, with the address the server refuses
 // said so; editing, turning off and on, a new secret, a test event, its
@@ -6,7 +6,7 @@
 // copy it. Others see why they cannot, as the server says. A webhook may
 // post to Slack or Mattermost, a line of text, its address shown without
 // its last part, and tell of one folder's notes; Add to Slack makes one
-// through the admin's Slack app (ADR 0090).
+// through the admin's Slack app.
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { type MessageKey, t } from "./messages.ts";

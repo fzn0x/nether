@@ -1,7 +1,7 @@
 // The previews of a vault's web links, kept in the vault's
 // `.nether/previews.json`, so a note shows them again without reaching the
 // page's server. A page's preview is fetched by the app when the user asks.
-// A link a plugin previews, as a GitHub issue's (ADR 0090), is asked of its
+// A link a plugin previews, as a GitHub issue's, is asked of its
 // plugin as its note shows it, when what was kept of it is older than an
 // hour, and its card's actions are the plugin's, done for the note.
 import type { LinkPreview, LinkPreviews } from "@nether/editor";

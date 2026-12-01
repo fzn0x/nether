@@ -1,5 +1,5 @@
-// The app's side of databases (ADR 0018): a database's rows, and the
-// notes a query block reads (ADR 0021), from the vault's notes and what
+// The app's side of databases: a database's rows, and the
+// notes a query block reads, from the vault's notes and what
 // the link index read of them; a row's value written to its file; and new
 // databases and rows.
 import type { DatabaseSchema, JsonValue, NoteId } from "@nether/core";
@@ -190,8 +190,8 @@ async function writtenBases(vault: Vault): Promise<Record<string, string>> {
 }
 
 /**
- * Keeps the Obsidian base beside a database in step with its schema (ADR
- * 0018). What Obsidian changed in the base since Nether last wrote it,
+ * Keeps the Obsidian base beside a database in step with its schema.
+ * What Obsidian changed in the base since Nether last wrote it,
  * or in a base Nether did not write, comes back to the schema through
  * `save`; then the base is written from the schema, when that changes it.
  */
@@ -242,7 +242,7 @@ function linksOf(value: JsonValue | undefined): string[] {
 }
 
 /**
- * Keeps the other end of a two-way relation (ADR 0019): each row a row's
+ * Keeps the other end of a two-way relation: each row a row's
  * links now find, and did not, gets a link back to it in `backlink`, and
  * each it no longer finds loses it. Links are matched by the note they
  * find, not by how they are written.

@@ -1,6 +1,6 @@
 // Asks whether a CalDAV connection may reach another origin its server
 // named, as iCloud keeps an account's calendars at another host than the
-// address typed (ADR 0090). Allowed, the connection's user name and
+// address typed. Allowed, the connection's user name and
 // password go there too, so the dialog says so. The focus starts on
 // Don't allow, so Enter alone allows nothing.
 import { useRef } from "react";

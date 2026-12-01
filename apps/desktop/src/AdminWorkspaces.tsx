@@ -1,9 +1,9 @@
-// The admin console's Workspaces page (ADR 0083): every workspace on the
+// The admin console's Workspaces page: every workspace on the
 // server, a page at a time, found by its name or a member's; and one opened
 // to its members, whose roles an instance admin sets, keeping an owner. An
-// account a directory deactivated is marked (ADR 0085). While advanced
+// account a directory deactivated is marked. While advanced
 // permissions are on, the workspace's custom roles are given here too, each
-// on its base (ADR 0089).
+// on its base.
 import { useCallback, useEffect, useState } from "react";
 import { t } from "./messages.ts";
 import { choiceOf, readChoice } from "./roles.ts";
@@ -270,7 +270,7 @@ function Members(props: {
 
 export function WorkspacesPage() {
   const [search, setSearch] = useState("");
-  // Only the workspaces with no active owner, for an instance admin to give one (ADR 0085).
+  // Only the workspaces with no active owner, for an instance admin to give one.
   const [ownerless, setOwnerless] = useState(false);
   // The search the list shows, which its next pages keep.
   const [asked, setAsked] = useState({ search: "", ownerless: false });

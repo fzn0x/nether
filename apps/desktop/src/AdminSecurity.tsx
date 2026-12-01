@@ -1,4 +1,4 @@
-// The admin console's Security page (ADR 0084): how long sessions last,
+// The admin console's Security page: how long sessions last,
 // how many sign-in tries an account and an address get, and whether a code
 // by email signs in. A setting the environment pins shows its variable and
 // no control. Saving sends what changed, all or none; beside it, the ways

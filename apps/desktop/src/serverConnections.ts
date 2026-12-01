@@ -1,4 +1,4 @@
-// The connections an account keeps on its server (ADR 0090), as the apps
+// The connections an account keeps on its server, as the apps
 // reach them with its session: listed, added, which the server checks at
 // the service first, renamed, removed, let reach another origin, and the
 // relay that sends a plugin's request with the secret, which never leaves
@@ -17,7 +17,7 @@ export interface ServerState {
   /** Whether an address may be `http:`, where NETHER_INTEGRATIONS_PRIVATE allows some. */
   readonly http: boolean;
   readonly connections: readonly KeptConnection[];
-  /** The services the account connects to through the admin's app there, as `github` (ADR 0090). */
+  /** The services the account connects to through the admin's app there, as `github`. */
   readonly apps: readonly string[];
 }
 

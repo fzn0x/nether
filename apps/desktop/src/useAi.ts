@@ -1,9 +1,9 @@
-// AI for the open vault (ADRs 0068 and 0070): the providers, this device's
+// AI for the open vault: the providers, this device's
 // or in the web app its server's, the one the vault uses, and its
 // workspace's switch. Reading them costs a call to the Go service, or the
 // server, as the vault opens; the workspace's server is asked only once
 // a provider is set up, and again before any text is sent, so an owner or
-// admin who turns AI off, or locks it to approved endpoints (ADR 0086), is
+// admin who turns AI off, or locks it to approved endpoints, is
 // heard before the next request. When the server cannot be reached, what it
 // last said holds.
 import type { Vault } from "@nether/storage";
@@ -33,7 +33,7 @@ export interface WorkspaceAi {
   readonly on: boolean;
   /** The endpoints its server locks AI to, or null when it locks nothing. */
   readonly endpoints: readonly string[] | null;
-  /** Whether this account's role changes its settings, as its switch, once the server has said (ADR 0089). */
+  /** Whether this account's role changes its settings, as its switch, once the server has said. */
   readonly manages: boolean;
   /** Why the server could not be asked, the last time it was. */
   readonly error: string | undefined;

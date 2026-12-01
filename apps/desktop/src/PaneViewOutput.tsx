@@ -1,4 +1,4 @@
-// A plugin's view filling a pane (ADR 0055): of a file opened in a tab, as
+// A plugin's view filling a pane: of a file opened in a tab, as
 // the canvas is of `.canvas` files, or of its own, as the graph is. A
 // built-in plugin's live view, or a view mounted in an element of its own.
 import type { PaneViewProps } from "@nether/plugin-api";

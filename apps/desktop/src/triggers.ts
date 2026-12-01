@@ -1,4 +1,4 @@
-// What a database's triggers do (ADR 0072). For a property the app changed
+// What a database's triggers do. For a property the app changed
 // in a row on this device, the rules of the row's database that the change
 // fires set their values, written through the row's document. That write
 // is not a change the app tells of, so no trigger runs for it.

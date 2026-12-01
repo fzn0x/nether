@@ -1,4 +1,4 @@
-// Google on the desktop with no server (ADR 0090): the person's own OAuth
+// Google on the desktop with no server: the person's own OAuth
 // client, of the Desktop type, whose ID and secret they paste, since Google
 // gives people no tokens of their own. The app connects as RFC 8252 has a
 // native app do: the system's browser asks the person at Google, which

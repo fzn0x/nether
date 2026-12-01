@@ -1,5 +1,5 @@
-// What the account's roles may do in the workspace a vault syncs with (ADR
-// 0089), as its apps keep to it: the server gives it in /api/me, and the
+// What the account's roles may do in the workspace a vault syncs with,
+// as its apps keep to it: the server gives it in /api/me, and the
 // vault keeps the last answer, as it keeps its data policy, for when the
 // server cannot be reached. The app offers only what it allows; the server
 // decides every action, and refuses one an app offers anyway, as an older

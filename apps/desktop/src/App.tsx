@@ -17,7 +17,7 @@ const platforms: Partial<Record<string, string>> = {
 };
 
 /**
- * A new vault on the phone, by its name (ADR 0087): there is no folder to
+ * A new vault on the phone, by its name: there is no folder to
  * choose, as the app keeps its vaults in its own storage.
  */
 function NewPhoneVault(props: { readonly onCreate: (name: string) => void }) {
@@ -157,12 +157,12 @@ function Welcome(props: { readonly onOpen: (vault: VaultInfo) => void }) {
   );
 }
 
-// Only the mobile apps show it, under their vaults (ADR 0087).
+// Only the mobile apps show it, under their vaults.
 const PhoneWorkspaces = lazy(() =>
   import("./PhoneWorkspaces.tsx").then(({ PhoneWorkspaces: list }) => ({ default: list })),
 );
 
-// Only the mobile apps take captures, from their shortcuts and the share sheet (ADR 0087).
+// Only the mobile apps take captures, from their shortcuts and the share sheet.
 const CaptureShortcuts = lazy(() =>
   import("./Captures.tsx").then(({ CaptureShortcuts: captures }) => ({ default: captures })),
 );
@@ -182,11 +182,11 @@ function leaveLink(): void {
 }
 
 /**
- * The web app's start (ADR 0053): signing in to its server, then the
+ * The web app's start: signing in to its server, then the
  * account's workspaces, each a vault. It takes the links the server sends:
  * an invitation, at /invite#..., and a code to sign in with, at
  * /sign-in#email=...&code=.... A share link's page sends its visitor here,
- * at /?link, to sign in, and back to it once signed in (ADR 0089).
+ * at /?link, to sign in, and back to it once signed in.
  */
 function WebWelcome(props: { readonly onOpen: (vault: VaultInfo) => void }) {
   const { onOpen } = props;

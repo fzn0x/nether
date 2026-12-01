@@ -44,7 +44,7 @@ export function ExportDialog(props: {
   readonly codeBlocks: CodeBlockRegistry;
   readonly note: NoteEntry;
   readonly notes: readonly NoteEntry[];
-  /** The workspace's data policy, which may keep its notes from being exported (ADR 0088). */
+  /** The workspace's data policy, which may keep its notes from being exported. */
   readonly policy: ExportPolicy;
   readonly onClose: () => void;
 }) {
@@ -127,7 +127,7 @@ export function ExportDialog(props: {
         (path) => {
           if (controller.signal.aborted) return;
           setStatus(path === undefined ? { kind: "idle" } : { kind: "saved", path });
-          // Saved: the workspace's audit log is told of it (ADR 0081).
+          // Saved: the workspace's audit log is told of it.
           if (path !== undefined) policy.report({ scope, format, notes: chosen.length });
         },
         (error: unknown) => {
@@ -246,7 +246,7 @@ export function ExportDialog(props: {
         </fieldset>
         <fieldset disabled={working}>
           <legend>{t("exportAs")}</legend>
-          {/* The phones' WebViews cannot print to a file: a PDF waits there (ADR 0087). */}
+          {/* The phones' WebViews cannot print to a file: a PDF waits there. */}
           {(exporter.shares === true ? formats.filter((each) => each !== "pdf") : formats).map(
             (value) => (
               <label key={value} className="field-check">

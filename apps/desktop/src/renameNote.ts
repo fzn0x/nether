@@ -124,7 +124,7 @@ export async function carryFolder(vault: Vault, from: string, to: string): Promi
 
 /** The moves that put a note at `to` with its pages, those in the folder beside it, following it. */
 export function pageMoves(vault: Vault, from: string, to: string): Move[] {
-  // A database's Obsidian base goes with it (ADR 0018).
+  // A database's Obsidian base goes with it.
   const base =
     vault.fileInfo(basePath(from)) === undefined
       ? []

@@ -1,4 +1,4 @@
-// Imports in the web app (ADR 0053): what the user picks with the browser's
+// Imports in the web app: what the user picks with the browser's
 // own file picker, read as the desktop app's Go service reads it
 // (imports.go): a folder's files by their paths in it, a ZIP file's, with
 // the ZIP files it holds opened in turn as Notion splits a large export, or

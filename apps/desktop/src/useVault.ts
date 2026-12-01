@@ -62,8 +62,8 @@ export function useVault(info: VaultInfo): VaultState {
           }, seconds * 1000);
         }
         // What has been in the trash too long, and notes' versions older than
-        // this device keeps them (ADR 0041), go once the vault has settled,
-        // as its workspace's data policy says (ADR 0088): see VaultView.
+        // this device keeps them, go once the vault has settled,
+        // as its workspace's data policy says: see VaultView.
         // When another app's change is in the index, for measuring how soon.
         await vault.watch(controller.signal, () => {
           backend.mark("change-applied");
@@ -92,7 +92,7 @@ const noFolders: readonly string[] = [];
 
 /**
  * The vault's files that open in a tab, by path, sorted, kept current: those
- * with an extension given, as canvases (ADR 0051) and PDFs (ADR 0061). Read
+ * with an extension given, as canvases and PDFs. Read
  * when the vault changes, from the files that are not notes, not on every
  * render, and the same list until one is added, moved or removed.
  */

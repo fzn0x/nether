@@ -1,4 +1,4 @@
-// A PDF's own places (ADR 0062): where its outline's entries and its links
+// A PDF's own places: where its outline's entries and its links
 // go, a page and how far down it, and its outline, a nested list of
 // buttons beside the pages.
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";

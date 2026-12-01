@@ -5,7 +5,7 @@
 // onto the space below the rows, moves there; the + beside a folder or a
 // page makes a note in it. A right click on a note, or the menu key, opens
 // its menu. What is open is remembered for the vault. Canvases show beside
-// the notes, and open as notes do (ADR 0051).
+// the notes, and open as notes do.
 import type { NoteId } from "@nether/core";
 import { type NoteEntry, folderOf } from "@nether/storage";
 import { type DragEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +23,7 @@ import {
 } from "./tree.ts";
 
 const fineRow = 28;
-/** A row a finger can hit, on a coarse pointer (ADR 0087). */
+/** A row a finger can hit, on a coarse pointer. */
 const coarseRow = 48;
 const overscan = 8;
 const indent = 14;

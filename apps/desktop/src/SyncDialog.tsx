@@ -1,4 +1,4 @@
-// Syncing the open vault with a workspace (ADR 0037): on a server the app is
+// Syncing the open vault with a workspace: on a server the app is
 // signed in to, a workspace of the account's, linked only while it has no
 // notes or the vault has none, so no note's text is made twice; and how
 // sync is going, with the way to stop it.

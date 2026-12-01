@@ -1,4 +1,4 @@
-// Search by meaning for the open vault (ADR 0074): its choice on this
+// Search by meaning for the open vault: its choice on this
 // device, its notes embedded in the background while it is on and AI is
 // allowed, and the search the sidebar runs. While it is off, or AI is off
 // for the vault or its workspace, nothing runs and nothing is sent. The
@@ -78,7 +78,7 @@ export function useMeaning(
         ? reason
         : provider === undefined
           ? "missing"
-          : // The embedding model's provider is held to the server's lock too (ADR 0086).
+          : // The embedding model's provider is held to the server's lock too.
             !allowedBy(ai.workspace?.endpoints ?? null, provider)
             ? "notApproved"
             : undefined;

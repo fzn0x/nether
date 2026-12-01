@@ -1,10 +1,10 @@
-// A workspace's webhooks (ADR 0060), as the app manages them for its
+// A workspace's webhooks, as the app manages them for its
 // owners and admins with the account's session: listed, added, changed,
 // turned off and on, given a new secret, tested and removed, with their
 // recent deliveries. A webhook's secret is in the answer that makes it or
 // gives it a new one, and never again. A webhook posts Nether's signed JSON
 // or, in Slack's format, a line of text, and tells of every note or of a
-// folder's; Add to Slack makes one through the admin's Slack app (ADR 0090).
+// folder's; Add to Slack makes one through the admin's Slack app.
 import { t } from "./messages.ts";
 import { ServerError, request } from "./server.ts";
 

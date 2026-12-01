@@ -1,4 +1,4 @@
-// The mobile apps' backend (ADR 0087), loaded in their build alone: the
+// The mobile apps' backend, loaded in their build alone: the
 // desktop app's model on a phone. Vaults of the phone's own, each a folder
 // of Markdown files in the app's storage, reached through the app's plugin
 // (mobile.ts), with its index in SQLite through @capacitor-community/sqlite.
@@ -232,7 +232,7 @@ export const mobile: Backend = {
   loopback: () => Promise.resolve(schemeWait(handoff)),
   // The WebView's own.
   syncSocket: () => Promise.resolve(globalThis.WebSocket),
-  // AI comes to the phones in a part of its own: with no provider, nothing of it shows (ADR 0068).
+  // AI comes to the phones in a part of its own: with no provider, nothing of it shows.
   aiSettings: () => Promise.resolve({ providers: [], default: "" }),
   saveAiProvider: () => Promise.reject(new Error(t("mobileAiLater"))),
   setAiKey: () => Promise.reject(new Error(t("mobileAiLater"))),

@@ -1,10 +1,10 @@
-// The admin console, in the web app at /admin (ADR 0079), for the server's
+// The admin console, in the web app at /admin, for the server's
 // instance admins. Its Features page is in every build: each enterprise
 // feature's switch, with why it is set as it is. The `admin` feature adds
-// the server's usage, counted when the page asks, its workspaces (ADR
-// 0083) and its security settings (ADR 0084). The server's nodes are listed
-// in every build (ADR 0082). Provisioning adds its Directories page (ADR
-// 0085). Only its own code loads, as a share link's page does.
+// the server's usage, counted when the page asks, its workspaces
+// and its security settings. The server's nodes are listed
+// in every build. Provisioning adds its Directories page.
+// Only its own code loads, as a share link's page does.
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { IntegrationsSection } from "./AdminIntegrations.tsx";
 import { NodesSection } from "./AdminNodes.tsx";
@@ -132,7 +132,7 @@ export function AdminPage() {
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  // What turning advanced permissions off would change, said before it does (ADR 0089).
+  // What turning advanced permissions off would change, said before it does.
   const [held, setHeld] = useState<
     { readonly customRoles: number; readonly groupGrants: number } | undefined
   >();
@@ -162,16 +162,16 @@ export function AdminPage() {
     step.kind === "open" && step.features.some((state) => state.feature === "admin" && state.on);
   const ssoOn =
     step.kind === "open" && step.features.some((state) => state.feature === "sso" && state.on);
-  // The Directories page shows while provisioning is on (ADR 0085).
+  // The Directories page shows while provisioning is on.
   const scimOn =
     step.kind === "open" && step.features.some((state) => state.feature === "scim" && state.on);
   const policiesOn =
     step.kind === "open" && step.features.some((state) => state.feature === "policies" && state.on);
-  // The Permissions page shows while advanced permissions are on (ADR 0089).
+  // The Permissions page shows while advanced permissions are on.
   const permissionsOn =
     step.kind === "open" &&
     step.features.some((state) => state.feature === "permissions" && state.on);
-  // The audit log shows while its feature is on (ADR 0081).
+  // The audit log shows while its feature is on.
   const auditOn =
     step.kind === "open" && step.features.some((state) => state.feature === "audit" && state.on);
 
@@ -270,7 +270,7 @@ export function AdminPage() {
                 const name = t(names[state.feature]);
                 const why =
                   state.pinned !== null
-                    ? // High availability is the environment's alone (ADR 0082).
+                    ? // High availability is the environment's alone.
                       t(state.feature === "ha" ? "adminPinnedAtStart" : "adminPinned", {
                         variable: variableOf(state.feature),
                       })

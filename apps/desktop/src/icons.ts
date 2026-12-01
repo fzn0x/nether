@@ -117,13 +117,13 @@ export const commandIcons: Readonly<Record<CommandId, LucideIcon>> = {
   closeVault: LogOut,
 };
 
-/** Writing assist's command, which shows only once AI is set up (ADR 0068). */
+/** Writing assist's command, which shows only once AI is set up. */
 export const assistIcon: LucideIcon = Sparkles;
 
-/** Asking your notes' command, which shows only once AI is set up (ADR 0075). */
+/** Asking your notes' command, which shows only once AI is set up. */
 export const askIcon: LucideIcon = MessageCircleQuestionMark;
 
-/** Building with AI's command, which shows only once AI is set up (ADR 0078). */
+/** Building with AI's command, which shows only once AI is set up. */
 export const buildIcon: LucideIcon = WandSparkles;
 
 /** The menu bar's menus. */

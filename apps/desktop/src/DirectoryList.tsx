@@ -1,4 +1,4 @@
-// The plugin and theme directory in a settings tab (ADR 0065): read only
+// The plugin and theme directory in a settings tab: read only
 // once asked, searched, and installed from one entry at a time. What was
 // read stays for a few minutes, and so does whether it was open, as the
 // Plugins tab draws itself anew when a plugin is installed.

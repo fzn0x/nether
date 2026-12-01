@@ -1,4 +1,4 @@
-// The plugin and theme directory (ADR 0065): an index in Nether's
+// The plugin and theme directory: an index in Nether's
 // repository, read only when asked, of plugins and themes whose files are
 // pinned by commit and by hash. Installing fetches each file at its commit
 // from GitHub, checks its hash, and writes it into the vault. A plugin

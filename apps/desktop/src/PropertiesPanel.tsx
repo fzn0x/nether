@@ -207,9 +207,9 @@ export function PropertiesPanel(props: {
   readonly document: Y.Doc;
   readonly vault: Vault;
   readonly graph: LinkGraph;
-  /** The property types plugins add (ADR 0057). */
+  /** The property types plugins add. */
   readonly propertyTypes: PropertyTypeRegistry;
-  /** Told of each edit made here, its properties before and after, as triggers follow them (ADR 0072). */
+  /** Told of each edit made here, its properties before and after, as triggers follow them. */
   readonly onEdit?: (before: readonly PropertyEntry[], after: readonly PropertyEntry[]) => void;
 }) {
   const { document, vault, graph, propertyTypes, onEdit } = props;

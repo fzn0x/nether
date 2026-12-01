@@ -1,4 +1,4 @@
-// What the page knows of a phone (ADR 0087): a page narrower than 40rem,
+// What the page knows of a phone: a page narrower than 40rem,
 // as style.css lays it out, shows one note at a time with the sidebar as a
 // drawer; a coarse pointer, a finger, gets controls 48 pixels square. The
 // layout follows the page's width, not the device, so a tablet keeps the

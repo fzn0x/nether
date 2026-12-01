@@ -1,4 +1,4 @@
-// A provider's sign-in on a phone (ADR 0087): the page's flow (server.ts)
+// A provider's sign-in on a phone: the page's flow (server.ts)
 // waits for the browser to come back to the app's own scheme, as the desktop
 // app waits on a loopback address. On iOS the system's sign-in sheet,
 // ASWebAuthenticationSession through the app's plugin, takes the scheme back

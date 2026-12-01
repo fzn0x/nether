@@ -1,4 +1,4 @@
-// A button below a `meta-bind-button` block (ADR 0072), drawn as the block
+// A button below a `meta-bind-button` block, drawn as the block
 // says, which runs its actions when clicked. A button that asks for what
 // Nether does not run says so, and runs none of them; one that fails says
 // why below it. One that runs commands asks first, naming them, until this

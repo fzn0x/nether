@@ -4,10 +4,10 @@
 // the vault makes first when it has none by that name, as Obsidian does.
 // A link to a block that has no ID writes one, `^id`, after the block in
 // its note's file, as Obsidian does. A block of another note embedded by its
-// ID is a synced block (ADR 0023): its edits are written to that note's
+// ID is a synced block: its edits are written to that note's
 // file, and its embeds show the note again whenever it changes. A link to
 // a file a view opens, as a PDF, opens it at the place it names, and a link
-// to a highlight opens its PDF at its passage (ADR 0061).
+// to a highlight opens its PDF at its passage.
 import {
   type Block,
   type BlockId,
@@ -258,7 +258,7 @@ export function noteLinks(
         return;
       }
       // A file a view opens, as a PDF, opens there, at the place the link
-      // names, rather than making a note of its name (ADR 0061).
+      // names, rather than making a note of its name.
       if (openFile !== undefined && !isNoteLink(target.title)) {
         const path = vault.resolveFile(target.title, from());
         if (path !== undefined && openFile(path, target.heading)) return;
@@ -341,7 +341,7 @@ export function noteLinks(
       // A block of this note is edited where it is, not in its embed.
       const synced = "block" in target && note !== id;
       if (blocks === undefined) return undefined;
-      // A highlight's embed shows its passage above it, as the PDF draws it (ADR 0067).
+      // A highlight's embed shows its passage above it, as the PDF draws it.
       const [only] = blocks;
       if (blocks.length === 1 && only?.type === "callout" && "block" in target) {
         const { highlightedPassage } = await loadHighlights();

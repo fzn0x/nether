@@ -1,4 +1,4 @@
-// Which AI provider a vault uses, if any (ADRs 0068 and 0070). In the
+// Which AI provider a vault uses, if any. In the
 // desktop app the providers are this device's; in the web app, its
 // server's: the account's own and those its admin set for everyone. One is
 // the default; a vault uses the default, one chosen for it, or none. A vault
@@ -6,7 +6,7 @@
 // for it, and in the web app none at all, since its requests go through the
 // server; a workspace whose owners or admins turned AI off uses none, and
 // a server that locks AI to approved endpoints lets it use only a provider
-// at one (ADR 0086). With no provider, nothing of AI shows. The choice and
+// at one. With no provider, nothing of AI shows. The choice and
 // the last word from the workspace's server are kept in the vault's index
 // on this device, outside its folder, so neither syncs.
 import { isApproved } from "@nether/ai";
@@ -18,7 +18,7 @@ export interface AiProviderEntry extends AIProvider {
   readonly scope?: "own" | "instance";
 }
 
-/** What a server says of AI through it, for the web app (ADR 0070). */
+/** What a server says of AI through it, for the web app. */
 export interface ServerAi {
   /** `on`, with accounts' own providers and the admin's; `admin`, the admin's alone; `off`. */
   readonly mode: "on" | "admin" | "off";
@@ -26,7 +26,7 @@ export interface ServerAi {
   readonly keepsKeys: boolean;
   /** Whether this account may add providers of its own, and the instance's. */
   readonly manage: { readonly own: boolean; readonly instance: boolean };
-  /** The only addresses its admin lets AI go to, or null when nothing is locked (ADR 0086). */
+  /** The only addresses its admin lets AI go to, or null when nothing is locked. */
   readonly endpoints?: readonly string[] | null;
 }
 

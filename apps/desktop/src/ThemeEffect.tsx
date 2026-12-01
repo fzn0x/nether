@@ -1,4 +1,4 @@
-// What a built-in theme draws behind the app (ADR 0049), on a canvas under
+// What a built-in theme draws behind the app, on a canvas under
 // everything that takes no pointer: kana drifting up in rainbow colors for
 // Anime, and for Pixel grid, cells lighting around the pointer, each in its
 // own color, scattering pixels. Neither draws while the window is hidden;

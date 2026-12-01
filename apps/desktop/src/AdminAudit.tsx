@@ -1,4 +1,4 @@
-// The admin console's Audit log (ADR 0081), while the `audit` feature is on:
+// The admin console's Audit log, while the `audit` feature is on:
 // the server's events, newest first, found by who by email or account, by
 // kind, workspace, outcome and time, 50 at a time; how long the log keeps
 // them; and a check of its chain. Only IDs and names, never contents.
