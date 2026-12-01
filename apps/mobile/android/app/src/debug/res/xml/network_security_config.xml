@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The debug build only (ADR 0087): plain HTTP to the emulator's host and
+<!-- The debug build only: plain HTTP to the emulator's host and
      the phone itself, for a development server; HTTPS everywhere else. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />

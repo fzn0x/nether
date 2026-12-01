@@ -1,5 +1,5 @@
-// The calls a clip makes to the person's own Nether server (ADR 0066),
-// through its REST API (ADR 0059) with their write token: who it is, the
+// The calls a clip makes to the person's own Nether server,
+// through its REST API with their write token: who it is, the
 // workspaces and databases it reaches, finding a note, and saving a clip as
 // a new note, added to a note, or a database row. Nothing goes anywhere
 // else.

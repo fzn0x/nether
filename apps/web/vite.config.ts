@@ -1,4 +1,4 @@
-// The web app (ADR 0053) is the desktop app's page, built from its sources
+// The web app is the desktop app's page, built from its sources
 // for the browser: VITE_NETHER_TARGET=web picks the web backend, which keeps
 // each workspace in the origin's private file system and syncs with the
 // server that serves the page. The build adds what installs it: a web
@@ -68,7 +68,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  // The API, and published sites (ADR 0076), which are pages of their own.
+  // The API, and published sites, which are pages of their own.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/p/") || url.pathname === "/health") return;
   if (request.mode === "navigate") {
     event.respondWith(

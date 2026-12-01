@@ -83,14 +83,14 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
 }
 
-// The licenses of the libraries the app ships, each on ADR 0001's list, as
+// The licenses of the libraries the app ships, each on the license policy's list, as
 // .github/scripts/licenses.mjs has it for npm; the build fails on any
 // other, or on one it cannot read. A library under another license of that
 // list adds it here.
 licensee {
     allow('Apache-2.0')
     // SQLCipher's POM names its license by its address only: the Community
-    // Edition's BSD-3-Clause, reviewed for ADR 0087.
+    // Edition's BSD-3-Clause, reviewed for the Android app.
     allowUrl('https://www.zetetic.net/sqlcipher/license/') {
         because 'SQLCipher Community Edition, BSD-3-Clause'
     }

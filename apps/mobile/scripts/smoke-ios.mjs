@@ -1,4 +1,4 @@
-// The iOS app in a simulator (ADR 0087): installs the app built for the
+// The iOS app in a simulator: installs the app built for the
 // simulator, gives it a vault in its Documents with one note, the vault it
 // had open last, starts it, and waits for the page's marks in the system's
 // log: the vault open, and its notes read. Then the vault's index, in the

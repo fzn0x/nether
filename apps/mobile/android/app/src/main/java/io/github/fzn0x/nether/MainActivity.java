@@ -12,7 +12,7 @@ import androidx.webkit.WebViewCompat;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * Nether on Android (ADR 0087): the desktop app's page in the system's
+ * Nether on Android: the desktop app's page in the system's
  * WebView, with the app's own plugin for the vaults on the phone, and its
  * inbox for what the share sheet hands it.
  */
@@ -29,7 +29,7 @@ public class MainActivity extends BridgeActivity {
         // The perf build is measured through the WebView's DevTools (tools/perf/android.mjs).
         if ("perf".equals(BuildConfig.BUILD_TYPE)) WebView.setWebContentsDebuggingEnabled(true);
         // The debug build may sync with a development server over plain HTTP on
-        // the emulator's host (ADR 0087): its socket is ws:, which the page's
+        // the emulator's host: its socket is ws:, which the page's
         // own https: origin would otherwise refuse. Release builds speak only HTTPS.
         if (BuildConfig.DEBUG) {
             getBridge().getWebView().getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);

@@ -1,4 +1,4 @@
-// What a clip saves (ADR 0066): the page as Markdown, read as the importer
+// What a clip saves: the page as Markdown, read as the importer
 // reads a page; a new note's frontmatter of where it came from; the heading
 // it is added to a note under; and the paths and titles a note can have.
 import { parseMarkdown } from "@nether/markdown";

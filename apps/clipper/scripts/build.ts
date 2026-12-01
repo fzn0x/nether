@@ -1,4 +1,4 @@
-// Builds the clipper (ADR 0066): the popup and the script it injects, by
+// Builds the clipper: the popup and the script it injects, by
 // Vite, then a folder and a ZIP for each browser, the same files with each
 // one's manifest: dist/chrome and dist/firefox, and their ZIPs for the
 // stores. With --test, a Chrome build for the end-to-end tests instead, in

@@ -1,4 +1,4 @@
-// The web clipper in a browser (ADR 0066): the unpacked extension in
+// The web clipper in a browser: the unpacked extension in
 // Chromium, set up with a real server and a write token, clipping a page
 // as a new note, a selection added to a note, and a page as a database
 // row; each read back through the server's API.

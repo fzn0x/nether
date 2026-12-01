@@ -15,7 +15,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = CAPBridgeViewController()
         window?.makeKeyAndVisible()
 
-        // A quick action that started the app, such as Capture (ADR 0087).
+        // A quick action that started the app, such as Capture.
         if let shortcutItem = connectionOptions.shortcutItem {
             SceneDelegate.choose(shortcutItem)
         }

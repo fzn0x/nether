@@ -1,4 +1,4 @@
-// An export's ZIP on iOS (ADR 0087), written in the app's caches from text
+// An export's ZIP on iOS, written in the app's caches from text
 // the page made and from the vault's own files, as Go writes it on the
 // desktop, with ZIPFoundation: the vault's files never cross the bridge.
 // The share sheet then sends it on.

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Reading a page in its tab (ADR 0066): the selection as it is, or the
+// Reading a page in its tab: the selection as it is, or the
 // whole page's article through Readability, its menus left behind, and
 // every link's and image's address made absolute.
 import { describe, expect, it } from "vitest";

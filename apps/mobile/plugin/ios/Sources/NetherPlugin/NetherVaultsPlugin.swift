@@ -1,4 +1,4 @@
-// The mobile apps' own plugin on iOS (ADR 0087), which the page reaches as
+// The mobile apps' own plugin on iOS, which the page reaches as
 // `NetherVaults` (apps/desktop/src/mobile.ts), as the Android app's
 // NetherVaultsPlugin.java. It keeps the list of the phone's vaults, each a
 // folder in the app's Documents, which the Files app shows under On My
@@ -261,7 +261,7 @@ public class NetherVaultsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // A provider's sign-in (ADR 0087).
+    // A provider's sign-in.
 
     /// The sign-in sheet open now, kept until it ends.
     private var signingIn: ASWebAuthenticationSession?

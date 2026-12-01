@@ -22,7 +22,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 /**
- * A vault's folder on the phone (ADR 0087), on the JVM: what the page's
+ * A vault's folder on the phone, on the JVM: what the page's
  * DeviceFiles counts on, and a write that never leaves half a note.
  */
 public class VaultFolderTest {

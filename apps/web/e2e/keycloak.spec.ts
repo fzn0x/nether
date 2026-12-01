@@ -1,4 +1,4 @@
-// Single sign-on against a real Keycloak (ADR 0080), as CI runs it in
+// Single sign-on against a real Keycloak, as CI runs it in
 // Docker with the realm beside this file: an instance admin adds Keycloak
 // in the console by SAML, from its metadata's address, gives Keycloak
 // Nether's certificate, which it then checks requests with and encrypts

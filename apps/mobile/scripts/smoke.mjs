@@ -1,4 +1,4 @@
-// The Android app on a device or an emulator (ADR 0087): installs the debug
+// The Android app on a device or an emulator: installs the debug
 // APK, starts it fresh, makes a vault and a note through the page in its
 // WebView, which Playwright drives over adb, checks that the back button
 // closes the drawer, and that what was typed is there after the app is

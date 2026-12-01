@@ -29,7 +29,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The mobile apps' own plugin on Android (ADR 0087), which the page reaches as
+ * The mobile apps' own plugin on Android, which the page reaches as
  * {@code NetherVaults} (apps/desktop/src/mobile.ts). It keeps the list of the
  * phone's vaults, each a folder in the app's own files, and does to a vault's
  * folder what needs the disk, through {@link VaultFolder}, one call at a time
@@ -122,7 +122,7 @@ public class NetherVaultsPlugin extends Plugin {
     }
 
     // The servers signed in to, with their accounts and without their tokens,
-    // which the page keeps in the Keystore's care (ADR 0087).
+    // which the page keeps in the Keystore's care.
 
     private File serversFile() {
         return new File(getContext().getFilesDir(), "servers.json");
