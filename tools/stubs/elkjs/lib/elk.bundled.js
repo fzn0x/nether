@@ -1,4 +1,4 @@
-// Nether does not ship elkjs (ADR 0009). Mermaid loads this module only to
+// Nether does not ship elkjs. Mermaid loads this module only to
 // draw a diagram that asks for the ELK layout, which then shows this error.
 export default class ELK {
   layout() {

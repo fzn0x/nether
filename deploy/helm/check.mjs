@@ -1,4 +1,4 @@
-// Checks the chart on a kind cluster (ADR 0082), after the workflow has
+// Checks the chart on a kind cluster, after the workflow has
 // installed it with examples/kind.yaml: two nodes with high availability,
 // the bundled PostgreSQL and Valkey, and the Service at NodePort 30080.
 //

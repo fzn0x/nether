@@ -1,4 +1,4 @@
-// Measures the Android app (ADR 0087) on a device or an emulator: how long it
+// Measures the Android app on a device or an emulator: how long it
 // takes to open to the last note, cold, and its memory once idle, the app's
 // process and its WebView's renderer together. It drives the app's page in
 // its WebView over adb, as the smoke test does, so it needs a build whose
@@ -44,7 +44,7 @@ const notes = Number(values.notes);
 const runs = Number(values.runs);
 const idleSeconds = Number(values.idle);
 
-/** Phone targets (ADR 0087): opening at 5,000 notes and at 50,000, and idle memory. */
+/** Phone targets: opening at 5,000 notes and at 50,000, and idle memory. */
 const openLimit = notes > 5_000 ? 3_000 : 1_500;
 const memoryLimit = 300;
 

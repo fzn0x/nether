@@ -1,4 +1,4 @@
-// Checks that `docker compose up` gives a working server (ADR 0054): it
+// Checks that `docker compose up` gives a working server: it
 // starts the compose project, finds it ready and its schema current, sets
 // the server up with the code from its log, keeps an attachment, serves the
 // web app, counts its rate limits in Valkey and makes a backup; then stops

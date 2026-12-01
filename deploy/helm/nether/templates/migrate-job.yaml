@@ -1,7 +1,7 @@
 {{- if .Values.migrations.job }}
 {{- /*
   Brings the database to this release's schema before the pods roll, so the
-  old pods run beside the new on the new schema (ADR 0082). Not before the
+  old pods run beside the new on the new schema. Not before the
   first install of the bundled PostgreSQL, which starts with the release:
   the pods migrate as they start, under the lock every node takes.
 */ -}}

@@ -1,4 +1,4 @@
-# Several nodes (ADR 0082): PostgreSQL with failover and Valkey of your own,
+# Several nodes: PostgreSQL with failover and Valkey of your own,
 # attachments in S3-compatible storage, scaled on CPU from 2 to 10. The
 # Secret `nether-secrets` holds NETHER_DATABASE_URL, NETHER_REDIS_URL,
 # NETHER_SECRET_KEY, NETHER_SETUP_CODE, NETHER_S3_ACCESS_KEY and
