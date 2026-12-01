@@ -1,4 +1,4 @@
-// Writing through the public API (ADR 0059): notes made, replaced and sent
+// Writing through the public API: notes made, replaced and sent
 // to the trash, and database rows added, each through Hocuspocus, so the
 // apps syncing a note or its vault document see the change as it is made;
 // only with a write token and edit access where the note is.

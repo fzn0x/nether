@@ -1,8 +1,8 @@
-// Published sites' pages for anyone (ADR 0076): /p/<name>/ and the pages
+// Published sites' pages for anyone: /p/<name>/ and the pages
 // under it, drawn as their notes are now; the files they show, by hash;
 // the stylesheet they share; and each site's sitemap. A request whose host
 // is a custom domain a site holds is that site's, at `/`, with its
-// robots.txt (ADR 0077), and never the web app's or the API's. Every answer
+// robots.txt, and never the web app's or the API's. Every answer
 // has a policy that runs nothing and loads only images, media and that
 // stylesheet. What a site has is kept a few seconds, and forgotten at once
 // when the site changes or goes, so a page follows its note's edits and
@@ -99,11 +99,11 @@ function addressOf(rest: string): string | undefined {
 export interface PublishedOptions {
   /** Where files are kept; without a store, a site shows no files. */
   readonly blobs?: BlobStore | undefined;
-  /** The workspaces' data policies (ADR 0088), which may stop serving a workspace's sites. */
+  /** The workspaces' data policies, which may stop serving a workspace's sites. */
   readonly policies: SitePolicies;
   /** The server's own address, for sites' canonical addresses without a domain. */
   readonly publicUrl?: string | null;
-  /** Whether advanced permissions hold (ADR 0089), which bound what a site's publisher opens. */
+  /** Whether advanced permissions hold, which bound what a site's publisher opens. */
   readonly permissions: Permissions;
 }
 

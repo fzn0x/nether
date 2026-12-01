@@ -1,5 +1,5 @@
-// What the server keeps secret for its accounts, as AI providers' keys
-// (ADR 0070), sealed at rest with the admin's NETHER_SECRET_KEY: AES-256-GCM
+// What the server keeps secret for its accounts, as AI providers' keys,
+// sealed at rest with the admin's NETHER_SECRET_KEY: AES-256-GCM
 // with a random nonce, bound to what it belongs to, so a box moved to
 // another row does not open. A backup holds the boxes, never the key.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";

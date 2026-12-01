@@ -1,4 +1,4 @@
-// Scheduled backups (ADR 0052): every so many hours, a backup written to a
+// Scheduled backups: every so many hours, a backup written to a
 // folder or an S3-compatible bucket, the newest kept and the rest deleted.
 // Of several nodes, one makes each backup: it claims it by moving the time
 // the last one began on, in one statement, where it is due.

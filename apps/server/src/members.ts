@@ -1,14 +1,14 @@
 // A workspace's members: who is in it, and at which role. Owners change
 // anyone's role and remove anyone; admins change and remove members and
 // guests; anyone may leave. A workspace keeps an active owner: its last
-// cannot step down while only deactivated owners remain (ADR 0085). A
+// cannot step down while only deactivated owners remain. A
 // change closes the account's open sync connections, so its apps connect
 // again and every document is checked anew: one removed reads nothing more,
 // and one made a guest only reads. An instance admin sets roles from the
-// admin console (ADR 0083), by the same function and its rules.
+// admin console, by the same function and its rules.
 //
 // A membership has its own role and the roles its groups give it, which a
-// directory provisions (ADR 0085). `role` is what every check reads, the
+// directory provisions. `role` is what every check reads, the
 // highest of them; `own_role` keeps the rest: empty when `role` is its own
 // and no group gives more, as every row made before; a role when a group
 // raised `role` above it; `none` when its groups alone give it. One
@@ -60,9 +60,9 @@ export interface RoleSetter {
   readonly account: string;
   /** Its role in the workspace, or `instance-admin` when an instance admin acts from the console. */
   readonly as: string;
-  /** What its role may do there (ADR 0089); its built-in role's settings when not given. */
+  /** What its role may do there; its built-in role's settings when not given. */
   readonly may?: RoleSettings;
-  /** Where its request came from, for the change to be told of (ADR 0081). */
+  /** Where its request came from, for the change to be told of. */
   readonly origin: EventOrigin;
 }
 
@@ -97,7 +97,7 @@ interface MemberParams extends WorkspaceParams {
 
 interface RoleChange {
   readonly role: Role;
-  /** A custom role of the workspace whose base is `role` (ADR 0089); none, or null, for the built-in role. */
+  /** A custom role of the workspace whose base is `role`; none, or null, for the built-in role. */
   readonly customRole?: string | null;
 }
 
@@ -174,7 +174,7 @@ export interface GroupPlace {
  * The place an account's groups give it in a workspace, by the group that
  * gives the highest role, the first by name among equals; none when no
  * group of theirs is mapped to it, or while the workspace has `domains`
- * and its address is outside them (ADR 0089).
+ * and its address is outside them.
  */
 export async function groupPlace(
   db: Queryable,
@@ -260,7 +260,7 @@ function takesLastOwner(locked: Locked, next: Role | null): boolean {
  * Removes a membership, with what it held: its sealed copies of an
  * encrypted workspace's key, which are not given again should it join
  * again, its grants to the workspace's spaces and pages, and its places in
- * the workspace's own groups (ADR 0089). The sites and webhooks it made go
+ * the workspace's own groups. The sites and webhooks it made go
  * with it, by their keys.
  */
 export async function deleteMembership(
@@ -294,10 +294,10 @@ export async function deleteMembership(
  * an admin's does, change members' and guests'; it keeps an active owner;
  * and no one lowers a member below what its groups give. The role set is
  * the member's own, built-in or one of the workspace's custom roles on it
- * as its base (ADR 0089), while advanced permissions are on. No one but an
+ * as its base, while advanced permissions are on. No one but an
  * owner or an instance admin changes their own role, gives a role that may
  * do more than their own, or leaves a teamspace or a restricted page with
- * no one to manage it. A change is told of in its transaction (ADR 0081),
+ * no one to manage it. A change is told of in its transaction,
  * whoever made it. When the role changed, the caller closes the account's
  * connections.
  */
@@ -457,7 +457,7 @@ export interface Settler {
   readonly origin: EventOrigin;
   /** The group whose change this settles, which its events name; else the group that gives the most. */
   readonly group?: GroupName;
-  /** Advanced permissions, whose sharing domains a group's place reaches only within (ADR 0089). */
+  /** Advanced permissions, whose sharing domains a group's place reaches only within. */
   readonly permissions?: Permissions;
 }
 
@@ -601,7 +601,7 @@ export function registerMembers(
           ORDER BY lower(u.name), lower(u.email)`,
         [workspace],
       );
-      // The groups that give each member a place here, with the role each gives (ADR 0085).
+      // The groups that give each member a place here, with the role each gives.
       const placed = await db.query(
         `SELECT gm.user_id, g.id, g.name, gw.role, r.id AS role_id, r.name AS role_name
            FROM group_workspaces gw
@@ -612,7 +612,7 @@ export function registerMembers(
           ORDER BY array_position(ARRAY['owner', 'admin', 'member'], gw.role), lower(g.name), g.id`,
         [workspace],
       );
-      // A custom role is named while advanced permissions hold, which it does nothing without (ADR 0089).
+      // A custom role is named while advanced permissions hold, which it does nothing without.
       const on = await permissions.on();
       const customOf = (row: Record<string, unknown>) => {
         const id = readTextOrNull(row, "role_id");
@@ -644,10 +644,10 @@ export function registerMembers(
           name: readText(row, "name"),
           email: readText(row, "email"),
           role: readText(row, "role"),
-          // Its own custom role, on `role` as its base, or null (ADR 0089).
+          // Its own custom role, on `role` as its base, or null.
           customRole: customOf(row),
           joinedAt: readTime(row, "created_at").toISOString(),
-          // Signs in no way until its directory turns it back on (ADR 0085).
+          // Signs in no way until its directory turns it back on.
           deactivated: readBoolean(row, "deactivated"),
           // The groups that give it a place, the highest role first: below
           // theirs, its role is the directory's to change.

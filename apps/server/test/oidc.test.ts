@@ -214,7 +214,7 @@ describe("signing in with a provider", () => {
       "http://127.0.0.1:43123/#fragment",
       "http://user:secret@127.0.0.1:43123/",
       "not an address",
-      // The phones' scheme, at its one path only (ADR 0087).
+      // The phones' scheme, at its one path only.
       "io.github.fzn0x.nether:/sign-in/elsewhere",
       "io.github.fzn0x.nether://sign-in/provider",
       "io.github.fzn0x.nether:/sign-in/provider?next=elsewhere",

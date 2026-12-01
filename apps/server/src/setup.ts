@@ -1,4 +1,4 @@
-// First-run setup (ADR 0031): while the server has no account, it makes the
+// First-run setup: while the server has no account, it makes the
 // first, the instance's admin, with a first workspace the admin owns, and
 // signs the admin in. Only someone with the setup code may: the server
 // writes a new one to its log each time it starts without an account, so

@@ -1,4 +1,4 @@
-// The switch that turns AI off for a workspace (ADR 0068): on until an
+// The switch that turns AI off for a workspace: on until an
 // owner or admin turns it off, told to every member with their workspaces,
 // and changed by no one else.
 import { afterEach, describe, expect, it } from "vitest";

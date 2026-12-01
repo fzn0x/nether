@@ -1,11 +1,11 @@
-// The web app (ADR 0053), served at `/` from its build: its files as they
+// The web app, served at `/` from its build: its files as they
 // are, the hashed ones kept by browsers for a year, the page and its
 // service worker checked each time; and the page for any other path
 // without a file's extension, as /invite and /sign-in, where the app reads
 // what it was opened at. Every answer carries its content security policy:
 // the page's own scripts, workers and WebAssembly, connections to this
 // server only, images and media from it, blob: and data:, and frames of its
-// own only, which plugins from a vault run in (ADR 0058). A plugin frame's
+// own only, which plugins from a vault run in. A plugin frame's
 // page has its own policy, the one its build wrote in it, and may be
 // framed by the app's page alone.
 import { readFile, stat } from "node:fs/promises";
@@ -22,7 +22,7 @@ export const contentSecurityPolicy = [
   "img-src 'self' blob: data:",
   "media-src 'self' blob: data:",
   "font-src 'self' data:",
-  // The plugin and theme directory reads its index and files from GitHub (ADR 0065).
+  // The plugin and theme directory reads its index and files from GitHub.
   "connect-src 'self' https://raw.githubusercontent.com",
   "frame-src 'self'",
   "frame-ancestors 'none'",
@@ -58,7 +58,7 @@ function guard(reply: FastifyReply): FastifyReply {
     .header("x-frame-options", "DENY");
 }
 
-/** The pages plugins from a vault run in (ADR 0058). */
+/** The pages plugins from a vault run in. */
 const pluginFrames = new Set(["/plugin-frame.html", "/plugin-frame-network.html"]);
 
 /**

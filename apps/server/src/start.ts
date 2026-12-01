@@ -1,10 +1,10 @@
 // Starts the server, configured by environment variables: it brings the
 // database to its schema first, and while it has no account it takes
 // NETHER_SETUP_CODE as its setup code, or makes one and writes it to its
-// log. On SIGTERM it drains before it stops (ADR 0082); on SIGINT, as a
+// log. On SIGTERM it drains before it stops; on SIGINT, as a
 // terminal's Ctrl-C, it skips the wait, and a second signal ends it. Its
 // entries call it: `dist/main.js`, with no enterprise module, and
-// `enterprise/server`, the image's, with every one (ADR 0079).
+// `enterprise/server`, the image's, with every one.
 import type { Redis } from "ioredis";
 import { buildApp } from "./app.ts";
 import { DiskBlobs, S3Blobs } from "./blobs.ts";
@@ -30,7 +30,7 @@ export async function startServer(options: StartOptions = {}): Promise<void> {
   try {
     if (config.redisUrl !== null) redis = await connectRedis(config.redisUrl);
     const migrated = await migrate(db);
-    // Every node takes the same code when the environment sets one (ADR 0082).
+    // Every node takes the same code when the environment sets one.
     const setupCode = (await setupNeeded(db)) ? (config.setupCode ?? newSetupCode()) : undefined;
     const mailer = config.mail === null ? undefined : smtpMailer(config.mail.url, config.mail.from);
     const blobs =

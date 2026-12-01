@@ -1,4 +1,4 @@
-// The web app at `/` (ADR 0053): its build's files, cached as they should
+// The web app at `/`: its build's files, cached as they should
 // be, its page for the app's own paths, nothing outside the build, the
 // API's answers as they were, and its content security policy.
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -77,7 +77,7 @@ describe("the web app", () => {
     expect(frame.body).toBe(framePage);
     // The app's page may frame only its own pages.
     expect(contentSecurityPolicy).toContain("frame-src 'self'");
-    // It reaches its own server, and the directory's host (ADR 0065), and nothing else.
+    // It reaches its own server, and the directory's host, and nothing else.
     expect(contentSecurityPolicy).toContain(
       "connect-src 'self' https://raw.githubusercontent.com;",
     );

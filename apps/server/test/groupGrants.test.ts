@@ -1,4 +1,4 @@
-// Groups' grants in core (ADR 0089): what changes access with no role
+// Groups' grants in core: what changes access with no role
 // changed, a custom role mapped or a grant; `groupChanged` settling places
 // where the group gives one and closing those it reaches; and grants taken
 // where a group may be granted no more.

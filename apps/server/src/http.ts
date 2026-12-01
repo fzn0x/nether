@@ -54,7 +54,7 @@ const limitNames = new WeakMap<FastifyInstance, Set<string>>();
 /**
  * The key a limit counts `key` under. In Redis every limit's counts sit
  * side by side, so each limit has a name of its own, and one route's tries
- * never count against another's (ADR 0054).
+ * never count against another's.
  */
 function namedKey(app: FastifyInstance, name: string, key: (request: FastifyRequest) => string) {
   const names = limitNames.get(app) ?? new Set<string>();
@@ -78,7 +78,7 @@ function storeFailed(request: FastifyRequest, reply: FastifyReply, error: unknow
 
 /**
  * How many requests a limit allows in its window: a number, or a function
- * asked on each request, for a limit the security settings give (ADR 0084).
+ * asked on each request, for a limit the security settings give.
  */
 export type LimitMax = number | (() => Promise<number>);
 

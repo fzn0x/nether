@@ -1,4 +1,4 @@
-// Sync units (ADR 0042): General, teamspaces, private spaces and shared
+// Sync units: General, teamspaces, private spaces and shared
 // pages, each with its own vault document and the people who may open it,
 // at full access, edit, comment or view. Which unit a note is in is the
 // server's record: a note it does not name is in General. A note moves
@@ -78,7 +78,7 @@ function unitOf(row: Record<string, unknown>): Unit {
  * not in the workspace. Its role's settings decide General's level, whether
  * it opens teamspaces, and the highest level anything opens at; while
  * advanced permissions are on, its groups' grants count beside its own,
- * restricted pages' too (ADR 0089).
+ * restricted pages' too.
  */
 export async function accessible(
   db: Queryable,
@@ -432,7 +432,7 @@ export function registerUnits(
       );
       if (!("id" in unit)) return fail(reply, unit[0], unit[1]);
       if (unit.kind !== "team") return fail(reply, 404, noUnit);
-      // Those its groups' grants reach lose it too (ADR 0089).
+      // Those its groups' grants reach lose it too.
       const grantees = await groupGrantees(db, [unit.id]);
       const { rows: people } = await db.query(
         "SELECT user_id FROM unit_grants WHERE unit_id = $1",
@@ -488,7 +488,7 @@ export function registerUnits(
       if (unit.kind === "team" && them.settings.teamspaces === "none") {
         return fail(reply, 400, "Their role in this workspace joins no teamspaces.");
       }
-      // While the workspace has domains, a grant goes only to an address at them (ADR 0089).
+      // While the workspace has domains, a grant goes only to an address at them.
       if (!them.atDomains) {
         const domains = (await permissions.domainsOf(db, workspace)) ?? [];
         await events.attempt(

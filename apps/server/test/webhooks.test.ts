@@ -1,9 +1,9 @@
-// Webhooks (ADR 0060): managed by a workspace's owners and admins through
+// Webhooks: managed by a workspace's owners and admins through
 // the API; notes made, changed and removed found as they are stored, a
 // burst told once; events signed as Standard Webhooks has them, sent one at
 // a time, tried again with backoff, and a webhook failing for days turned
 // off; only notes its maker opens, and only to addresses the admin allows.
-// And Slack's format (ADR 0090): a line of text, unsigned, its address
+// And Slack's format: a line of text, unsigned, its address
 // shown without its last part; and a folder, whose notes alone are told.
 import { createHmac, randomUUID } from "node:crypto";
 import {

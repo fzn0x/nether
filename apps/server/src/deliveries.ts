@@ -1,4 +1,4 @@
-// Webhooks' deliveries (ADR 0060): each event a signed POST to its
+// Webhooks' deliveries: each event a signed POST to its
 // webhook's address, one at a time to a webhook, the oldest due first,
 // while webhooks are sent to in parallel. A failed one is tried again after
 // a minute, 5 minutes, 30 minutes, 2 hours, 6 hours, 12 hours and a day,
@@ -7,7 +7,7 @@
 // and its maker emailed. Every node runs this: a node takes a webhook for a
 // minute at a time, so one node sends to it. A webhook of Slack's format
 // gets its text unsigned, as Slack's and Mattermost's incoming webhooks
-// read it (ADR 0090).
+// read it.
 import { type Database, readCount, readText } from "./db.ts";
 import type { Mailer } from "./mail.ts";
 import { type Outcome, type SendOptions, post, signature } from "./outbound.ts";
@@ -240,7 +240,7 @@ export async function purgeDeliveries(db: Database): Promise<void> {
 export function startWebhooks(
   db: Database,
   options: DeliveryOptions & {
-    /** Whether advanced permissions hold (ADR 0089), which bound what a webhook's maker opens. */
+    /** Whether advanced permissions hold, which bound what a webhook's maker opens. */
     readonly permissions: Permissions;
     /** The address people reach the server at, which a Slack webhook's text links to. */
     readonly publicUrl?: string | null;

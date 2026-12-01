@@ -1,4 +1,4 @@
-// AI for the web app, through its server (ADR 0070). The server keeps AI
+// AI for the web app, through its server. The server keeps AI
 // providers: each account's own, and the instance's, which its admins set
 // for everyone; each key sealed with NETHER_SECRET_KEY and never given back.
 // The web app's requests come to the relay, which sends only a provider's
@@ -7,8 +7,8 @@
 // pass through the server, and a workspace whose owners turned AI off. An
 // account's own provider reaches public addresses alone, over https; only
 // the admin's may reach the server's own network, as NETHER_AI_PRIVATE
-// allows. While an instance admin locks AI to approved endpoints (ADR
-// 0086), a provider elsewhere is neither kept nor used. Nothing of what is
+// allows. While an instance admin locks AI to approved endpoints,
+// a provider elsewhere is neither kept nor used. Nothing of what is
 // sent or answered is logged or kept.
 import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
@@ -202,7 +202,7 @@ export function registerAi(app: FastifyInstance, db: Database, options: AiOption
       mode,
       keepsKeys: seal !== undefined,
       manage: { own: mode === "on", instance: mode !== "off" && me.instanceAdmin },
-      // The only addresses a provider may be at, or null when nothing is locked (ADR 0086).
+      // The only addresses a provider may be at, or null when nothing is locked.
       endpoints: lock,
       providers: rows.map((row) => ({
         ...shown(row),
@@ -409,7 +409,7 @@ export function registerAi(app: FastifyInstance, db: Database, options: AiOption
       }
       const row = await usable(me, request.params.provider);
       if (row === undefined) return fail(reply, 404, noProvider);
-      // Locked to approved endpoints, nothing goes to a provider elsewhere (ADR 0086).
+      // Locked to approved endpoints, nothing goes to a provider elsewhere.
       const lock = await options.endpoints.locked();
       if (lock !== null && !isApproved(readText(row, "url"), lock)) {
         return fail(reply, 403, lockedMessage(lock));

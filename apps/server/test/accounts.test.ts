@@ -1,4 +1,4 @@
-// Deactivated accounts (ADR 0085): every way in refuses one, as that way
+// Deactivated accounts: every way in refuses one, as that way
 // answers; its sessions, codes and tokens end with it, and one started as
 // it is deactivated ends at its next request; it keeps its places, does
 // not count as an owner, waits for no key and gets no mail; the server's

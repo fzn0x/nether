@@ -1,4 +1,4 @@
-// What the nodes of one server tell each other (ADR 0082): hints on a
+// What the nodes of one server tell each other: hints on a
 // topic, such as that a workspace has new encrypted updates to read, or
 // that an account's sockets must close. A hint is never the data a node
 // depends on: a node that misses one reads the database a few seconds
@@ -78,7 +78,7 @@ export interface NodeSockets {
 }
 
 /**
- * Closes an account's sockets on every node (ADR 0082): this node's at
+ * Closes an account's sockets on every node: this node's at
  * once, the others' on a hint through the bus. When the bus comes back
  * after it was lost, a close may have been missed, so this node closes
  * every socket it has, spread over a few seconds at random, and each app

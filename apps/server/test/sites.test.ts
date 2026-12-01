@@ -1,4 +1,4 @@
-// Published sites (ADR 0076): those with full access publish a note with
+// Published sites: those with full access publish a note with
 // its subpages or a folder, under a name; anyone opens its pages, drawn as
 // the notes are now with a policy that runs nothing, links leading only
 // between the site's pages, and the files they show by hash; and a site

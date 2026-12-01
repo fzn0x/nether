@@ -1,4 +1,4 @@
-// The approved AI endpoints' list (ADR 0086): read in order without
+// The approved AI endpoints' list: read in order without
 // repeats, kept by the console or pinned by the environment, and locking
 // AI only while the `policies` feature is on.
 import { afterEach, describe, expect, it } from "vitest";

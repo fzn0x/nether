@@ -1,4 +1,4 @@
-// Backups (ADR 0052): the database and the attachments in one gzipped file
+// Backups: the database and the attachments in one gzipped file
 // of JSON lines, made in a consistent, read-only snapshot, and restored into
 // an empty database. A backup names the schema version it was made at; a
 // restore brings the database to that version, loads the rows, and then
@@ -51,7 +51,7 @@ function quoted(name: string): string {
 /**
  * The tables of the schema, parents before those whose keys point to them:
  * the migrations' own record left out, and the running nodes' heartbeats,
- * which belong to the processes that wrote them (ADR 0082).
+ * which belong to the processes that wrote them.
  */
 async function tablesInOrder(db: Queryable): Promise<string[]> {
   const { rows } = await db.query(

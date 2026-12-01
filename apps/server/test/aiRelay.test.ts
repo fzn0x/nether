@@ -1,4 +1,4 @@
-// The relay of the web app's AI requests (ADR 0070): only a provider's chat
+// The relay of the web app's AI requests: only a provider's chat
 // and embedding calls go, with its model and key, and the answer streams
 // back as the provider sent it; an encrypted workspace, one with AI turned
 // off, an outsider, and an address that is not public, are refused before

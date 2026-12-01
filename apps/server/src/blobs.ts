@@ -1,4 +1,4 @@
-// Where attachments' bytes are kept (ADR 0039): a folder on the server's
+// Where attachments' bytes are kept: a folder on the server's
 // disk, or a bucket of any S3-compatible store (MinIO, Garage, Cloudflare
 // R2, Amazon S3). A blob is named by its workspace and the SHA-256 of its
 // bytes, so the same file is kept once in a workspace, and a blob never

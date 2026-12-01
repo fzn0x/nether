@@ -1,4 +1,4 @@
-// Custom roles in core (ADR 0089, part 2): a workspace's custom role sets
+// Custom roles in core: a workspace's custom role sets
 // its base's settings otherwise; an account's settings are the most of its
 // own role and its groups' roles; At most cuts every level it opens; no
 // one but an owner gives a role that may do more than theirs, changes

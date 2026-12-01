@@ -1,4 +1,4 @@
-// The probes and draining (ADR 0082): `/health` answers while the process
+// The probes and draining: `/health` answers while the process
 // does, whatever its database does; `/health/ready` answers 503 while the
 // database does not answer or the node drains, and says how Valkey is
 // without failing on it. A node that drains keeps serving for its seconds,

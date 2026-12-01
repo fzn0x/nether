@@ -1,11 +1,11 @@
-// Share links (ADR 0071). A link opens one page shared on its own, with its
+// Share links. A link opens one page shared on its own, with its
 // subpages, to anyone with it, at a level, through the web app at
 // /s#<token>. Those with full access to the page make, list and revoke its
 // links. Opening one starts a visit: its token in an HttpOnly cookie, kept
 // as its hash, which the sync server takes for that page's unit alone, and
 // the attachments route for its workspace's files, by their hash. A data
-// policy (ADR 0088) may let a workspace's links only view, or open nothing.
-// While a workspace shares within its domains (ADR 0089), its new links are
+// policy may let a workspace's links only view, or open nothing.
+// While a workspace shares within its domains, its new links are
 // for them: one opens only for someone signed in with a proved address at
 // them, whose visit is theirs; and its links for anyone are paused. Once no
 // domains hold, a link for them still opens only for a signed-in account,
@@ -44,7 +44,7 @@ export const maxLinks = 20;
 /** The longest a visit lasts, in days, when its link lasts longer. */
 const visitDays = 30;
 
-/** Whom a link opens for: anyone with it, or someone at its workspace's domains (ADR 0089). */
+/** Whom a link opens for: anyone with it, or someone at its workspace's domains. */
 export type LinkAudience = "anyone" | "domains";
 
 /** What a visit opens: a page's unit in a workspace, at its link's level. */
@@ -90,7 +90,7 @@ export function levelAllowed(level: LinkLevel, policy: DataPolicy): LinkLevel | 
 
 /**
  * The visit a cookie's token gives, while its link lasts, its workspace's
- * policy lets it open, and its workspace's domains let it (ADR 0089): a
+ * policy lets it open, and its workspace's domains let it: a
  * link for anyone opens nothing while it has domains, and a visit of a link
  * for them is its account's, while it is active with a proved address at them.
  */
@@ -234,7 +234,7 @@ const openBody = {
 } as const;
 
 export const noPage = "This link opens nothing: it was revoked, or it expired.";
-/** Why a link for anyone opens nothing while its workspace shares within domains (ADR 0089). */
+/** Why a link for anyone opens nothing while its workspace shares within domains. */
 export const linkPaused =
   "This link is paused: its workspace now shares only within its domains. Ask for a new link.";
 
@@ -251,7 +251,7 @@ export function proveFor(domains: readonly string[]): string {
   return `This link opens for addresses at ${domains.join(", ")} that this server has seen proved: sign in with a code sent to yours, then open it again.`;
 }
 
-/** Why a link refused for its workspace's domains, which its page tells in its own words (ADR 0089). */
+/** Why a link refused for its workspace's domains, which its page tells in its own words. */
 type DomainsRefusal = "paused" | "sign_in_needed" | "outside_domains" | "address_not_proved";
 
 /**
@@ -317,7 +317,7 @@ export function registerLinks(
     readonly policies: LinkPolicies & {
       listen(listener: (workspaces: readonly string[] | null) => void): void;
     };
-    /** Whether advanced permissions hold (ADR 0089). */
+    /** Whether advanced permissions hold. */
     readonly permissions: Permissions;
   },
 ): void {
@@ -357,7 +357,7 @@ export function registerLinks(
     if (levels.get(unit) !== "full") {
       return [403, "Managing a page's links takes full access to it."] as const;
     }
-    // Whether its role makes links (ADR 0089); listing and revoking them take full access alone.
+    // Whether its role makes links; listing and revoking them take full access alone.
     return { workspace, unit, makes: placed?.settings.shareLinks === true };
   }
 
@@ -428,7 +428,7 @@ export function registerLinks(
       }
       const password =
         request.body.password === undefined ? null : await hashPassword(request.body.password);
-      // While the workspace has domains, every new link is for them (ADR 0089).
+      // While the workspace has domains, every new link is for them.
       const domains = await permissions.domainsOf(db, found.workspace);
       const audience: LinkAudience = domains === null ? "anyone" : "domains";
       const id = randomUUID();
@@ -590,7 +590,7 @@ export function registerLinks(
       }
       // While its workspace has domains, a link for anyone is paused, and one
       // for them opens only for an account signed in with a proved address
-      // at them, whose visit it is (ADR 0089). With none holding, a link for
+      // at them, whose visit it is. With none holding, a link for
       // the domains still opens only for a signed-in account, never for anyone.
       const domains = await permissions.domainsOf(db, workspace);
       let visitorAccount: string | null = null;
@@ -607,7 +607,7 @@ export function registerLinks(
             : await sessionAccount(db, session.token);
         if (signed === undefined) {
           await refused("sign_in_needed", id, workspace);
-          // Said so the web app's link page offers to sign in, then comes back (ADR 0089).
+          // Said so the web app's link page offers to sign in, then comes back.
           return refuseForDomains(
             reply,
             401,

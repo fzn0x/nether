@@ -1,11 +1,11 @@
-// Published sites (ADR 0076): a note with its subpages, or a folder, of a
+// Published sites: a note with its subpages, or a folder, of a
 // workspace the server can read, drawn for anyone at /p/<name>/. A site is
 // published as the one who published it: it shows the notes under its root
 // that they have full access to. Those with full access where the root is,
 // and the workspace's owners and admins, change and unpublish it; owners
 // and admins can turn publishing off for the workspace. A site may also
-// claim a custom domain, which it holds once its DNS proves the claim
-// (ADR 0077), and ask search engines not to index it.
+// claim a custom domain, which it holds once its DNS proves the claim,
+// and ask search engines not to index it.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { type DataPolicy, sitesOff } from "./dataPolicies.ts";
@@ -33,7 +33,7 @@ export const siteName = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 /** The most sites a workspace has. */
 export const maxSites = 100;
 
-/** What sites read of a workspace's data policy (ADR 0088). */
+/** What sites read of a workspace's data policy. */
 export interface SitePolicies {
   of(workspace: string): Promise<DataPolicy>;
 }
@@ -197,7 +197,7 @@ export function registerSites(
     readonly events: ServerEvents;
     /** The workspaces' data policies, which may stop their publishing. */
     readonly policies: SitePolicies;
-    /** Whether advanced permissions hold (ADR 0089). */
+    /** Whether advanced permissions hold. */
     readonly permissions: Permissions;
   },
 ): void {
@@ -237,7 +237,7 @@ export function registerSites(
     if (place.encryption !== "none") return [409, encrypted] as const;
     return {
       workspace,
-      // Whether its role manages the workspace: its publishing switch and every site (ADR 0089).
+      // Whether its role manages the workspace: its publishing switch and every site.
       admin: place.settings.workspace,
       // Whether its role publishes what it has full access to.
       publishes: place.settings.publishing,

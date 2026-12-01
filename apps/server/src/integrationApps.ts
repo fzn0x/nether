@@ -1,4 +1,4 @@
-// OAuth with the admin's own apps (ADR 0090). An instance admin registers
+// OAuth with the admin's own apps. An instance admin registers
 // the organization's app at a service, GitHub, Google or Slack, and gives the console
 // its client's ID and secret, sealed with NETHER_SECRET_KEY, or pins them
 // by the environment. A person connects through it: the server starts with
@@ -123,7 +123,7 @@ export interface AppsOptions {
   readonly google?: GooglePlace;
   /** Where Slack's OAuth and Web API are: Slack's own, unless a test gives a fake's. */
   readonly slack?: SlackPlace;
-  /** Whether advanced permissions hold (ADR 0089), which say who manages a workspace's webhooks. */
+  /** Whether advanced permissions hold, which say who manages a workspace's webhooks. */
   readonly permissions?: Permissions;
 }
 
@@ -449,7 +449,7 @@ export function registerIntegrationApps(
     await db.query("DELETE FROM integration_starts WHERE expires_at < now() - interval '1 day'");
   }
 
-  // The console's Integrations page, for instance admins, in every build (ADR 0090).
+  // The console's Integrations page, for instance admins, in every build.
   app.get("/api/instance/integrations", { preHandler: account }, async (request, reply) => {
     const me = accountOf(request);
     if (!me.instanceAdmin) return fail(reply, 403, "Only this server's admins set its apps.");

@@ -256,7 +256,7 @@ describe("sync", () => {
     expect(text(owner).toJSON()).toBe("Read me.");
   });
 
-  it("opens General read-only to a custom role whose General is view (ADR 0089)", async () => {
+  it("opens General read-only to a custom role whose General is view", async () => {
     // The `permissions` feature, with a module of the test's own: the role is made in SQL.
     const permissions: EnterpriseModule = {
       feature: "permissions",

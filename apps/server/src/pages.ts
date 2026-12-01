@@ -1,10 +1,10 @@
-// Drawing a published site's pages (ADR 0076): which notes it has, as its
+// Drawing a published site's pages: which notes it has, as its
 // publisher's access is now, and each as HTML the server writes, with no
 // script. A note becomes Markdown as the API gives it, is parsed as a file
 // is, and is written by the HTML export's own `blocksToHtml`. Links are
 // resolved as the app resolves them, among the notes the publisher may
 // open, and lead only to the site's own pages; files go by their hash.
-// Each page tells search engines what it is (ADR 0077): its description,
+// Each page tells search engines what it is: its description,
 // its canonical address, its Open Graph card, and whether to index it; a
 // site lists its pages in its sitemap. Loaded when a published page is
 // first asked for, as it brings the editor's schema.

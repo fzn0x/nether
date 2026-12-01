@@ -1,4 +1,4 @@
-// Data policies (ADR 0088). While the `policies` feature is on, an instance
+// Data policies. While the `policies` feature is on, an instance
 // admin sets for every workspace, or for one set apart, how far its pages
 // are shared in public, whether its text leaves the server through the
 // public API, how long its history and its members' trash are kept, and
@@ -183,7 +183,7 @@ export class DataPolicies {
    * from what is kept, its rows locked FOR SHARE: a hold committed before
    * is seen, and one set on those rows meanwhile waits for `tx` to end.
    * None while the feature is off, as its switch says, kept a few seconds.
-   * A removal that a hold must stop asks this, as a directory's (ADR 0085).
+   * A removal that a hold must stop asks this, as a directory's.
    */
   async heldIn(tx: Queryable, workspaces: readonly string[]): Promise<Set<string>> {
     if (workspaces.length === 0 || !(await this.#policiesOn(tx))) return new Set();

@@ -1,12 +1,11 @@
-// Sessions (ADR 0032). Signing in gives a client a token, which it sends
+// Sessions. Signing in gives a client a token, which it sends
 // back as `Authorization: Bearer <token>`. The server keeps only the
 // token's SHA-256, so its database cannot sign anyone in. A session ends
 // when its client signs out, or after the days unused or the days since it
-// began that the security settings give now (ADR 0084), 30 and 90 unless
+// began that the security settings give now, 30 and 90 unless
 // changed, whichever comes first. Each keeps how it began, and a guard
-// may end one that began a way its account may no longer use (ADR 0080).
-// A deactivated account starts none, and its sessions end with it (ADR
-// 0085).
+// may end one that began a way its account may no longer use.
+// A deactivated account starts none, and its sessions end with it.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -98,9 +97,9 @@ export interface NewSession {
 
 /**
  * Starts a session for a user, as signing in does, keeping how it began,
- * and tells of it in the same transaction (ADR 0081): through a single
+ * and tells of it in the same transaction: through a single
  * sign-on provider, `provider` is its ID. A deactivated account is
- * refused (ADR 0085), and the server's guards are asked (ADR 0080),
+ * refused, and the server's guards are asked,
  * through the same transaction: a refusal throws SignInRefused and starts
  * nothing, and the caller tells of it with `refusedSignIn` once its
  * transaction is undone.
@@ -151,7 +150,7 @@ export async function startSession(
 
 /**
  * Tells the server's events of a sign-in a guard refused, or that a
- * deactivated account tried, as a failure with its reason (ADR 0081),
+ * deactivated account tried, as a failure with its reason,
  * through `db`, not the transaction undone.
  */
 export async function refusedSignIn(
@@ -239,7 +238,7 @@ export const csrfMissing = "This request came without the page's CSRF value.";
 /**
  * The session token a request brings: its bearer token or, from the web
  * app, its session's cookie, with the CSRF value a request that changes
- * anything must send back (ADR 0053); "csrf" when that is missing.
+ * anything must send back; "csrf" when that is missing.
  */
 export function requestToken(
   request: FastifyRequest,
@@ -250,7 +249,7 @@ export function requestToken(
 
 /**
  * A route's check that its request is signed in, by a bearer token or, from
- * the web app, the session's cookie with its CSRF value (ADR 0053); it
+ * the web app, the session's cookie with its CSRF value; it
  * answers 401 otherwise, and 403 to a cookie without the value.
  */
 export function signedIn(db: Database) {
@@ -368,7 +367,7 @@ const noMatch = "That email address and password do not match an account.";
  * The routes of signing in and out, of one's sessions, and of one's
  * account. The security settings give the sign-in limits; the account's
  * apps read the approved AI endpoints with its workspaces. Each sign-in,
- * and each that fails, is told of (ADR 0081).
+ * and each that fails, is told of.
  */
 export function registerSessions(
   app: FastifyInstance,
@@ -567,11 +566,11 @@ export function registerSessions(
           name: readText(row, "name"),
           role: readText(row, "role"),
           encryption: readText(row, "encryption"),
-          // Whether its members' apps offer AI in it (ADR 0068).
+          // Whether its members' apps offer AI in it.
           ai: readBoolean(row, "ai"),
-          // What its members' apps keep to of its data policy, or null (ADR 0088).
+          // What its members' apps keep to of its data policy, or null.
           policies: policed ? appsPolicy(await policies.of(id)) : null,
-          // What the account's role may do there, for its apps to offer only that (ADR 0089).
+          // What the account's role may do there, for its apps to offer only that.
           may: place?.settings ?? settingsOf(readText(row, "role")),
           // The custom roles that give it, its own and its groups', while advanced permissions hold.
           customRoles: place?.customRoles ?? [],
@@ -583,9 +582,9 @@ export function registerSessions(
     return {
       user: { id: me.id, name: me.name, email: me.email, instanceAdmin: me.instanceAdmin },
       workspaces,
-      // The only addresses every app may send AI requests to, or null (ADR 0086).
+      // The only addresses every app may send AI requests to, or null.
       aiEndpoints: await aiEndpoints.locked(),
-      // Whether advanced permissions hold, so the apps offer custom roles (ADR 0089).
+      // Whether advanced permissions hold, so the apps offer custom roles.
       permissions: await permissions.on(),
     };
   });

@@ -1,4 +1,4 @@
-// Connections kept on the server (ADR 0090): an ICS feed and a CalDAV
+// Connections kept on the server: an ICS feed and a CalDAV
 // account, each checked at its service before it is kept, its secret sealed
 // with NETHER_SECRET_KEY and never given back; the relay sending a plugin's
 // request with the secret, only to the connection's origins and to

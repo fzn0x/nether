@@ -1,12 +1,11 @@
-// A workspace's webhooks, through the public API (ADR 0060): its owners
+// A workspace's webhooks, through the public API: its owners
 // and admins list, make, change and remove them, with a session or a token,
 // which must be a write token to change anything. A webhook's secret is
 // shown when it is made and when a new one replaces it, never in a list.
 // Encrypted workspaces have none: the server cannot name their notes. A
 // webhook sends Nether's signed JSON, or, in Slack's format, a line of text
 // to a Slack or Mattermost channel, its address shown without its last
-// part, which is its secret; and it tells of every note, or of a folder's
-// (ADR 0090).
+// part, which is its secret; and it tells of every note, or of a folder's.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
@@ -131,7 +130,7 @@ function shown(row: Row) {
 
 /**
  * The workspace an account manages the webhooks of, with its session, as
- * an owner or an admin does (ADR 0089); or why it may not. Add to Slack
+ * an owner or an admin does; or why it may not. Add to Slack
  * asks it, at its start and once more as its webhook is made.
  */
 export async function webhookManager(
@@ -237,7 +236,7 @@ export function registerWebhooks(
     if (changing && caller.access !== "write") return [403, readOnly];
     const reached = await reach(db, permissions, caller, workspace);
     if (!("workspace" in reached)) return reached;
-    // Its role manages the workspace's webhooks, as an owner's and an admin's do (ADR 0089).
+    // Its role manages the workspace's webhooks, as an owner's and an admin's do.
     const place = await placeOf(db, permissions, caller.userId, reached.workspace);
     if (place?.settings.workspace !== true) return [403, onlyAdmins];
     return reached.workspace;

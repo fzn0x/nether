@@ -1,4 +1,4 @@
-// Work that runs once across the server's nodes (ADR 0082), as purging
+// Work that runs once across the server's nodes, as purging
 // what is kept too long: each job has a row in `cluster_jobs` with when it
 // last started, and a node runs it when an update finds that start older
 // than the job's period, as `backup_state` claims backups. Every node

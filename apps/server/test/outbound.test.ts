@@ -1,4 +1,4 @@
-// Requests the server sends where it is told (ADR 0060): public addresses
+// Requests the server sends where it is told: public addresses
 // only unless the admin allows others, checked as sent and connected to as
 // checked; no redirects followed; and Standard Webhooks' signatures.
 import { type IncomingHttpHeaders, type Server, createServer } from "node:http";

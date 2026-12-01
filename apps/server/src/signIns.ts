@@ -1,4 +1,4 @@
-// The guards that may refuse a sign-in (ADR 0080). Each session and token
+// The guards that may refuse a sign-in. Each session and token
 // keeps how its session began; an enterprise module, as single sign-on
 // is, adds a guard that the server asks before it looks an account up by
 // its address, when a session starts, and each time one is used, so a

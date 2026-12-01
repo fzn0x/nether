@@ -1,4 +1,4 @@
-// Email (ADR 0033): the server sends mail only through the SMTP server its
+// Email: the server sends mail only through the SMTP server its
 // admin names, with nodemailer, and sends none when there is none. What it
 // sends is plain text, which every mail client shows as written.
 import nodemailer from "nodemailer";

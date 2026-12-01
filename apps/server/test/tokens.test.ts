@@ -1,4 +1,4 @@
-// Personal access tokens (ADR 0059): made with the account's password and
+// Personal access tokens: made with the account's password and
 // shown once, kept as hashes, listed and revoked with a session; working on
 // the public API alone, until they expire or are revoked.
 import { afterEach, describe, expect, it } from "vitest";

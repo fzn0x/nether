@@ -99,13 +99,13 @@ export interface Services {
   readonly blobs?: BlobStore;
   /**
    * Where the rate limits keep their counts, so they hold across restarts
-   * and nodes (ADR 0054); without it, each node counts in its memory.
+   * and nodes; without it, each node counts in its memory.
    */
   readonly redis?: Redis;
-  /** The modules of the enterprise features this build includes, each off until switched on (ADR 0079). */
+  /** The modules of the enterprise features this build includes, each off until switched on. */
   readonly enterpriseModules?: readonly EnterpriseModule[];
   /**
-   * Whether webhooks' worker runs every few seconds (ADR 0060), as it does
+   * Whether webhooks' worker runs every few seconds, as it does
    * unless a test turns it off to run its rounds by hand.
    */
   readonly webhookWorker?: boolean;
@@ -118,14 +118,14 @@ export interface Services {
   /** Where Slack's OAuth and Web API are: Slack's own, unless a test gives a fake's. */
   readonly slackPlace?: SlackPlace;
   /**
-   * What this node tells the server's other nodes, and hears from them
-   * (ADR 0082): a test's, else the `ha` module's when its feature is on,
+   * What this node tells the server's other nodes, and hears from them:
+   * a test's, else the `ha` module's when its feature is on,
    * else a bus of this process alone.
    */
   readonly bus?: ClusterBus;
-  /** What looks up sites' domains' TXT records (ADR 0077); the system's unless a test gives another. */
+  /** What looks up sites' domains' TXT records; the system's unless a test gives another. */
   readonly resolveTxt?: TxtResolver;
-  /** Whether this node takes work, which draining ends (ADR 0082); its own unless the caller drains it. */
+  /** Whether this node takes work, which draining ends; its own unless the caller drains it. */
   readonly readiness?: Readiness;
 }
 
@@ -148,7 +148,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   const version = serverVersion();
 
   // Signing in from the web app: the session's token goes in a cookie the
-  // page cannot read, not in the answer (ADR 0053).
+  // page cannot read, not in the answer.
   app.addHook("onSend", (request, reply, payload) => {
     if (
       request.method !== "POST" ||
@@ -172,7 +172,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     return Promise.resolve(JSON.stringify({ ...rest, expiresAt }));
   });
 
-  // What the server tells of as it happens, which modules listen to (ADR 0081).
+  // What the server tells of as it happens, which modules listen to.
   const events = new ServerEvents();
   const modules = services.enterpriseModules ?? [];
   const switches = new EnterpriseSwitches(
@@ -181,7 +181,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     modules.map((module) => module.feature),
   );
   // What a module whose feature is on does as the server starts, before any
-  // route: the `ha` module's bus and Hocuspocus extension (ADR 0082).
+  // route: the `ha` module's bus and Hocuspocus extension.
   const started = await startModules(switches, modules, {
     db: services.db,
     config,
@@ -192,7 +192,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   app.addHook("onClose", async () => {
     for (const each of started) await each.close?.();
   });
-  // Liveness: the process answers, whatever the database does (ADR 0082).
+  // Liveness: the process answers, whatever the database does.
   app.get("/health", { schema: healthSchema }, async () => ({
     status: "ok",
     version,
@@ -200,11 +200,11 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   }));
   // Readiness: the database answers, and the node is not draining.
   registerReadiness(app, services.db, services.redis, services.readiness ?? new Readiness());
-  // The data policies (ADR 0088), which hold while the `policies` feature is on.
+  // The data policies, which hold while the `policies` feature is on.
   const dataPolicies = new DataPolicies(services.db, (db) => switches.on("policies", db));
-  // Whether advanced permissions hold (ADR 0089): custom roles, read wherever access is decided.
+  // Whether advanced permissions hold: custom roles, read wherever access is decided.
   const permissions = new Permissions((db) => switches.on("permissions", db));
-  // A feature older nodes do not enforce waits for them to be replaced (ADR 0089).
+  // A feature older nodes do not enforce waits for them to be replaced.
   const nodeVersions = { version, older: () => olderNodes(services.db, version) };
   registerFeatures(
     app,
@@ -216,11 +216,11 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     },
     nodeVersions,
   );
-  // The sessions' lengths, the sign-in limits and email codes (ADR 0084):
+  // The sessions' lengths, the sign-in limits and email codes:
   // the pinned ones written where every node and query reads them.
   const security = new SecuritySettings(services.db, config.security);
   await security.applyPins();
-  // The approved AI endpoints, a lock while the `policies` feature is on (ADR 0086).
+  // The approved AI endpoints, a lock while the `policies` feature is on.
   const aiEndpoints = new AiEndpoints(services.db, config.aiEndpoints, () =>
     switches.on("policies"),
   );
@@ -232,9 +232,9 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   registerVersions(app, services.db, permissions);
   registerNotifications(app, services.db, services.mailer, permissions);
   registerSearch(app, services.db, permissions);
-  // The apps tell of the exports they make, for audit logs (ADR 0081).
+  // The apps tell of the exports they make, for audit logs.
   registerExports(app, services.db, events);
-  // This node among the server's nodes (ADR 0082).
+  // This node among the server's nodes.
   const node = { id: randomUUID(), name: config.nodeName, version };
   registerNodes(app, services.db, node);
   // Work that runs once across the nodes, claimed in the database.
@@ -242,7 +242,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   // Versions older than the admin keeps them, old notifications and
   // deliveries, and nodes gone without saying so: once an hour.
   const purge = async () => {
-    // Each workspace's history as its data policy keeps it, if one holds (ADR 0088).
+    // Each workspace's history as its data policy keeps it, if one holds.
     const policies = await dataPolicies.all().catch(() => undefined);
     await purgeVersions(services.db, config.historyDays, policies).catch((error: unknown) => {
       app.log.error({ err: error }, "Could not delete the versions kept too long");
@@ -259,7 +259,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   };
   jobs.every("purge", 3_600_000, purge);
   let heartbeat: ReturnType<typeof startHeartbeat> | undefined;
-  // Scheduled backups (ADR 0052): checked as the server starts, then every
+  // Scheduled backups: checked as the server starts, then every
   // ten minutes, one made when the last began longer ago than asked.
   const backup = config.backup;
   const backups =
@@ -308,7 +308,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     // A pin the Features page cannot refuse, said while older nodes run beside this one.
     const besideOlder = await pinnedBesideOlderNodes(switches, nodeVersions).catch(() => undefined);
     if (besideOlder !== undefined) app.log.warn(besideOlder);
-    // What was stored before search was, indexed once (ADR 0050).
+    // What was stored before search was, indexed once.
     const indexed = await backfillSearch(services.db);
     if (indexed > 0) app.log.info({ documents: indexed }, "Indexed the stored notes for search");
   });
@@ -336,7 +336,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     services.bus ?? started.find((each) => each.bus !== undefined)?.bus ?? new ProcessBus();
   const relay = registerRelay(app, services.db, bus, permissions);
   // An account's sockets, or a share-link visitor's, closed on every node,
-  // so its apps connect again and are checked anew (ADR 0082).
+  // so its apps connect again and are checked anew.
   const sockets = shareDisconnects(
     bus,
     node.id,
@@ -359,7 +359,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
   const { disconnect } = sockets;
   registerMembers(app, services.db, disconnect, events, permissions);
   registerUnits(app, services.db, disconnect, sync, events, permissions);
-  // Share links, which open a shared page to anyone with one (ADR 0071).
+  // Share links, which open a shared page to anyone with one.
   registerLinks(app, services.db, {
     publicUrl: config.publicUrl,
     webApp: config.webApp !== null,
@@ -368,8 +368,8 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     policies: dataPolicies,
     permissions,
   });
-  // Published sites, drawn for anyone at /p/<name>/ (ADR 0076).
-  // Their custom domains' requests, on any route, are theirs (ADR 0077).
+  // Published sites, drawn for anyone at /p/<name>/.
+  // Their custom domains' requests, on any route, are theirs.
   const published = registerPublished(app, services.db, {
     blobs: services.blobs,
     publicUrl: config.publicUrl,
@@ -384,11 +384,11 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     policies: dataPolicies,
     permissions,
   });
-  // The public API, for personal access tokens (ADR 0059).
+  // The public API, for personal access tokens.
   registerTokens(app, services.db, events);
   const api = registerApi(app, services.db, sync, events, dataPolicies, permissions);
   registerWrites(app, services.db, sync, api);
-  // Webhooks, and the worker that sends their events (ADR 0060).
+  // Webhooks, and the worker that sends their events.
   registerWebhooks(app, services.db, config.webhookPrivate, api, events);
   if (services.webhookWorker !== false) {
     const webhooks = startWebhooks(services.db, {
@@ -401,7 +401,7 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     // Its round ends before the database closes.
     app.addHook("onClose", () => webhooks.stop());
   }
-  // AI for the web app, through this server (ADR 0070).
+  // AI for the web app, through this server.
   registerAi(app, services.db, {
     mode: config.ai,
     privatePolicy: config.aiPrivate,
@@ -409,8 +409,8 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     endpoints: aiEndpoints,
     ...(services.aiResolve === undefined ? {} : { resolve: services.aiResolve }),
   });
-  // Connections to other services kept here, and the relay their plugins' requests go through (ADR 0090).
-  // The admin's own OAuth apps, and connecting through them (ADR 0090).
+  // Connections to other services kept here, and the relay their plugins' requests go through.
+  // The admin's own OAuth apps, and connecting through them.
   const apps = registerIntegrationApps(app, services.db, {
     on: config.integrations,
     privatePolicy: config.integrationsPrivate,

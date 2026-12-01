@@ -1,4 +1,4 @@
-// Sync units (ADR 0042): the units each account opens, at which level;
+// Sync units: the units each account opens, at which level;
 // teamspaces made, renamed, shared and deleted; private spaces; notes moved
 // between units only by those who edit both; and the documents listed and
 // the versions given only for the units an account opens.

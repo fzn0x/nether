@@ -1,4 +1,4 @@
-// Sessions in a cookie, for the web app (ADR 0053): signing in from a page
+// Sessions in a cookie, for the web app: signing in from a page
 // sets the token in an HttpOnly cookie and keeps it out of the answer; the
 // cookie signs requests in, those that change anything only with the CSRF
 // value sent back; bearer tokens work as before; signing out takes the

@@ -70,7 +70,7 @@ describe("readConfig", () => {
         policies: undefined,
         permissions: undefined,
         admin: undefined,
-        // The environment's alone: off unless it says on (ADR 0082).
+        // The environment's alone: off unless it says on.
         ha: false,
       },
       security: {},
@@ -88,7 +88,7 @@ describe("readConfig", () => {
       NETHER_ENTERPRISE_HA: "off",
     });
     expect(config).toMatchObject({ host: "0.0.0.0", port: 0, logLevel: "warn" });
-    // Set, a switch pins its feature; unset, it leaves it to the console (ADR 0079).
+    // Set, a switch pins its feature; unset, it leaves it to the console.
     expect(config.enterprise).toMatchObject({ sso: true, audit: true, ha: false, scim: undefined });
   });
 

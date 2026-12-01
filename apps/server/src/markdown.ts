@@ -1,4 +1,4 @@
-// A note's Yjs state as the Markdown file Nether writes for it (ADR 0059):
+// A note's Yjs state as the Markdown file Nether writes for it:
 // read through the editor's own schema and written by @nether/markdown, as
 // the desktop app writes a note that came from the server, so the API gives
 // the same text a vault on disk has. Markdown written through the API goes

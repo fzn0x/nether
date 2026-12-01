@@ -1,4 +1,4 @@
-// Shared pages (ADR 0042): a page shared on its own becomes a unit, keeping
+// Shared pages: a page shared on its own becomes a unit, keeping
 // the people of the unit it sits in unless restricted, its levels following
 // the page tree; guests invited to a page open it alone; and a page no
 // longer shared on its own goes back where it sits.

@@ -1,4 +1,4 @@
-// The server's events (ADR 0081): told to every listener with the change's
+// The server's events: told to every listener with the change's
 // transaction; a listener that fails fails the change, unless it was an
 // attempt that changed nothing, whose missing record is logged instead.
 import { describe, expect, it, vi } from "vitest";

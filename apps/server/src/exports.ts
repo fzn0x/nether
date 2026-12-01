@@ -1,4 +1,4 @@
-// Exports made in the apps (ADR 0081): the desktop and web apps make
+// Exports made in the apps: the desktop and web apps make
 // Markdown, HTML, PDF and CSV from the vault they hold, which the server
 // never sees, and tell the server of each export from a vault linked to a
 // workspace, so audit logs record it as `export.made`. What was exported,

@@ -1,4 +1,4 @@
-// The public API (ADR 0059), reading: workspaces, notes listed by path a
+// The public API, reading: workspaces, notes listed by path a
 // page at a time and given as the Markdown a vault has, databases and their
 // rows, and search; for tokens and sessions, through the units the account
 // opens, never an encrypted workspace's notes.

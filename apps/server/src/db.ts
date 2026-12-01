@@ -1,4 +1,4 @@
-// The server's database (ADR 0031): PostgreSQL through node-postgres, behind
+// The server's database: PostgreSQL through node-postgres, behind
 // the small interface the rest of the server uses, so its tests run it on
 // PGlite, PostgreSQL in the test's own process, and CI on a real server.
 import pg from "pg";
@@ -78,7 +78,7 @@ export interface Database extends Queryable {
   transaction<T>(work: (tx: Queryable) => Promise<T>): Promise<T>;
   /**
    * Runs `work` while holding a lock named `key`, which no other work of
-   * any node holds meanwhile (ADR 0082); or each of several, taken in the
+   * any node holds meanwhile; or each of several, taken in the
    * order given and held together, so work holding one never waits for a
    * connection to take the next. The work runs outside any transaction,
    * and may take its own.

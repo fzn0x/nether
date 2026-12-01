@@ -1,10 +1,10 @@
-// Signing in by email (ADR 0033). Someone names their address; if it has
+// Signing in by email. Someone names their address; if it has
 // an account, the server emails it a code of eight digits, which signs in
 // once within 15 minutes. Asking answers the same whether or not the
 // address has an account, and as fast, since the code is made and sent
 // after the answer. Five wrong tries spend a code, and asking again
 // replaces it. Only a code's SHA-256 is kept. A deactivated account is
-// sent none, with the answer every address gets (ADR 0085).
+// sent none, with the answer every address gets.
 import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { proveAddress } from "./accounts.ts";
@@ -79,7 +79,7 @@ async function sendCode(
   if (user === undefined) return;
   const userId = readText(user, "id");
   // None for an account whose codes no longer sign it in, as single sign-on
-  // may require (ADR 0080); the answer is the same either way.
+  // may require; the answer is the same either way.
   const refusal = await signInGuards(db).check(
     {
       userId,
@@ -112,7 +112,7 @@ async function sendCode(
       "",
       `    ${shown}`,
       "",
-      // The web app signs in from the link (ADR 0053); the code is after #, never sent to the server's logs.
+      // The web app signs in from the link; the code is after #, never sent to the server's logs.
       ...(publicUrl === null
         ? []
         : [
@@ -130,7 +130,7 @@ async function sendCode(
 
 /**
  * The routes of signing in by email, which a server has only when it can
- * send email, and while the security settings let codes sign in (ADR 0084).
+ * send email, and while the security settings let codes sign in.
  */
 export function registerCodes(
   app: FastifyInstance,
@@ -222,7 +222,7 @@ export function registerCodes(
         }
         await tx.query("DELETE FROM sign_in_codes WHERE id = $1", [codeId]);
         const id = readText(row, "id");
-        // A code sent to the address proves it (ADR 0089).
+        // A code sent to the address proves it.
         await proveAddress(tx, id);
         let session: NewSession;
         try {

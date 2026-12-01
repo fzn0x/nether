@@ -401,7 +401,7 @@ describe("migrate", () => {
     await migrate(db);
     const next = schemaVersion + 1;
     // A newer server's step that only adds: this server runs on it, as the
-    // previous release's pods do during a rolling upgrade (ADR 0082).
+    // previous release's pods do during a rolling upgrade.
     await db.query("INSERT INTO schema_migrations (version, name) VALUES ($1, 'added')", [next]);
     expect(await migrate(db)).toEqual({ from: next, to: next });
     // One that removes what servers before this one read.

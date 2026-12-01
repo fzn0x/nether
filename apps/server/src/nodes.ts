@@ -1,4 +1,4 @@
-// Each node of the server, as it runs (ADR 0082): a heartbeat in
+// Each node of the server, as it runs: a heartbeat in
 // `cluster_nodes` every half a minute, with its name, version and start,
 // gone when it stops. Instance admins list them in the console. A node
 // that runs without high availability and sees another for more than two
