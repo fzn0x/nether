@@ -20,8 +20,10 @@ notes. Each connects with your own account, kept on your device or sealed
 on your server. Admins may bring their organization's own GitHub, Google
 and Slack apps.
 
-It also fixes a feature turned on in the console that could read as off
-for a few seconds, and two smaller bugs in comments and on Android.
+It also fixes a large vault on the desktop that could miss another app's
+edits for minutes after it opened, a feature turned on in the console that
+could read as off for a few seconds, and two smaller bugs in comments and
+on Android.
 
 ## Get it
 
