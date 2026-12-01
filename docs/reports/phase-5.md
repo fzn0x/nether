@@ -119,9 +119,10 @@ MiB in Phase 4; PostgreSQL 102 MiB. No note differed between clients and no word
 
 - **The live check of the integrations** against real GitHub, Google,
   Slack, iCloud and Fastmail accounts, which needs the maintainer's own
-  ([#306](https://github.com/fzn0x/nether/issues/306)). CI checks them
-  against Radicale and fakes shaped as each service answers. GitHub's API
-  was read live by the plugin's own code on 2026-12-01.
+  ([#306](https://github.com/fzn0x/nether/issues/306), for 0.3.1). CI
+  checks them against Radicale and fakes shaped as each service answers.
+  GitHub's API was read live by the plugin's own code on 2026-12-01, and a
+  real Mattermost took the webhooks' posts on 2026-12-02.
 - **GitHub's issues and pull requests as database rows**
   ([#307](https://github.com/fzn0x/nether/issues/307), for 0.3.1).
 - **The phone apps' numbers.** ADR 0087's targets are to be measured on a
@@ -145,7 +146,7 @@ MiB in Phase 4; PostgreSQL 102 MiB. No note differed between clients and no word
 
 ## Next
 
-Version 0.3.0 releases Phase 5, once its live check is done. Then
-[0.4.0](https://github.com/fzn0x/nether/issues/292) moves the desktop app
+Version 0.3.0 releases Phase 5, and 0.3.1 follows with the live check
+and GitHub's rows. Then [0.4.0](https://github.com/fzn0x/nether/issues/292) moves the desktop app
 to Qt Quick with a Rust core, for speed and memory, keeping the vault
 format and every feature.
