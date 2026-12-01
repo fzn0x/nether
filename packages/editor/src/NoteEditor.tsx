@@ -3,8 +3,7 @@
 // The slash menu inserts blocks, the handle beside each block moves it or
 // opens its menu, and rich blocks such as math render in place. With others
 // editing the note at once, their carets and selections show, each with
-// their name (ADR 0043). The text its comment threads are on is highlighted
-// (ADR 0044).
+// their name. The text its comment threads are on is highlighted.
 import { type ContentBlock, newBlockId } from "@nether/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
@@ -41,7 +40,7 @@ import { netherNodeViews } from "./views.tsx";
 import { type EditorWords, englishWords } from "./words.ts";
 import type * as Y from "yjs";
 
-// The bar above a phone's keyboard, which loads only where it shows (ADR 0087).
+// The bar above a phone's keyboard, which loads only where it shows.
 const KeyboardBar = lazy(() => import("./KeyboardBar.tsx"));
 
 /** Room kept below the caret for the bar, so typing never goes under it. */
@@ -111,11 +110,11 @@ export interface NoteEditorProps {
   readonly comments?: NoteCommentsView;
   /** What plugins add to the slash menu, after the built-in blocks; it may change while the note is open. */
   readonly slashEntries?: readonly BlockEntry[];
-  /** Writing assist on the selection, with `document` (ADR 0069). */
+  /** Writing assist on the selection, with `document`. */
   readonly assist?: NoteAssistView;
   /**
    * On a phone, a bar of formatting and block actions above the on-screen
-   * keyboard while the editor has the focus (ADR 0087).
+   * keyboard while the editor has the focus.
    */
   readonly keyboardBar?: boolean;
 }

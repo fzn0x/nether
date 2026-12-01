@@ -1,4 +1,4 @@
-// Attachments in the vault document (ADR 0040): a vault's files that are
+// Attachments in the vault document: a vault's files that are
 // not notes, such as images and PDFs, each listed at its path with the
 // SHA-256 hash of its bytes and the blob on the server that holds them. A
 // file has no ID, as a note has, so a move is a removal and an addition;

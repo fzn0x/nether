@@ -1,5 +1,5 @@
 // A database's rows: the notes in the folder beside its note with its name,
-// and not those in folders below, which are the rows' own pages (ADR 0013).
+// and not those in folders below, which are the rows' own pages.
 import type { JsonValue, NoteId, PropertyEntry } from "@nether/core";
 
 /** A note as a row: where it is, its file's times and its frontmatter. */

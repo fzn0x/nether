@@ -1,4 +1,4 @@
-// What an import reads and what it writes (ADR 0027): a source's files, by
+// What an import reads and what it writes: a source's files, by
 // their paths in it, and their text; and a plan of the notes to make and
 // the files to copy into the vault, each at its path there, with what could
 // not be brought over as it was. The app carries the plan out; an importer

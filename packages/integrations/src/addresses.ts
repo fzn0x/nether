@@ -1,4 +1,4 @@
-// Addresses as the person types them for a connection (ADR 0090): a feed's
+// Addresses as the person types them for a connection: a feed's
 // `webcal:` is read as `https:`, an address is `https:` or, on a device
 // whose person typed it, `http:`, it has a host, and it carries no user
 // or password, which the connection keeps apart.

@@ -1,6 +1,6 @@
-// A Notion export, as Markdown and CSV (ADR 0028). Notion names every page
+// A Notion export, as Markdown and CSV. Notion names every page
 // and folder with its 32-character ID, writes a page's subpages in a
-// folder beside it, as Nether keeps them (ADR 0013), and a database as a
+// folder beside it, as Nether keeps them, and a database as a
 // CSV table beside a folder of its rows, each row's page starting with its
 // properties as `Key: Value` lines. Here each name loses its ID, each page
 // its title line, which its file's name holds, and each row its property

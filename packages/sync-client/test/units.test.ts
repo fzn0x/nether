@@ -1,4 +1,4 @@
-// Sync units (ADR 0042), through a real Nether server: a teamspace's notes
+// Sync units, through a real Nether server: a teamspace's notes
 // reach its members alone, with their comments; a note moved into a
 // teamspace's folder leaves the vaults of those outside it; a guest syncs
 // the page shared with them, its subpages, and nothing else; and a page no

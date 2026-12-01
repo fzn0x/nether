@@ -3,7 +3,7 @@
 // drawn by the same views as the note they come from, and shown again when
 // that note changes. Embeds inside an embed go one level deeper at most, so
 // notes that embed each other end. A block of another note embedded by its
-// ID is a synced block (ADR 0023): it edits in place, and its edits are
+// ID is a synced block: it edits in place, and its edits are
 // written to the note it comes from, so every note that embeds it shows
 // them.
 import { type ContentBlock, type LinkTarget, newBlockId } from "@nether/core";

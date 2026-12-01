@@ -1,4 +1,4 @@
-// Triggers (ADR 0072): a database's rules, which set a row's properties
+// Triggers: a database's rules, which set a row's properties
 // when one of them becomes a value. What a change fires, and the values it
 // sets, their template variables filled; the app writes them, and runs no
 // triggers for what they set.

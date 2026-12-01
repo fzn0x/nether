@@ -1,4 +1,4 @@
-// A connection as the app keeps it (ADR 0090): what a plugin may see of it,
+// A connection as the app keeps it: what a plugin may see of it,
 // the origins its requests may reach, and its secret apart, as the
 // keychain or the server keeps it.
 import { type Connection, type Service, isService } from "@nether/plugin-api";

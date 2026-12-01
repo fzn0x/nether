@@ -1,4 +1,4 @@
-// Slack (ADR 0090): a connection acts as a person in one workspace, by a
+// Slack: a connection acts as a person in one workspace, by a
 // user token, with the user scopes that read the conversations they are
 // in and name the people and channels there. On a server, the admin's own
 // Slack app gives the token, by OAuth v2 with PKCE; on the desktop with no
@@ -62,7 +62,7 @@ export function slackAuthorizeUrl(start: SlackStart): string {
 /**
  * The address a workspace's owner adds Nether to a Slack channel at: the
  * `incoming-webhook` scope alone, a bot's, with which Slack asks the person
- * to pick a channel, and gives an address that posts to it (ADR 0090).
+ * to pick a channel, and gives an address that posts to it.
  */
 export function slackInstallUrl(start: SlackStart): string {
   const address = new URL(start.place.authorize);

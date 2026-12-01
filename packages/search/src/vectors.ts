@@ -1,4 +1,4 @@
-// Vectors as search by meaning keeps them (ADR 0074): unit length, one byte
+// Vectors as search by meaning keeps them: unit length, one byte
 // a number scaled by the largest, and their signs, one bit a number. A
 // search compares every passage's signs with the query's first, which is
 // fast and small, then the closest passages' bytes, which is close to the

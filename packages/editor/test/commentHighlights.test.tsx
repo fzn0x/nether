@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A note's comment threads in its editor (ADR 0044): a thread starts from
+// A note's comment threads in its editor: a thread starts from
 // the selection, or from a block's menu; its text is highlighted, through
 // others' edits, and falls back to its block once the text is gone; and a
 // click on the highlight makes its thread active.

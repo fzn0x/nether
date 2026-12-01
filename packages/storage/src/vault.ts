@@ -1,7 +1,7 @@
 // A vault as a client sees it: its files, the index that remembers them,
 // and the changes other apps make. Opening a vault loads the index, then
 // lists the folder and brings the index up to date by size and modification
-// time, reading no file (ADR 0003). The watch keeps it so while it is open.
+// time, reading no file. The watch keeps it so while it is open.
 import { type NoteId, newNoteId } from "@nether/core";
 import {
   type FileBytes,
@@ -49,7 +49,7 @@ export type NoteDocuments = Pick<
 /** What this device keeps for a vault outside its folder. */
 export type VaultSettings = Pick<IndexStore, "setting" | "setSetting">;
 
-/** Where a vault keeps its notes' passages for search by meaning (ADR 0074). */
+/** Where a vault keeps its notes' passages for search by meaning. */
 export type MeaningIndex = Pick<
   IndexStore,
   | "meaningFiles"
@@ -87,7 +87,7 @@ const dayLength = 86_400_000;
 const trashData = "trash";
 
 /**
- * How long a note goes between versions (ADR 0041): its first write after
+ * How long a note goes between versions: its first write after
  * this long keeps the text it replaces, so its history has the note as it
  * was before each spell of editing, and every ten minutes during one.
  */

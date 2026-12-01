@@ -1,8 +1,8 @@
-// A place in a PDF, as Obsidian links to it (ADR 0061): a page,
+// A place in a PDF, as Obsidian links to it: a page,
 // `paper.pdf#page=3`, or a passage on it, as Copy link to selection
 // writes it, `paper.pdf#page=3&selection=4,0,5,20`, or a box of it, as
-// PDF++ writes one, `&rect=72,400,300,600` (ADR 0067), with PDF++'s color
-// after it, `&color=red` (ADR 0062). An embed's size, Obsidian's `height`
+// PDF++ writes one, `&rect=72,400,300,600`, with PDF++'s color
+// after it, `&color=red`. An embed's size, Obsidian's `height`
 // and PDF++'s `width`, is read apart; anything else is left alone.
 
 /**

@@ -1,4 +1,4 @@
-// Rollups (ADR 0019): a value worked out for each row from the rows its
+// Rollups: a value worked out for each row from the rows its
 // relation links it to, when a view shows it, and never written to a row's
 // file, where it would go stale as the related rows changed.
 import type { DatabaseSchema, JsonValue, PropertyEntry, Rollup } from "@nether/core";

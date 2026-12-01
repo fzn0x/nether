@@ -1,4 +1,4 @@
-// Syncing a vault with a workspace (ADR 0037). One WebSocket carries the
+// Syncing a vault with a workspace. One WebSocket carries the
 // vault document, which stays synced while the vault is open, and each
 // note's document while it syncs. The engine:
 //
@@ -11,11 +11,11 @@
 //   document the vault holds for it, which the editor shares;
 // - makes a note this vault lacks from the server's document before its
 //   file, so no second history of its text is made from the file;
-// - brings attachments together by path and hash in the same way (ADR 0040),
+// - brings attachments together by path and hash in the same way,
 //   sending a file's bytes the server lacks, encrypted for an encrypted
 //   workspace, and fetching those this vault lacks.
 //
-// A workspace's notes are divided into sync units (ADR 0042), each with its
+// A workspace's notes are divided into sync units, each with its
 // own vault document; the engine syncs those of the units the account
 // opens, and puts each note and file in the unit whose area holds its path,
 // asking the server first to move a note from one unit to another.
@@ -91,7 +91,7 @@ export interface SyncVault {
   changedSince(time: number): Iterable<string>;
   /** Holds a note's document: the one the editor shares while it is open. */
   hold(id: string): Promise<HeldDocument>;
-  /** Holds a note's comments' document (ADR 0044), which the editor shares while the note is open. */
+  /** Holds a note's comments' document, which the editor shares while the note is open. */
   holdComments(id: string): Promise<HeldDocument>;
   /** Makes a note the server has and this vault lacks, from its document's state. */
   create(id: string, path: string, state: Uint8Array): Promise<void>;
@@ -121,7 +121,7 @@ export interface Editor {
   readonly color: string;
 }
 
-/** A note syncing live while its editor is open (ADR 0043). */
+/** A note syncing live while its editor is open. */
 export interface LiveNote {
   /** Where each person is in it: the editor shows the others' carets. */
   readonly awareness: Awareness;
@@ -143,7 +143,7 @@ export interface SyncRecord {
   readonly files?: Readonly<Record<string, string>>;
   /** The vault document as last seen. */
   readonly vault: Uint8Array | null;
-  /** The units the account opened, as the server last said (ADR 0042). */
+  /** The units the account opened, as the server last said. */
   readonly units?: readonly SyncUnit[];
   /** The vault documents of the units besides General, as last seen. */
   readonly vaults?: Readonly<Record<string, Uint8Array>>;

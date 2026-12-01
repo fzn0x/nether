@@ -1,4 +1,4 @@
-// Google (ADR 0090): Google Calendar through its CalDAV, and Google Drive's
+// Google: Google Calendar through its CalDAV, and Google Drive's
 // API, each reached with an OAuth token. On a server, the admin's own app
 // at Google gives it; on the desktop with no server, the person's own
 // client of the Desktop type, by loopback. Google's endpoints, the scopes

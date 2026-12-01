@@ -1,5 +1,5 @@
-// What a plugin's module exports, and the context it is activated with
-// (ADR 0055). Every call crosses to the app as a message, so each is
+// What a plugin's module exports, and the context it is activated with.
+// Every call crosses to the app as a message, so each is
 // async, each value is JSON, and a function the app will call is sent as
 // a number.
 import { type Json, type JsonObject, isJsonObject } from "./json.ts";
@@ -322,8 +322,8 @@ export interface VaultNote {
 }
 
 /**
- * The vault's notes and files, as far as the plugin's manifest asks
- * (ADR 0064): reading with `vault:read`, changing with `vault:write`. The
+ * The vault's notes and files, as far as the plugin's manifest asks:
+ * reading with `vault:read`, changing with `vault:write`. The
  * app refuses any other call, and any path in a hidden folder.
  */
 export interface PluginVault {
@@ -350,8 +350,8 @@ export interface PluginVault {
 }
 
 /**
- * The person's access to one account at one service, as a plugin sees it
- * (ADR 0090): never its token, its password, or a feed's secret address.
+ * The person's access to one account at one service, as a plugin sees it:
+ * never its token, its password, or a feed's secret address.
  */
 export interface Connection {
   readonly id: string;
@@ -471,7 +471,7 @@ export interface PluginContext {
   readonly propertyTypes: PropertyTypes;
   readonly settings: Settings;
   readonly vault: PluginVault;
-  /** The person's connections, as far as the manifest asks (ADR 0090). */
+  /** The person's connections, as far as the manifest asks. */
   readonly connections: Connections;
   /** The links it previews, as its manifest's `linkPreviews` declares (API 0.1.3). */
   readonly linkPreviews: LinkPreviews;

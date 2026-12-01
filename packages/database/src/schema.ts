@@ -1,7 +1,7 @@
-// A database's schema as its note's frontmatter holds it, under `database`
-// (ADR 0018): core's schema, but with no view IDs, as a view's name names
+// A database's schema as its note's frontmatter holds it, under `database`:
+// core's schema, but with no view IDs, as a view's name names
 // it, and with links where core has note IDs, as Obsidian writes them. Its
-// triggers (ADR 0072) are written after its views, those it does not run
+// triggers are written after its views, those it does not run
 // last, as they were written.
 import {
   type DatabaseSchema,
@@ -125,7 +125,7 @@ export function writeDatabase(schema: DatabaseSchema, linkTo: LinkTo): JsonValue
   return {
     properties: schema.properties.map((property) => {
       const { relation, options, rollup, plugin, ...rest } = property;
-      // A plugin's type, with the app's type it stores as (ADR 0057).
+      // A plugin's type, with the app's type it stores as.
       if (plugin !== undefined) return { key: property.key, type: plugin, stores: property.type };
       return {
         ...rest,
@@ -162,7 +162,7 @@ export function writeDatabase(schema: DatabaseSchema, linkTo: LinkTo): JsonValue
       (view) =>
         Object.fromEntries(Object.entries(view).filter(([key]) => key !== "id")) as JsonValue,
     ),
-    // Its rules (ADR 0072), only when it has some: those that run, then
+    // Its rules, only when it has some: those that run, then
     // those kept as written that do not.
     ...(rules.length === 0 ? {} : { triggers: rules }),
   };

@@ -31,7 +31,7 @@ export const propertyTypes = [
 export type PropertyType = (typeof propertyTypes)[number];
 
 /**
- * The types a plugin's property type may store as (ADR 0057): what YAML
+ * The types a plugin's property type may store as: what YAML
  * holds as Obsidian and other tools read it, which shows without the plugin.
  */
 export const storedTypes = ["text", "number", "checkbox", "date", "url", "multiSelect"] as const;
@@ -48,7 +48,7 @@ export function isPluginPropertyType(type: string): type is PluginPropertyType {
 }
 
 /**
- * What a rollup works out from its related rows' values (ADR 0019): how
+ * What a rollup works out from its related rows' values: how
  * many rows, how many have a value, a sum, an average, the least or most,
  * and the earliest or latest date.
  */
@@ -98,7 +98,7 @@ export interface PropertyDefinition {
   readonly key: string;
   /** Its type; for a plugin's type, the app's type it stores as. */
   readonly type: PropertyType;
-  /** The plugin's type it is, stored as `type`, which shows without the plugin (ADR 0057). */
+  /** The plugin's type it is, stored as `type`, which shows without the plugin. */
   readonly plugin?: PluginPropertyType;
   /** The options of a select or multi-select property, in order. */
   readonly options?: readonly SelectOption[];
@@ -106,7 +106,7 @@ export interface PropertyDefinition {
   readonly relation?: { readonly database: NoteId; readonly backlink?: string };
   /** For a rollup: what it works out, never written to the rows. */
   readonly rollup?: Rollup;
-  /** For a formula: its expression, worked out for each row and never written (ADR 0020). */
+  /** For a formula: its expression, worked out for each row and never written. */
   readonly formula?: string;
 }
 

@@ -1,4 +1,4 @@
-// A note's history on this device (ADR 0041): the text a write replaces is
+// A note's history on this device: the text a write replaces is
 // kept as a version when the last is ten minutes old, listed the latest
 // first, and deleted once older than the days the device keeps them.
 import { describe, expect, it } from "vitest";

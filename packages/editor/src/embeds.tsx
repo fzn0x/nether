@@ -129,7 +129,7 @@ function FileContent(props: FileProps) {
         />
       );
     case "pdf":
-      // The app draws PDFs itself where it can (ADR 0067); else the webview's
+      // The app draws PDFs itself where it can; else the webview's
       // own viewer shows them where it has one, and WebKitGTK has none.
       if (files?.pdf !== undefined) return files.pdf(link, part);
       return navigator.pdfViewerEnabled ? (

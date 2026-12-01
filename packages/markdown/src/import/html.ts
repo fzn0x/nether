@@ -1,4 +1,4 @@
-// Web pages (ADR 0030): each page a note, named by its title, its text as
+// Web pages: each page a note, named by its title, its text as
 // Markdown, read by the syntax-tree project's HTML tools as Nether reads
 // Markdown: headings, paragraphs, lists, quotes, tables, links, images,
 // code and emphasis. Scripts, styles and the page's head are not text a

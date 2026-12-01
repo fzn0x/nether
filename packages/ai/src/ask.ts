@@ -1,4 +1,4 @@
-// Asking your notes (ADR 0075): the request that asks a model a question
+// Asking your notes: the request that asks a model a question
 // from numbered passages of the user's notes, and the answer read back with
 // its citations, each a passage's number in square brackets. A number that
 // names no passage sent is the model's own, and reads as unverified.

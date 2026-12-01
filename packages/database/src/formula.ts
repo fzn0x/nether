@@ -1,4 +1,4 @@
-// Formulas (ADR 0020): expressions worked out for each row when a view
+// Formulas: expressions worked out for each row when a view
 // shows it, never written to a row's file. The language is read by its own
 // parser and run by its own interpreter over a fixed set of operators,
 // functions and methods, so a formula can reach nothing but the row's

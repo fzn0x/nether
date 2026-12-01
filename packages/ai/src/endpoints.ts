@@ -1,5 +1,5 @@
 // Where each API's calls go, and what a request to it carries, in one place:
-// the adapters send by it, and the server's relay (ADR 0070) sends only the
+// the adapters send by it, and the server's relay sends only the
 // calls it names, with the key in the API's own header.
 import type { ProviderKind } from "./types.ts";
 

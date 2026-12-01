@@ -1,5 +1,5 @@
 // A note read again from its file, matched to the note Nether knows, and
-// another app's edit merged into it (ADR 0003). A file holds a block's ID
+// another app's edit merged into it. A file holds a block's ID
 // only where something links to the block, so a fresh read gives most
 // blocks new IDs: matching them by content keeps the IDs that the note's
 // document, links and comments know. The merge then applies, block by
@@ -250,7 +250,7 @@ export function mergeBlocks(
  * Merges another app's edit to a note's properties, key by key, as the
  * blocks merge: `base` as Nether last wrote or read them, `ours` now, and
  * `theirs` in the file now. A key one side changed, added or removed takes
- * that change; one both changed keeps ours, as ADR 0003 has every device
+ * that change; one both changed keeps ours, as the sync has every device
  * keep the same one of the two values. The file's order comes first, then
  * keys only ours has.
  */

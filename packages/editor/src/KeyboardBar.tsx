@@ -1,4 +1,4 @@
-// The bar above the on-screen keyboard on a phone (ADR 0087): what a
+// The bar above the on-screen keyboard on a phone: what a
 // keyboard's shortcuts and the block handle do on a desktop, as buttons a
 // finger reaches. It inserts a block or a link, marks text bold, italic or
 // as code, makes lists, indents them, moves the block with the caret up or

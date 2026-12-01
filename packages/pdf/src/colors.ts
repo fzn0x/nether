@@ -1,4 +1,4 @@
-// Highlight colors, as PDF++ writes them in a link's `&color=` (ADR 0062):
+// Highlight colors, as PDF++ writes them in a link's `&color=`:
 // a name of its palette, whatever its case, or `r,g,b`. Nether offers
 // PDF++'s four default names, and writes them in lower case.
 

@@ -1,7 +1,7 @@
 // A note back to Markdown. Given the source it was parsed from, every block
 // whose content did not change keeps its exact bytes, and so do the blank
 // lines between blocks that stayed side by side; only the rest is written
-// anew (ADR 0003).
+// anew.
 import type { BlockId, ContentBlock, NoteId } from "@nether/core";
 import { writeFrontmatter } from "./frontmatter.ts";
 import type { MarkdownNote } from "./parse.ts";

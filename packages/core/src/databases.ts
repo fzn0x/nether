@@ -1,6 +1,6 @@
 // Databases: a note with a schema, whose rows are the notes under it. Views
 // show the rows as a table, board, calendar, timeline, gallery or list, or
-// in a layout a plugin adds, named `plugin-id/layout` (ADR 0056).
+// in a layout a plugin adds, named `plugin-id/layout`.
 import { ModelError } from "./errors.ts";
 import { type ViewId, readViewId } from "./ids.ts";
 import { type JsonObject, type JsonValue, readJson, readJsonObject } from "./json.ts";
@@ -96,7 +96,7 @@ export interface View {
 }
 
 /**
- * A rule of a database (ADR 0072): when a row's property becomes a value,
+ * A rule of a database: when a row's property becomes a value,
  * from another, the rule sets others. It is Nether's own; no other app
  * runs it.
  */

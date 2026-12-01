@@ -1,4 +1,4 @@
-// The vault document (ADR 0037): the one Yjs document per workspace that
+// The vault document: the one Yjs document per workspace that
 // lists its notes, each note's ID to its path, so a note made, moved or
 // removed on one device is made, moved or removed on the others. A note's
 // text is in its own document. A device knows what it and the server last

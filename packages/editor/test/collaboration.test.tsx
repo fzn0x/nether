@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Others editing a note at once (ADR 0043): two editors on two copies of a
+// Others editing a note at once: two editors on two copies of a
 // note's document, their updates and awareness passed between them as a
 // server would, each showing the other's caret with their name.
 import { act } from "react";

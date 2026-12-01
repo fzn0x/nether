@@ -1,4 +1,4 @@
-// The services connections reach, as far as these parts of ADR 0090 build
+// The services connections reach, as far as Nether builds
 // them: ICS feeds, CalDAV, GitHub, Google and Slack. Each says how a connection to it is
 // made from what the person types, and how the app checks one before
 // keeping it, and learns whom it acts as.

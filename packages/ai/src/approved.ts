@@ -1,4 +1,4 @@
-// Approved endpoints (ADR 0086): the addresses a server's admin locks AI
+// Approved endpoints: the addresses a server's admin locks AI
 // to, and whether a provider's address is one of them. The server's relay
 // and the apps compare by these same rules.
 

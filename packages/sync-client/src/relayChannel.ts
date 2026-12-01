@@ -1,4 +1,4 @@
-// Syncing an encrypted workspace through the server's relay (ADR 0038). The
+// Syncing an encrypted workspace through the server's relay. The
 // server keeps each document's updates in order without reading them, so
 // the client does what Hocuspocus does for the others:
 //
@@ -356,12 +356,12 @@ export class RelayChannel implements Channel {
     return this.#ready;
   }
 
-  /** An encrypted workspace's notes sync in rounds, for now (ADR 0043). */
+  /** An encrypted workspace's notes sync in rounds, for now. */
   live(): undefined {
     return undefined;
   }
 
-  /** An encrypted workspace has General alone (ADR 0042): its vault document syncs from the start. */
+  /** An encrypted workspace has General alone: its vault document syncs from the start. */
   vaults(): void {
     // Nothing to add or let go.
   }

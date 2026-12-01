@@ -1,4 +1,4 @@
-// Buttons (ADR 0072): a `meta-bind-button` code block, in Meta Bind's own
+// Buttons: a `meta-bind-button` code block, in Meta Bind's own
 // syntax, read into what the button shows and the actions it runs. What
 // Nether does not run is named, so the button can say so and run none of
 // its actions.

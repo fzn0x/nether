@@ -1,4 +1,4 @@
-// What a provider is to the app (ADR 0068): one interface, streaming chat
+// What a provider is to the app: one interface, streaming chat
 // and embeddings, whichever API is behind it.
 
 /**

@@ -1,4 +1,4 @@
-// Writing assist (ADR 0069): what the app asks a model to do with a
+// Writing assist: what the app asks a model to do with a
 // selection's Markdown, and the reply made ready to go into the note.
 import type { ChatRequest } from "./types.ts";
 

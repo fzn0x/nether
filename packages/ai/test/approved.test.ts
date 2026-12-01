@@ -1,4 +1,4 @@
-// Approved endpoints (ADR 0086): how an address is compared, and which
+// Approved endpoints: how an address is compared, and which
 // provider addresses an approved endpoint allows.
 import { describe, expect, it } from "vitest";
 import { endpointOf, isApproved } from "../src/approved.ts";

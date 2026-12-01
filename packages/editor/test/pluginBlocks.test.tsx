@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Plugins' blocks (ADR 0055): a plugin block shows as the app has its
+// Plugins' blocks: a plugin block shows as the app has its
 // plugin show it, and changes what it holds as an edit of the note; the
 // slash menu inserts plugins' code blocks and blocks.
 import type { BlockId, ContentBlock, JsonObject } from "@nether/core";

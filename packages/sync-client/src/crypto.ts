@@ -1,4 +1,4 @@
-// The cryptography of encrypted workspaces (ADR 0038), with libsodium:
+// The cryptography of encrypted workspaces, with libsodium:
 //
 // - an account's X25519 key pair, its private key in a box that a key from
 //   its 24-word recovery phrase (BIP39's English list) opens;
