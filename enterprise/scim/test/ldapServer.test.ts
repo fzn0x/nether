@@ -1,4 +1,4 @@
-// The LDAP pull against a real directory (ADR 0085): the OpenLDAP of
+// The LDAP pull against a real directory: the OpenLDAP of
 // test/ldap/, with the memberof and refint overlays, reached by ldaps://
 // and by StartTLS with the authority pasted, a wrong authority and a wrong
 // fingerprint refused; 2,500 people read in pages; a renamed entry kept by

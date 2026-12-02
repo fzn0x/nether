@@ -1,4 +1,4 @@
-// Audit logs (ADR 0081): nothing while the feature is off; then every
+// Audit logs: nothing while the feature is off; then every
 // sign-in, permission change, share, export and deletion, recorded in the
 // transaction of its change as the next row of a chain that a changed or
 // missing row breaks; searched by instance admins, purged when old, with

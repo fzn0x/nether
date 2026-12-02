@@ -1,4 +1,4 @@
-// Accounts that sign in no more (ADR 0085). A directory that provisions
+// Accounts that sign in no more. A directory that provisions
 // accounts deactivates one it no longer lists, and reactivates it when it
 // does again; core enforces it whether that feature is on or off, so
 // turning the feature off never brings an account back. A deactivated
@@ -134,7 +134,7 @@ export async function reactivateAccount(
 }
 
 /**
- * Keeps that the server saw an account's address proved now (ADR 0089): by
+ * Keeps that the server saw an account's address proved now: by
  * a sign-in with an email code, a provider that vouches for it, a directory
  * that manages the account, or an invitation that named it. With `email`,
  * only while it is the account's own address.

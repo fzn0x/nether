@@ -2,14 +2,14 @@
 // the process (PGlite), the web app's build at `/`, email kept for the tests
 // to read, an OpenID Connect provider standing in for single sign-on, and a
 // model on the loopback address that answers as an OpenAI-compatible API,
-// which the server's AI relay may reach (ADR 0070); and a second server, not
+// which the server's AI relay may reach; and a second server, not
 // set up yet. Beside them, on its own port, what the tests ask of it: the
 // emails sent, a new person in the workspace, the provider's sign-in, done
 // as the provider's own page would, the requests the model heard, the
 // second server's setup code, and TXT records for sites' custom domains,
-// which the server looks up here instead of in DNS (ADR 0077); and an ICS
-// feed with an event today, which the integrations' relay may reach (ADR
-// 0090). Run by Playwright: node e2e/server.ts
+// which the server looks up here instead of in DNS; and an ICS
+// feed with an event today, which the integrations' relay may reach.
+// Run by Playwright: node e2e/server.ts
 import { mkdtemp } from "node:fs/promises";
 import { type IncomingMessage, createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -39,7 +39,7 @@ const url = `http://127.0.0.1:${String(port)}`;
 const password = "a long password";
 
 const provider = await startProvider();
-// A SAML identity provider, for single sign-on through the console's providers (ADR 0080).
+// A SAML identity provider, for single sign-on through the console's providers.
 const idp = new TestIdp();
 
 // The model: each chat completion answers "Fixed: " and the last message's
@@ -60,7 +60,7 @@ const model = createServer((request, response) => {
     const content = messages.at(-1)?.content;
     const last = typeof content === "string" ? content : "";
     const asked = /<text>\n([\s\S]*)\n<\/text>/.exec(last)?.[1] ?? "";
-    // A question asked of the notes (ADR 0075) gets its first passage back, cited.
+    // A question asked of the notes gets its first passage back, cited.
     const passage = /<passage>\n([\s\S]*?)\n<\/passage>/.exec(last)?.[1];
     const chunk = (content: string) =>
       `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`;
@@ -107,7 +107,7 @@ const app = await buildApp(
     NETHER_SIGN_IN_TRIES_ADDRESS: "300",
     // Single sign-on's providers may be on this machine, as Keycloak is in CI.
     NETHER_SSO_PRIVATE: "loopback",
-    // And the connections' services, as the feed here (ADR 0090).
+    // And the connections' services, as the feed here.
     NETHER_INTEGRATIONS_PRIVATE: "loopback",
     // This machine stands as the proxy: each person made accepts from an address of their own.
     NETHER_TRUST_PROXY: "loopback",
@@ -118,7 +118,7 @@ const app = await buildApp(
     mailer,
     resolveTxt,
     blobs: new DiskBlobs(await mkdtemp(join(tmpdir(), "nether-web-e2e-"))),
-    // As the image has them: each off until the console turns it on (ADR 0079).
+    // As the image has them: each off until the console turns it on.
     enterpriseModules: [
       adminModule,
       policiesModule,

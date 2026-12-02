@@ -1,6 +1,6 @@
 // Nether's editor schema on TipTap: every block type of the core model has a
 // node, so a note opens without losing anything, and every block node holds
-// the block's stable ID (ADR 0002). Blocks without editing of their own yet,
+// the block's stable ID. Blocks without editing of their own yet,
 // such as embeds and raw Markdown, show as cards until their views arrive.
 import { type BlockId, type LinkTarget, newBlockId } from "@nether/core";
 import {

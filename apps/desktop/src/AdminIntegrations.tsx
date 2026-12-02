@@ -1,4 +1,4 @@
-// The admin console's Integrations section (ADR 0090): the organization's
+// The admin console's Integrations section: the organization's
 // own OAuth apps at the services Nether's integrations reach, GitHub,
 // Google and Slack, each its client's ID, its secret, written and never shown again,
 // and, for GitHub, its address, github.com's or an Enterprise Server's;

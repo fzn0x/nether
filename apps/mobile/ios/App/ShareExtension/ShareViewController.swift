@@ -1,4 +1,4 @@
-// Nether's share extension on iOS (ADR 0087): a small native sheet in other
+// Nether's share extension on iOS: a small native sheet in other
 // apps' share sheets, showing what is shared, the vault it goes to, and
 // Save. It loads no WebView, as an extension has little memory. Save keeps
 // the capture, with a copy of each file, in the inbox of the App Group the

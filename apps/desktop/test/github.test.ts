@@ -1,4 +1,4 @@
-// The GitHub plugin (ADR 0090) on answers shaped as the examples of
+// The GitHub plugin on answers shaped as the examples of
 // GitHub's published OpenAPI description: an issue, a pull request open,
 // a draft and merged, a repository's issues list holding both, a search,
 // a refused token and a spent rate limit; links to github.com and to an

@@ -1,4 +1,4 @@
-// A SCIM group as Nether keeps it (ADR 0085): its displayName, unique in
+// A SCIM group as Nether keeps it: its displayName, unique in
 // its directory, its externalId, and its members, each an account the
 // directory manages. A `POST` or `PUT` gives the whole group; a `PATCH`
 // applies every operation, in both providers' forms, or none: Okta's

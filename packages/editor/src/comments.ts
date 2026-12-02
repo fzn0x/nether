@@ -1,6 +1,6 @@
-// A note's comments (ADR 0044): threads in a document of their own beside
+// A note's comments: threads in a document of their own beside
 // the note's, each on a range of the note's text, holding its comments in
-// the order they were made, with the people each mentions (ADR 0045).
+// the order they were made, with the people each mentions.
 // Whoever may comment starts threads, replies, and resolves and reopens
 // them; each person edits and deletes their own, which the app sees to, as
 // the server cannot read inside a document.

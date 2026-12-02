@@ -1,6 +1,6 @@
 name: Helm chart
 
-# The chart's checks (ADR 0082), on every change to it: lint, render each
+# The chart's checks, on every change to it: lint, render each
 # example of values, and validate what it renders against Kubernetes'
 # schemas, the oldest the chart supports and the newest.
 on:

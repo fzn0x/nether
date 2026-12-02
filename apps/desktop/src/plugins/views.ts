@@ -1,4 +1,4 @@
-// The views plugins add (ADR 0055), each `plugin-id:view`, which fill a
+// The views plugins add, each `plugin-id:view`, which fill a
 // pane: of the files with one of their extensions, opened in a tab as a
 // note is, or of their own, opened by a command. A plugin's code loads
 // when one of its views first shows.

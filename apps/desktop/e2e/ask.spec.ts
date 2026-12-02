@@ -1,4 +1,4 @@
-// Asking your notes (ADR 0075), in the desktop app's preview: the Ask tab
+// Asking your notes, in the desktop app's preview: the Ask tab
 // shows only once a provider is set up, says where a question goes, sends
 // it with passages of the notes the vault's search finds, and shows each
 // citation as a link that opens its note, an invented one as unverified.

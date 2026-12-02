@@ -1,5 +1,5 @@
 // How the app names where an AI provider is, so the user knows where text
-// goes before it is sent (ADR 0068). Loaded with the AI tab and the assist.
+// goes before it is sent. Loaded with the AI tab and the assist.
 import { hostOf, isLocal } from "@nether/ai";
 import { t } from "./messages.ts";
 import type { AIProvider } from "./mygo.ts";

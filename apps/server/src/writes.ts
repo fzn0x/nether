@@ -1,4 +1,4 @@
-// Writing through the public API (ADR 0059): making notes and database
+// Writing through the public API: making notes and database
 // rows, replacing a note's Markdown, and sending a note to the trash. Each
 // write goes through Hocuspocus, by a direct connection to the document,
 // as the server's own edits of vault documents do, so editors with the note
@@ -240,7 +240,7 @@ export function registerWrites(
   /**
    * Makes a note at a path: its document from the Markdown, its unit's
    * record, then its line in its unit's vault document, where the apps
-   * hear of it and fetch it as a note made elsewhere (ADR 0037).
+   * hear of it and fetch it as a note made elsewhere.
    */
   async function make(
     caller: ApiCaller,
@@ -254,7 +254,7 @@ export function registerWrites(
     if (!writesAt(reached.levels.get(unit))) return [403, noWrite];
     const markdown = await markdownReader();
     // One make of a workspace at a time, on every node, so two makes of one
-    // path go one after the other (ADR 0082). One in a unit also holds the
+    // path go one after the other. One in a unit also holds the
     // unit's lock, taken second on the same connection: a page's unit
     // dropped meanwhile, as when the page stops being shared on its own,
     // would leave the note listed nowhere (#179). Such a make waits, and is
@@ -328,7 +328,7 @@ export function registerWrites(
 
   /**
    * The answer to a write that made or changed a note: the note, as reading
-   * gives it. Where the workspace's data policy keeps its text (ADR 0088),
+   * gives it. Where the workspace's data policy keeps its text,
    * only where the note is and when it changed.
    */
   async function written(reached: Reached, id: string, userId: string) {
@@ -424,7 +424,7 @@ export function registerWrites(
           notes.delete(key);
           return true;
         },
-        // Told of as the vault document is stored (ADR 0081), with the token it came with.
+        // Told of as the vault document is stored, with the token it came with.
         {
           ...originOf(request),
           token: caller.token === null ? null : { id: caller.token.id, name: caller.token.name },

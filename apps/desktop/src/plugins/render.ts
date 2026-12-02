@@ -1,4 +1,4 @@
-// Shows a view a plugin from a vault draws in its worker (ADR 0063): the
+// Shows a view a plugin from a vault draws in its worker: the
 // page builds, in a shadow root on the app's element, only the elements,
 // attributes and styles it allows, from the changes the worker sends, and
 // sends back the events the plugin listens for. Anything it does not

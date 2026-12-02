@@ -1,4 +1,4 @@
-// Custom domains for published sites (ADR 0077): a site claims a domain,
+// Custom domains for published sites: a site claims a domain,
 // and holds it once a TXT record at _nether-site.<domain> has the value the
 // server gave for that claim, which only whoever controls the domain's DNS
 // can write. Requests whose host is a domain a site holds are that site's.

@@ -1,4 +1,4 @@
-// Failover with two processes (ADR 0082): two nodes of one server, each a
+// Failover with two processes: two nodes of one server, each a
 // process of its own with the `ha` module, share PostgreSQL and Valkey,
 // behind small TCP proxies that send each connection to a node that is up,
 // the laptop's preferring the first node and the phone's the second. Both

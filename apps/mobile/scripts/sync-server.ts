@@ -1,4 +1,4 @@
-// A Nether server for the Android app's smoke test (ADR 0087): PostgreSQL in
+// A Nether server for the Android app's smoke test: PostgreSQL in
 // the process (PGlite), on this machine's loopback address, which the
 // emulator reaches as 10.0.2.2. Ada sets it up with a password and the
 // workspace Team, which holds a note made through the API. Once it listens,

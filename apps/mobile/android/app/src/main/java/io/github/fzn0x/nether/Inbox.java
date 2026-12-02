@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What the share sheet hands the app on Android (ADR 0087), kept in the
+ * What the share sheet hands the app on Android, kept in the
  * app's cache until the page files it as a note or drops it: each share a
  * folder named by its ID, holding a copy of each file shared and
  * {@code capture.properties}, its text, title and files. A share is made in

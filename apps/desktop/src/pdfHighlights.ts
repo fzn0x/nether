@@ -1,6 +1,6 @@
-// A PDF's highlights in the vault (ADR 0061): the callouts that link to a
+// A PDF's highlights in the vault: the callouts that link to a
 // passage of it, in whatever notes hold them, found through the link
-// index, with every other link to a passage of it (ADR 0062); and adding,
+// index, with every other link to a passage of it; and adding,
 // commenting on, coloring and removing a highlight, each a write of its
 // note, read again and written again when another app changed it meanwhile.
 import { type BlockId, type ContentBlock, type NoteId, newBlockId, walkBlocks } from "@nether/core";

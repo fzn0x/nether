@@ -13,7 +13,7 @@ spec:
   selector:
     matchLabels:
       {{- include "nether.selector" . | nindent 6 }}
-  # One new node up and ready before an old one stops (ADR 0082).
+  # One new node up and ready before an old one stops.
   strategy:
     type: RollingUpdate
     rollingUpdate:

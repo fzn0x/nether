@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const ci = process.env.CI !== undefined;
 
 // The page runs in Chromium here, as in WebView2. Desktop-only behavior is
-// tested on the Go side. The phone's layout (ADR 0087) runs on phones'
+// tested on the Go side. The phone's layout runs on phones'
 // viewports with touch: Chromium as a Pixel 7, as Android's WebView is, and
 // WebKit as an iPhone 15, as iOS's is.
 export default defineConfig({

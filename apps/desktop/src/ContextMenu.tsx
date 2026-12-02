@@ -57,7 +57,7 @@ export function ContextMenu(props: {
   // What had the focus when the menu opened, which has it again when Escape closes it.
   const [opener] = useState(() => document.activeElement);
   const [place, setPlace] = useState(at);
-  // On a phone, a menu is a sheet along the bottom of the window, where a thumb reaches it (ADR 0087).
+  // On a phone, a menu is a sheet along the bottom of the window, where a thumb reaches it.
   const [sheet] = useState(() => matches(phoneQuery));
 
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];

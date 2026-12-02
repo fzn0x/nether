@@ -1,4 +1,4 @@
-/* The share extension's sheet (ADR 0087). */
+/* The share extension's sheet. */
 "title" = "Save to Nether";
 "note" = "Note";
 "link" = "Link";

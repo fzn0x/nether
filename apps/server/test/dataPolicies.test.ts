@@ -1,4 +1,4 @@
-// Data policies (ADR 0088), as the server enforces them while the `policies`
+// Data policies, as the server enforces them while the `policies`
 // feature is on: share links that only view or open nothing, published
 // sites not served, and the public API keeping a workspace's text; each
 // workspace's policy its own where an instance admin set it apart, and what

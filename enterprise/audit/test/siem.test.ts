@@ -1,4 +1,4 @@
-// Sending the audit log to a SIEM (ADR 0081): by a webhook, signed as
+// Sending the audit log to a SIEM: by a webhook, signed as
 // Standard Webhooks has it, to an address on the server's own network; by
 // syslog over TLS, RFC 5424 framed by its length, trusted by a certificate
 // authority or a pinned fingerprint. Every event in order, from where each

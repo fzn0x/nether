@@ -1,4 +1,4 @@
-// Highlights as Markdown (ADR 0061): a callout of Obsidian's `quote` kind
+// Highlights as Markdown: a callout of Obsidian's `quote` kind
 // whose title is a link to the passage, as Copy link to selection writes
 // it; its first paragraph the words highlighted, and what follows the
 // comment. Read from a note's blocks, made, commented and removed there.
@@ -31,7 +31,7 @@ export interface Highlight {
   readonly id: BlockId;
   /** The PDF its link names, as written: `paper.pdf`, `Papers/paper.pdf`. */
   readonly target: string;
-  /** Its passage of words, or its box for a highlight of an area (ADR 0067). */
+  /** Its passage of words, or its box for a highlight of an area. */
   readonly passage: PdfMarked;
   /** The words highlighted; none for an area. */
   readonly words: string;

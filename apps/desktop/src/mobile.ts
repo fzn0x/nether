@@ -1,4 +1,4 @@
-// The mobile apps' own plugin (ADR 0087), `NetherVaults`, in apps/mobile:
+// The mobile apps' own plugin, `NetherVaults`, in apps/mobile:
 // Java on Android and Swift on iOS, what Go is on the desktop. It keeps the
 // list of vaults on the phone, and of the servers signed in to, without
 // their tokens, and does to each vault's folder only what needs the disk:

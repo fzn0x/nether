@@ -1,6 +1,6 @@
 // The sidebar's search: words, "phrases", -exclusions and filters by tag,
 // path and property, each note found with the text around a match. While
-// search by meaning is on for the vault (ADR 0074), it can search by
+// search by meaning is on for the vault, it can search by
 // meaning instead, when Enter is pressed, since each search asks the
 // provider: each note found by its closest passage, which opens at its
 // heading. Filters apply to both.

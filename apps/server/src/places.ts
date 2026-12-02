@@ -1,4 +1,4 @@
-// What a role may do in a workspace (ADR 0089): ten settings, which each of
+// What a role may do in a workspace: ten settings, which each of
 // the four built-in roles fixes to what it has always given, and a custom
 // role, a workspace's own, sets from a base. Every check of what an account
 // may do in a workspace reads them through `placeOf`, never a role's name,
@@ -241,7 +241,7 @@ export async function customRoleOf(
   return rows[0] === undefined ? undefined : customRoleOfRow(rows[0]);
 }
 
-/** Whether advanced permissions hold now: the `permissions` feature's switch (ADR 0089). */
+/** Whether advanced permissions hold now: the `permissions` feature's switch. */
 export class Permissions {
   readonly #on: (db?: Queryable) => Promise<boolean>;
 

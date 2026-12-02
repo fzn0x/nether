@@ -1,4 +1,4 @@
-// Notifications (ADR 0045): a mention tells those who may open the note,
+// Notifications: a mention tells those who may open the note,
 // in the app and by email, and no one else; only those who may comment
 // mention; an encrypted workspace's notifications carry no text; emails
 // can be turned off; and notifications are kept 90 days.

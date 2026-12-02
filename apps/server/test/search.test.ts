@@ -1,4 +1,4 @@
-// Workspace search (ADR 0050): a note's text, tags and properties read from
+// Workspace search: a note's text, tags and properties read from
 // its Yjs state; the index kept as notes and vault documents are stored;
 // queries with words, prefixes, phrases, exclusions and filters; and only
 // the notes of the units an account may open, in workspaces the server can

@@ -1,4 +1,4 @@
-// The console's routes for the audit log's destinations (ADR 0081), and the
+// The console's routes for the audit log's destinations, and the
 // sending that runs on every node: up to five an instance admin adds, each
 // syslog or a webhook, beside one of each the environment may pin. Adding,
 // changing or removing one is recorded, by its kind and its address, never

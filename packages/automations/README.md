@@ -1,7 +1,6 @@
 # @nether/automations
 
-Buttons and database triggers
-([ADR 0072](../../docs/adr/0072-buttons-are-meta-bind-button-blocks-and-triggers-are-schema-rules-run-where-the-change-is-made.md)):
+Buttons and database triggers:
 what a block or a rule says, read and checked, for the app to run. It
 runs nothing itself.
 

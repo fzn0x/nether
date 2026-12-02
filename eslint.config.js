@@ -18,7 +18,6 @@ export default defineConfig(
     "**/playwright-report/",
     "**/test-results/",
     "apps/desktop/src/mygo.ts",
-    "docs/adr/0002-editor-spike/",
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -46,9 +45,9 @@ export default defineConfig(
   },
   {
     // Enterprise features plug in through extension points; nothing
-    // outside enterprise/ may depend on them (docs/requirements.md#editions).
+    // outside enterprise/ may depend on them, so an admin can leave them off.
     // The web app's end-to-end server is the one exception: it runs the
-    // server with the modules, as the image does (ADR 0079).
+    // server with the modules, as the image does.
     ignores: ["enterprise/**", "apps/web/e2e/server.ts"],
     rules: {
       "no-restricted-imports": [
@@ -67,7 +66,7 @@ export default defineConfig(
   },
   {
     // Nether's integrations are built-in plugins that run apart, written
-    // only against the public SDK, so they prove it (ADR 0090): nothing of
+    // only against the public SDK, so they prove it: nothing of
     // the app's, and no package of the repository but the SDK.
     files: [
       "apps/desktop/src/plugins/calendar/**",

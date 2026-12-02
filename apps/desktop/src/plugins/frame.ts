@@ -1,4 +1,4 @@
-// Opens a plugin's sandboxed frame (ADR 0058): a hidden frame of the app's
+// Opens a plugin's sandboxed frame: a hidden frame of the app's
 // own page for it, with no `allow-same-origin`, so its origin is opaque,
 // and a policy of its own that reaches the network only for a plugin
 // approved for it. Once the frame says it is there, it gets the plugin's

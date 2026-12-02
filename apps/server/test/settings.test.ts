@@ -1,4 +1,4 @@
-// The security settings (ADR 0084): the sessions' lengths, the sign-in
+// The security settings: the sessions' lengths, the sign-in
 // limits and email codes, each the console's unless the environment pins
 // it; and the server keeping to them, at once for sessions.
 import { afterEach, describe, expect, it } from "vitest";

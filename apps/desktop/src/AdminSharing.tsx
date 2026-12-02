@@ -1,4 +1,4 @@
-// The console's sharing domains, with advanced permissions on (ADR 0089): the
+// The console's sharing domains, with advanced permissions on: the
 // domains every workspace shares within, and workspaces set apart with
 // domains of their own, or with none, to share with anyone. An instance
 // admin's domains hold over a workspace's owners'. Published sites stay

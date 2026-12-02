@@ -1,4 +1,4 @@
-// A directory's groups (ADR 0085): pushed as Okta and Entra ID document
+// A directory's groups: pushed as Okta and Entra ID document
 // it, mapped to workspaces on the console, and the places they give
 // settled as their members and mappings change, in one transaction per
 // request, the accounts whose place changed disconnected after it.

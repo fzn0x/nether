@@ -1,11 +1,11 @@
-// Writing assist beside a note (ADR 0069): it names the provider the text
+// Writing assist beside a note: it names the provider the text
 // goes to before anything is sent, offers what to do with the text, streams
 // the reply into a preview, and puts it in the note only when the user says
 // so, in the text's place or after it, as one edit one undo takes out.
 // Before each request it asks the workspace's server whether AI may run,
 // and sends as the backend says: to the provider with its key from the
-// keychain in the desktop app, through the server's relay in the web app
-// (ADR 0070), which names the server too.
+// keychain in the desktop app, through the server's relay in the web app,
+// which names the server too.
 import {
   AiError,
   type AssistAction,

@@ -1,4 +1,4 @@
-// A workspace's sharing domains, as the apps read them (ADR 0089): while a
+// A workspace's sharing domains, as the apps read them: while a
 // workspace has domains, the apps refuse before sending what the server
 // would refuse, an invitation or a grant to an address outside them, and
 // mark the people outside them. A domain matches exactly.

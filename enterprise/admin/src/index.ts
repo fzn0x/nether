@@ -1,7 +1,7 @@
-// The admin console's pages beyond its features' switches (ADR 0079): the
+// The admin console's pages beyond its features' switches: the
 // `admin` enterprise feature. The server's usage, counted from its database
 // when asked; its workspaces, whose members' roles an instance admin may
-// set (ADR 0083); and its security settings (ADR 0084). The Features page
+// set; and its security settings. The Features page
 // is the server's own, in every build.
 import { serverVersion } from "@nether/server/src/app.ts";
 import type { Database } from "@nether/server/src/db.ts";
@@ -44,7 +44,7 @@ const roleBody = {
   additionalProperties: false,
   properties: {
     role: { type: "string", enum: roles },
-    // A custom role of the workspace on `role` as its base (ADR 0089).
+    // A custom role of the workspace on `role` as its base.
     customRole: { type: ["string", "null"], pattern: uuidField.pattern },
   },
 } as const;
@@ -203,7 +203,7 @@ export const adminModule: EnterpriseModule = {
       },
       async (request, reply) => {
         try {
-          // Recorded with each setting that changed, from and to (ADR 0081).
+          // Recorded with each setting that changed, from and to.
           await security.set(request.body, (tx, changed) =>
             events.emit(
               tx,

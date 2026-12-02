@@ -1,4 +1,4 @@
-// Notifications (ADR 0045): a member mentioned in a note's comments is told
+// Notifications: a member mentioned in a note's comments is told
 // in the app, and by email when the server can send it and they have not
 // turned it off. The server cannot read an encrypted workspace's comments,
 // so the client that sends a comment names the people it mentions; the
@@ -198,7 +198,7 @@ export function registerNotifications(
           id: readText(row, "id"),
           name: readText(row, "name"),
           email: readText(row, "email"),
-          // A deactivated account gets no mail (ADR 0085).
+          // A deactivated account gets no mail.
           emailed: readBoolean(row, "email_notifications") && !readBoolean(row, "deactivated"),
         });
       }

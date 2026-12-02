@@ -1,4 +1,4 @@
-// A plugin's block in a note open in the app (ADR 0055): its plugin's view,
+// A plugin's block in a note open in the app: its plugin's view,
 // mounted in an element of its own, given what the block holds and told
 // again as that changes. What the view changes the block to is an edit of
 // the note. A plugin's code loads with the first of its blocks shown.

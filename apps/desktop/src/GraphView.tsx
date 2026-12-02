@@ -1,4 +1,4 @@
-// The graph view (ADR 0025): the vault's notes as dots and their links as
+// The graph view: the vault's notes as dots and their links as
 // lines, drawn by Sigma with WebGL so ten thousand notes still move
 // smoothly, and laid out by ForceAtlas2 in a worker, away from typing. It
 // shows every note, or those around the open note; a filter in search's

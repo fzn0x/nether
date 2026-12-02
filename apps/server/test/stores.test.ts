@@ -1,4 +1,4 @@
-// Stores across nodes (ADR 0082): a store merges with what is stored only
+// Stores across nodes: a store merges with what is stored only
 // when another node stored the document since this one read it, and its
 // open document then gets what it lacked; a store of a row no one else
 // changed reads no stored state. Making a note through the API takes a

@@ -1,5 +1,5 @@
 // The key and self-signed certificate Nether signs its SAML requests with,
-// and that providers encrypt their assertions to (ADR 0080). node:crypto
+// and that providers encrypt their assertions to. node:crypto
 // makes the key and signs, but writes no certificate, so this writes the
 // one fixed structure in DER: X.509 v3, RSA with SHA-256, a common name,
 // ten years, and the key's uses.

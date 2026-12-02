@@ -1,4 +1,4 @@
-// What a role may do in a workspace (ADR 0089), as the apps read it: ten
+// What a role may do in a workspace, as the apps read it: ten
 // settings, which each built-in role fixes and a workspace's custom role
 // sets from its base. The server gives an account's in /api/me, as `may`,
 // and decides every action; the apps offer only what it allows.

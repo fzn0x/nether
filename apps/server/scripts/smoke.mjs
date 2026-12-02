@@ -3,7 +3,7 @@
 // that /health answers and reports them all off, that /health/ready says it
 // takes work, and that a new server asks to be set up. Then it sends
 // SIGTERM, as Kubernetes does, and checks that the server drains, its
-// readiness answering 503, and exits cleanly (ADR 0082). On Windows, where
+// readiness answering 503, and exits cleanly. On Windows, where
 // SIGTERM ends a process at once, it stops it without that check. CI runs
 // this after the build, with a database: `pnpm --filter @nether/server smoke`.
 import { spawn } from "node:child_process";

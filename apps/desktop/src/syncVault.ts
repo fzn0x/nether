@@ -1,6 +1,6 @@
-// The vault as the sync engine sees it in the desktop app (ADR 0037): its
-// notes, the documents its open notes share with the editor, their comments
-// (ADR 0044), and its other files (ADR 0040). It loads with the engine, only
+// The vault as the sync engine sees it in the desktop app: its
+// notes, the documents its open notes share with the editor, their comments,
+// and its other files. It loads with the engine, only
 // for a vault linked to a workspace.
 import { type NoteId, newBlockId } from "@nether/core";
 import { documentBlocks, documentProperties } from "@nether/editor";

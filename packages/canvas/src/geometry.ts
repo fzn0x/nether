@@ -1,7 +1,7 @@
 // Where a canvas's things are: the point on each side of a node, the sides
 // an edge joins when its file names none, the curve it draws, what lies
 // under a point, the nodes a group holds, and the order the keyboard and
-// screen readers go through them (ADR 0051).
+// screen readers go through them.
 import type { CanvasEdge, CanvasNode, Side } from "./format.ts";
 
 export interface Point {

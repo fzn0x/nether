@@ -1,11 +1,11 @@
-// The plugins that come with the app (ADR 0055), which run in the page
+// The plugins that come with the app, which run in the page
 // until the sandbox lets others run apart. Nether's own features move here
 // as the plugin API grows to hold them. Each is a folder holding its
 // manifest, read at startup, and its code, loaded when first used. A
 // built-in plugin's version changes with what it does, not with the app's.
 // Their order is the order of their panels and slash menu entries. The
 // integrations come last: they run apart, in the sandbox, as a vault's
-// plugins do, and are off until a vault turns them on (ADR 0090).
+// plugins do, and are off until a vault turns them on.
 import assigned from "./assigned/manifest.json";
 import automations from "./automations/manifest.json";
 import backlinks from "./backlinks/manifest.json";

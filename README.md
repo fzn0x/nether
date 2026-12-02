@@ -160,8 +160,7 @@ pnpm --filter @nether/desktop dev       # the desktop app
 The server's [README](apps/server/README.md) shows how to run it from the
 repository. [CONTRIBUTING.md](CONTRIBUTING.md) has every check, how work
 is organized, and how commits are signed off. The
-[documentation](https://fzn0x.github.io/nether/) links the roadmap, the
-architecture and the design decisions.
+[architecture](docs/architecture.md) explains how Nether is built.
 
 ## Contributing
 

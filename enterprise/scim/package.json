@@ -2,7 +2,7 @@
   "name": "@nether/enterprise-scim",
   "version": "0.0.0",
   "private": true,
-  "description": "Provisioning: accounts and groups from a SCIM client or an LDAP directory, deactivated before they are removed (ADR 0085).",
+  "description": "Provisioning: accounts and groups from a SCIM client or an LDAP directory, deactivated before they are removed.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "exports": {

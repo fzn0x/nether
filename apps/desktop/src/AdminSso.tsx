@@ -1,4 +1,4 @@
-// The console's Single sign-on page (ADR 0080), while the `sso` feature is
+// The console's Single sign-on page, while the `sso` feature is
 // on: the server's SAML and OpenID Connect providers, the email domains
 // each is trusted for, what to give each provider, and a form to add or
 // change one; and what single sign-on requires: each provider's domains,

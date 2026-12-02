@@ -1,4 +1,4 @@
-// Exports and Send a copy on a phone (ADR 0087), through the system's share
+// Exports and Send a copy on a phone, through the system's share
 // sheet, which offers Save to Files, mail, or any app: there is no folder
 // to choose. The plugin's `NetherVaults` writes a ZIP from the vault's
 // files in the app's cache, as Go does on the desktop, so a vault's files

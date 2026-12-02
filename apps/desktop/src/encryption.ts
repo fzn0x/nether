@@ -1,4 +1,4 @@
-// Encrypted workspaces in the desktop app (ADR 0038): turning encryption on
+// Encrypted workspaces in the desktop app: turning encryption on
 // for an account, with its recovery phrase; unlocking it on another device
 // with the phrase; making an encrypted workspace; opening a workspace's key
 // to sync it; and sealing it for members who wait for it. The account's

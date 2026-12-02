@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Source mode where a note only reads (ADR 0089): CodeMirror shows the text
+// Source mode where a note only reads: CodeMirror shows the text
 // and takes no change, as below edit access the server takes none.
 import { act } from "react";
 import { createRoot } from "react-dom/client";

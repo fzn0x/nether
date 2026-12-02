@@ -1,4 +1,4 @@
-// What the phone hands the app (ADR 0087), as the page's `captures`: the
+// What the phone hands the app, as the page's `captures`: the
 // app icon's shortcuts, through @capawesome/capacitor-app-shortcuts, and
 // what the share sheet handed the plugin's `NetherInbox`. The shortcut that
 // started the app is kept by its plugin until the page listens, which it

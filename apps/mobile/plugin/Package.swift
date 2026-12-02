@@ -1,5 +1,5 @@
 // swift-tools-version: 5.9
-// The mobile apps' own Capacitor plugin on iOS (ADR 0087): `Vaults`, a
+// The mobile apps' own Capacitor plugin on iOS: `Vaults`, a
 // vault's folder on the phone in plain Foundation, with its tests; `Shares`,
 // the share extension's inbox in the App Group, which the extension compiles
 // too, and exports' ZIPs, with their tests; and `NetherPlugin`, the plugins

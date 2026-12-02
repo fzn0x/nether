@@ -1,4 +1,4 @@
-// Canvases (ADR 0051): a `.canvas` file in the tree opens in a tab beside
+// Canvases: a `.canvas` file in the tree opens in a tab beside
 // notes, its cards in reading order and its connections in words; it zooms,
 // fits and follows the file as another app changes it; a new one is made
 // from the File menu, and goes to the trash and back.

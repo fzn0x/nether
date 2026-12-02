@@ -1,4 +1,4 @@
-// Search by meaning (ADR 0074): off until it is turned on in the AI tab with
+// Search by meaning: off until it is turned on in the AI tab with
 // an OpenAI-compatible provider and its embedding model, sending nothing
 // before; then the vault's notes go to the model a passage at a time, and
 // the sidebar's search finds a note by what it is about, by its closest

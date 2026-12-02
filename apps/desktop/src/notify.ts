@@ -1,4 +1,4 @@
-// Mentions on their way to the server (ADR 0045): a comment that mentions
+// Mentions on their way to the server: a comment that mentions
 // people tells the workspace's server, which tells them. A mention made
 // offline, or while the server cannot be reached, waits in what the vault
 // keeps on this device, and goes once it can. One the server refuses, as

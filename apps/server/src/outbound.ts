@@ -1,5 +1,5 @@
-// Requests the server sends where someone told it to, as webhooks are
-// (ADR 0060), and the web app's AI requests (ADR 0070). A server sits
+// Requests the server sends where someone told it to, as webhooks are,
+// and the web app's AI requests. A server sits
 // inside a network: its database, Valkey, a cloud's metadata at
 // 169.254.169.254 and the admin's other services are all a request away.
 // So each request resolves its host when it is sent, refuses every address
@@ -219,8 +219,8 @@ async function target(url: URL, options: SendOptions): Promise<Resolved | string
 
 /**
  * The address a connection to `host` goes to, once checked: every address
- * it resolves to must be one it may reach, as an LDAP directory's are
- * (ADR 0085); or why it may not be reached. The caller connects to that
+ * it resolves to must be one it may reach, as an LDAP directory's are;
+ * or why it may not be reached. The caller connects to that
  * address, and gives TLS the name.
  */
 export async function checkedHost(host: string, options: SendOptions): Promise<Resolved | string> {
@@ -338,7 +338,7 @@ export type Opened =
 /**
  * Posts `body` to `address` as `post` does, checked and pinned to the
  * address its host resolved to, and gives the answer to read as it comes,
- * as a relay streams a reply back (ADR 0070). Redirects are not followed.
+ * as a relay streams a reply back. Redirects are not followed.
  */
 export async function open(
   address: string,
@@ -423,7 +423,7 @@ function bodyBytes(body: CheckedRequest["body"]): Buffer | undefined {
 
 /**
  * A fetch for addresses an admin named, as a sign-on provider's metadata
- * and endpoints are (ADR 0080): each request checked and pinned to the
+ * and endpoints are: each request checked and pinned to the
  * address its host resolved to, as `post` does, redirects given back
  * rather than followed, and an answer read to `limit` bytes at most. A
  * refusal rejects, saying why, as a failed fetch does.

@@ -1,4 +1,4 @@
-// Webhooks' outbox (ADR 0060): the notes made, changed and removed in a
+// Webhooks' outbox: the notes made, changed and removed in a
 // workspace with a webhook, found as their documents are stored, in the
 // same transaction, so a change is never told for a store that rolled
 // back, nor lost by a crash after one. A burst of changes to one note is
@@ -7,7 +7,7 @@
 // that listens to it, whose folder holds the note, and whose maker opens
 // the note's unit then: the note's ID, path and title, never its text. A
 // webhook of Slack's format gets the same as a line of text, as Slack's and
-// Mattermost's incoming webhooks read it (ADR 0090).
+// Mattermost's incoming webhooks read it.
 import { randomUUID } from "node:crypto";
 import { type Database, type Queryable, readText, readTime } from "./db.ts";
 import { titleOf } from "./search.ts";

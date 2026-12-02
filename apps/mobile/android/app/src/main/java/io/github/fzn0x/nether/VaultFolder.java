@@ -21,7 +21,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A vault's folder on the phone (ADR 0087): what needs the disk itself, as
+ * A vault's folder on the phone: what needs the disk itself, as
  * the desktop's Go service does it. It lists, reads with each file's SHA-256,
  * and writes in one step: to a hidden temporary file beside the note, synced
  * to the disk, renamed over it, after checking the note is still what the

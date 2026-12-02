@@ -1,4 +1,4 @@
-// A SCIM directory's server (ADR 0085, RFC 7644): at
+// A SCIM directory's server (RFC 7644): at
 // NETHER_PUBLIC_URL/api/scim/<directory>/v2, for the directory's own
 // bearer token alone, `/Users` and the discovery endpoints. Requests are
 // `application/scim+json` or `application/json`, up to 4 MB; answers are
@@ -58,7 +58,7 @@ export interface ScimContext {
   readonly events: ServerEvents;
   readonly disconnect: (userId: string) => void;
   readonly dataPolicies: DataPolicies;
-  /** Advanced permissions, whose sharing domains groups' places reach only within (ADR 0089). */
+  /** Advanced permissions, whose sharing domains groups' places reach only within. */
   readonly permissions?: Permissions;
   readonly whenOn: (
     request: FastifyRequest,

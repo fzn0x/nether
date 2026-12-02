@@ -26,7 +26,7 @@
             </intent-filter>
 
             <!-- The share sheet hands Nether text, links, images, PDFs, audio and video,
-                 one or several, each a capture (ADR 0087). -->
+                 one or several, each a capture. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -45,7 +45,7 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
 
-            <!-- A provider's sign-in comes back to the app's own scheme (ADR 0087). -->
+            <!-- A provider's sign-in comes back to the app's own scheme. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

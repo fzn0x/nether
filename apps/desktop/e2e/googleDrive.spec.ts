@@ -1,7 +1,7 @@
 import { type Page, type Route, expect, test } from "@playwright/test";
 import { errorsOf, openSample, violations } from "./helpers.ts";
 
-// Nether's Google Drive plugin (ADR 0090), on the desktop with no server:
+// Nether's Google Drive plugin, on the desktop with no server:
 // the person's own Google client connected in the Connections tab, Google
 // coming back to the app's loopback address, standing in here, with a code
 // exchanged by PKCE and checked by Drive's about; the plugin turned on; a

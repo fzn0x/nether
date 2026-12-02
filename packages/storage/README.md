@@ -4,8 +4,7 @@ A vault's files and its local index, for every client. The platform gives
 access to the folder (`VaultFiles`: the desktop's Go service, `OpfsFiles` in the web app, or
 `MemoryFiles` in the browser preview and tests) and a place for the index
 (`IndexStore`: `SqliteStore` on the desktop, `MemoryStore` elsewhere).
-`Vault` ties them together, as
-[ADR 0007](../../docs/adr/0007-vault-folder-and-local-index.md) records:
+`Vault` ties them together:
 
 ```ts
 import { Vault } from "@nether/storage";
@@ -28,7 +27,7 @@ await vault.write(id, edited, hash); // refused if the file changed meanwhile
 | `src/store.ts` | The index's records, the `IndexStore` interface, and `MemoryStore` |
 | `src/sqlite.ts` | `SqliteStore` and its migrations, on any SQLite with MyGO's plugin's API |
 | `src/memory.ts` | `MemoryFiles`, a vault folder in memory that behaves as the Go service does |
-| `src/opfs.ts` | `OpfsFiles`, a vault folder in the browser's origin private file system, for the web app ([ADR 0053](../../docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)) |
+| `src/opfs.ts` | `OpfsFiles`, a vault folder in the browser's origin private file system, for the web app |
 | `src/vault.ts` | `Vault`: reconciling, watching, and reading and writing notes |
 
 ## Tests

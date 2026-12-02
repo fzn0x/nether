@@ -1,4 +1,4 @@
-// An LDAP directory's settings (ADR 0085): its address, always encrypted,
+// An LDAP directory's settings: its address, always encrypted,
 // with `ldaps://` or StartTLS on `ldap://`; how its certificate is checked;
 // the DN it binds as; where its people and groups are and how their
 // attributes read; how often it runs; and when a run holds back. The bind

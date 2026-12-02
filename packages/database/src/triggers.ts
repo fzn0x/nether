@@ -1,4 +1,4 @@
-// A database's rules as its properties change (ADR 0072): a property
+// A database's rules as its properties change: a property
 // renamed is renamed in every rule that names it, and a property deleted is
 // dropped from what each rule sets, with a rule on it, or left setting
 // nothing. Rules kept and not run follow too, as far as they can be read.

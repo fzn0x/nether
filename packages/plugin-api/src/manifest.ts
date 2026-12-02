@@ -1,6 +1,6 @@
 // A plugin's manifest.json: who it is, the API versions it works with, and
-// what it adds, which the app shows before the plugin's code runs
-// (ADR 0055). Fields mean what Obsidian's do where they share a name.
+// what it adds, which the app shows before the plugin's code runs.
+// Fields mean what Obsidian's do where they share a name.
 import { type JsonObject, isJsonObject } from "./json.ts";
 import { isRange, isVersion } from "./version.ts";
 
@@ -86,7 +86,7 @@ export interface ViewContribution {
 
 /**
  * A layout of a database's rows a plugin adds, beside the app's table,
- * board, calendar, timeline, gallery and list (ADR 0056). A database's
+ * board, calendar, timeline, gallery and list. A database's
  * schema names it `plugin-id/id`; the base beside it shows it as a table.
  */
 export interface LayoutContribution {
@@ -96,7 +96,7 @@ export interface LayoutContribution {
 }
 
 /**
- * The app's types a plugin's property type may store as (ADR 0057): what
+ * The app's types a plugin's property type may store as: what
  * a note's frontmatter holds, which shows without the plugin.
  */
 export const storedTypes = ["text", "number", "checkbox", "date", "url", "multiSelect"] as const;
@@ -140,7 +140,7 @@ export interface SettingField {
 }
 
 /**
- * Links a plugin previews (ADR 0090, API 0.1.3): a web link alone on its
+ * Links a plugin previews (API 0.1.3): a web link alone on its
  * line, at one of its hosts, shows as a card of the plain fields it
  * answers, which the app draws.
  */
@@ -176,14 +176,14 @@ export interface Manifest {
   readonly description?: Localized;
   readonly author?: string;
   readonly authorUrl?: string;
-  /** What it may reach beyond what the app shows it, which the user approves (ADR 0058). */
+  /** What it may reach beyond what the app shows it, which the user approves. */
   readonly permissions: readonly Permission[];
   readonly contributes: Contributions;
 }
 
 /**
  * The services a plugin may reach through the person's connections, which
- * the app keeps (ADR 0090): calendars from ICS feeds and CalDAV servers,
+ * the app keeps: calendars from ICS feeds and CalDAV servers,
  * Google's Calendar and Drive, GitHub and Slack.
  */
 export const services = [
@@ -204,8 +204,8 @@ export function isService(value: unknown): value is Service {
 
 /**
  * What a plugin may reach, as its manifest asks: the network, the vault's
- * notes and files to read and to change (ADR 0058), and the person's
- * connections to a service (ADR 0090), which only Nether's own plugins
+ * notes and files to read and to change, and the person's
+ * connections to a service, which only Nether's own plugins
  * may use for now.
  */
 export const permissions = [

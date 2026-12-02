@@ -1,4 +1,4 @@
-// The approved AI endpoints (ADR 0086). While the `policies` feature is on
+// The approved AI endpoints. While the `policies` feature is on
 // and the list holds one, AI for every workspace on the server goes only to
 // addresses at or under one of them, in every Nether app: the relay
 // refuses others, and the apps read the list in /api/me. It is the
@@ -113,7 +113,7 @@ export class AiEndpoints {
   /**
    * Keeps the console's list, refused where the environment pins it; this
    * server sees it at once. `tell` runs in its transaction with the list
-   * before and after, as an event of the change is told (ADR 0081).
+   * before and after, as an event of the change is told.
    */
   async set(
     entries: readonly string[],

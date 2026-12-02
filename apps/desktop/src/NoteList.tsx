@@ -9,7 +9,7 @@ import { type MenuPoint, isMenuKey, pointBelow } from "./ContextMenu.tsx";
 import { coarseQuery, useMedia } from "./phone.ts";
 
 const fineRow = 30;
-/** A row a finger can hit, on a coarse pointer (ADR 0087). */
+/** A row a finger can hit, on a coarse pointer. */
 const coarseRow = 48;
 const overscan = 8;
 

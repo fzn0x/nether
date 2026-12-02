@@ -1,4 +1,4 @@
-// A vault's files as a capture is written into them (ADR 0087), apart from
+// A vault's files as a capture is written into them, apart from
 // capture.ts, so the page's first load, which every backend's code is in,
 // carries no more of capture than this.
 import type { VaultFiles } from "@nether/storage";

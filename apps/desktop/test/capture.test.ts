@@ -1,4 +1,4 @@
-// Quick capture and the share sheet (ADR 0087): the note each capture
+// Quick capture and the share sheet: the note each capture
 // becomes in its vault's capture folder, its title, its properties, and its
 // files attached beside it, written without the vault's index.
 import { MemoryFiles } from "@nether/storage";

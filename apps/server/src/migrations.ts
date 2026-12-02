@@ -1,9 +1,9 @@
 // The database's schema, as numbered migrations of plain SQL that run when
-// the server starts (ADR 0031). They run in one transaction, under a lock
+// the server starts. They run in one transaction, under a lock
 // every server node takes, so several starting at once apply each once, and
 // a failed one leaves the database as it was.
 //
-// Migrations expand, and contract a release later (ADR 0082): most only
+// Migrations expand, and contract a release later: most only
 // add, so the previous release's server runs on the new schema, as it does
 // during a rolling upgrade. A step that renames, drops or narrows what an
 // older server reads says which schema version first stopped reading it,
@@ -223,7 +223,7 @@ export const migrations: readonly Migration[] = [
     version: 8,
     name: "document versions",
     sql: `
-      -- Each note's earlier states (ADR 0041): the state a store replaced, when
+      -- Each note's earlier states: the state a store replaced, when
       -- the note's last version was ten minutes old, kept as long as the admin says.
       CREATE TABLE document_versions (
         id bigserial PRIMARY KEY,
@@ -241,7 +241,7 @@ export const migrations: readonly Migration[] = [
     version: 9,
     name: "units",
     sql: `
-      -- A workspace's sync units besides General (ADR 0042): teamspaces, private
+      -- A workspace's sync units besides General: teamspaces, private
       -- spaces and shared pages, each with its own vault document.
       CREATE TABLE units (
         id uuid PRIMARY KEY,
@@ -290,7 +290,7 @@ export const migrations: readonly Migration[] = [
     name: "page invitations",
     sql: `
       -- An invitation to one shared page, at a level: accepted, it makes a guest
-      -- who opens that page alone (ADR 0042).
+      -- who opens that page alone.
       ALTER TABLE invitations
         ADD COLUMN unit_id uuid REFERENCES units (id) ON DELETE CASCADE,
         ADD COLUMN level text CHECK (level IN ('full', 'edit', 'comment', 'view'));
@@ -301,7 +301,7 @@ export const migrations: readonly Migration[] = [
     name: "notifications",
     sql: `
       -- What someone is told of in the app, and by email: a mention of them by
-      -- another member, in a note's comments (ADR 0045). The title and the
+      -- another member, in a note's comments. The title and the
       -- excerpt are the client's, and none for an encrypted workspace.
       CREATE TABLE notifications (
         id uuid PRIMARY KEY,
@@ -328,8 +328,8 @@ export const migrations: readonly Migration[] = [
     version: 12,
     name: "search",
     sql: `
-      -- What workspace search reads of each note the server can read
-      -- (ADR 0050): its path and title from its unit's vault document, and
+      -- What workspace search reads of each note the server can read:
+      -- its path and title from its unit's vault document, and
       -- its text, tags and properties from its own. A note no vault
       -- document lists has no path, and is not found.
       CREATE TABLE note_search (
@@ -358,7 +358,7 @@ export const migrations: readonly Migration[] = [
     version: 13,
     name: "backups",
     sql: `
-      -- When the last scheduled backup began (ADR 0052): a node claims the
+      -- When the last scheduled backup began: a node claims the
       -- next by moving it on, so of several nodes one makes each backup.
       CREATE TABLE backup_state (
         only_row boolean PRIMARY KEY DEFAULT true CHECK (only_row),
@@ -371,7 +371,7 @@ export const migrations: readonly Migration[] = [
     version: 14,
     name: "the public API: tokens, and notes listed by path",
     sql: `
-      -- A token for the public API (ADR 0059), acting as its account, read
+      -- A token for the public API, acting as its account, read
       -- only or read and write, for one workspace or all of the account's.
       -- Kept as its SHA-256, with its last characters for its owner to tell
       -- it from the others.
@@ -398,7 +398,7 @@ export const migrations: readonly Migration[] = [
     version: 15,
     name: "webhooks",
     sql: `
-      -- A workspace's webhooks (ADR 0060), made by an owner or admin who stays
+      -- A workspace's webhooks, made by an owner or admin who stays
       -- their maker, and go when the maker leaves the workspace. The secret
       -- is kept as it is, since the server signs with it.
       CREATE TABLE webhooks (
@@ -466,8 +466,8 @@ export const migrations: readonly Migration[] = [
     version: 16,
     name: "share links, and the visits they start",
     sql: `
-      -- A link that opens a page shared on its own to anyone with it
-      -- (ADR 0071), kept as it is so that it can be copied again.
+      -- A link that opens a page shared on its own to anyone with it,
+      -- kept as it is so that it can be copied again.
       CREATE TABLE share_links (
         id uuid PRIMARY KEY,
         workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -498,7 +498,7 @@ export const migrations: readonly Migration[] = [
     version: 17,
     name: "the switch that turns AI off for a workspace",
     sql: `
-      -- Whether its members' apps offer AI in it (ADR 0068): on until an
+      -- Whether its members' apps offer AI in it: on until an
       -- owner or admin turns it off.
       ALTER TABLE workspaces ADD COLUMN ai boolean NOT NULL DEFAULT true;
     `,
@@ -507,8 +507,8 @@ export const migrations: readonly Migration[] = [
     version: 18,
     name: "AI providers kept by the server for the web app",
     sql: `
-      -- A provider the web app's requests go to through the server (ADR
-      -- 0070): an account's own, or with no account the instance's, which
+      -- A provider the web app's requests go to through the server:
+      -- an account's own, or with no account the instance's, which
       -- its admins set for everyone. Its key is sealed with the server's
       -- NETHER_SECRET_KEY, bound to the provider's ID; none for a model that
       -- needs none.
@@ -536,7 +536,7 @@ export const migrations: readonly Migration[] = [
     version: 19,
     name: "published sites",
     sql: `
-      -- Whether its notes may be published (ADR 0076): on until an owner or
+      -- Whether its notes may be published: on until an owner or
       -- admin turns it off, when its sites answer as not there.
       ALTER TABLE workspaces ADD COLUMN publishing boolean NOT NULL DEFAULT true;
 
@@ -571,7 +571,7 @@ export const migrations: readonly Migration[] = [
     version: 20,
     name: "sites' custom domains, and whether search engines index them",
     sql: `
-      -- A custom domain a site claims (ADR 0077), with the value its TXT
+      -- A custom domain a site claims, with the value its TXT
       -- record at _nether-site.<domain> must have; verified once the record
       -- is found, when it names that site alone.
       ALTER TABLE sites ADD COLUMN domain text;
@@ -588,7 +588,7 @@ export const migrations: readonly Migration[] = [
     version: 21,
     name: "the console's settings for the whole server",
     sql: `
-      -- What the admin console sets for the whole server (ADR 0079): each
+      -- What the admin console sets for the whole server: each
       -- enterprise feature's switch, under enterprise.<feature>, where the
       -- environment does not pin it.
       CREATE TABLE instance_settings (
@@ -602,10 +602,10 @@ export const migrations: readonly Migration[] = [
     version: 22,
     name: "single sign-on's providers, their domains and their sign-ins",
     sql: `
-      -- Single sign-on's providers (ADR 0080), set in the admin console:
+      -- Single sign-on's providers, set in the admin console:
       -- each SAML 2.0 or OpenID Connect, by a short name of the admin's,
       -- which its addresses carry, as /api/sso/<id>/saml/acs. The tables
-      -- are in every schema, as the module is in every image (ADR 0079).
+      -- are in every schema, as the module is in every image.
       CREATE TABLE sso_providers (
         id text PRIMARY KEY,
         kind text NOT NULL CHECK (kind IN ('saml', 'oidc')),
@@ -664,7 +664,7 @@ export const migrations: readonly Migration[] = [
     version: 23,
     name: "audit log",
     sql: `
-      -- The audit log (ADR 0081): what the server told of, each event chained
+      -- The audit log: what the server told of, each event chained
       -- to the one before by its hash. The audit module alone writes and
       -- reads it; it is here so a backup restores it. Names are kept as they
       -- were when the event happened.
@@ -726,7 +726,7 @@ export const migrations: readonly Migration[] = [
     sql: `
       -- The data policy of a workspace an instance admin sets apart from
       -- every workspace's, which instance_settings keeps under
-      -- policies.data (ADR 0088). Its settings are as the server reads them:
+      -- policies.data. Its settings are as the server reads them:
       -- one it does not know, or that is missing, narrows nothing.
       CREATE TABLE workspace_policies (
         workspace_id uuid PRIMARY KEY REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -739,7 +739,7 @@ export const migrations: readonly Migration[] = [
     version: 25,
     name: "work that runs once across nodes, and each node's heartbeat",
     sql: `
-      -- Work that runs once across the server's nodes (ADR 0082): each job's
+      -- Work that runs once across the server's nodes: each job's
       -- last start, and the node that claimed it, which a node claims when
       -- that start is older than the job's period.
       CREATE TABLE cluster_jobs (
@@ -762,7 +762,7 @@ export const migrations: readonly Migration[] = [
     version: 26,
     name: "how each session began, and the providers single sign-on requires",
     sql: `
-      -- How a session began (ADR 0080): password, code, oidc, invitation,
+      -- How a session began: password, code, oidc, invitation,
       -- setup, or sso, with single sign-on's provider beside it. A token
       -- keeps the method of the session that made it. Those begun before
       -- keep none, and enforcement ends them for the accounts it covers.
@@ -779,7 +779,7 @@ export const migrations: readonly Migration[] = [
     version: 27,
     name: "deactivated accounts, and the directories that provision accounts and groups",
     sql: `
-      -- When an account was deactivated (ADR 0085): it signs in no way, and
+      -- When an account was deactivated: it signs in no way, and
       -- keeps its memberships, roles, grants and sealed keys. Core enforces
       -- it whether the scim feature is on or off.
       ALTER TABLE users ADD COLUMN deactivated_at timestamptz;
@@ -794,7 +794,7 @@ export const migrations: readonly Migration[] = [
       -- Where accounts and groups come from: a SCIM client, as Okta or
       -- Entra ID, or an LDAP server the server reads, by a short name of
       -- the admin's, which a SCIM directory's address carries. The tables
-      -- are in every schema, as the module is in every image (ADR 0079).
+      -- are in every schema, as the module is in every image.
       CREATE TABLE directories (
         id text PRIMARY KEY,
         kind text NOT NULL CHECK (kind IN ('scim', 'ldap')),
@@ -885,7 +885,7 @@ export const migrations: readonly Migration[] = [
     version: 28,
     name: "where the audit log is sent",
     sql: `
-      -- Where the audit log is sent (ADR 0081): a SIEM, by syslog over TLS
+      -- Where the audit log is sent: a SIEM, by syslog over TLS
       -- or by a webhook, each with the last event it took. The log is the
       -- queue: a destination that fails waits, and takes up from there.
       -- The audit module alone writes and reads it; it is here so a backup
@@ -924,7 +924,7 @@ export const migrations: readonly Migration[] = [
     version: 29,
     name: "custom roles",
     sql: `
-      -- A workspace's custom roles (ADR 0089): each a base, one of the
+      -- A workspace's custom roles: each a base, one of the
       -- built-in roles but owner's, and its settings, the ten things it may
       -- do, as the server reads them; one it lacks is its base's.
       CREATE TABLE custom_roles (
@@ -966,7 +966,7 @@ export const migrations: readonly Migration[] = [
     version: 30,
     name: "connections to other services",
     sql: `
-      -- An account's connection to a service kept on the server (ADR 0090),
+      -- An account's connection to a service kept on the server,
       -- for its integrations in the web app and in the desktop app's vaults
       -- of a workspace here: its fields in the open, and its secret, a
       -- feed's whole address, a password or a token, sealed with the
@@ -993,7 +993,7 @@ export const migrations: readonly Migration[] = [
     version: 31,
     name: "groups granted teamspaces and pages",
     sql: `
-      -- A workspace's own groups (ADR 0089): no directory's, each named
+      -- A workspace's own groups: no directory's, each named
       -- once in its workspace, giving no role, only what is granted to it.
       ALTER TABLE groups ADD COLUMN workspace_id uuid REFERENCES workspaces (id) ON DELETE CASCADE;
       ALTER TABLE groups ADD CONSTRAINT groups_directory_or_workspace
@@ -1030,7 +1030,7 @@ export const migrations: readonly Migration[] = [
     version: 32,
     name: "the admin's OAuth apps, and connections begun through them",
     sql: `
-      -- An OAuth app of the organization's own at a service (ADR 0090), as
+      -- An OAuth app of the organization's own at a service, as
       -- the console sets it: its client's ID, its secret sealed with the
       -- server's NETHER_SECRET_KEY, bound to the service's name, and, for
       -- GitHub, its address, github.com's or an Enterprise Server's.
@@ -1070,7 +1070,7 @@ export const migrations: readonly Migration[] = [
     version: 33,
     name: "sharing within a workspace's domains",
     sql: `
-      -- The domains a workspace shares within (ADR 0089): its owners', and
+      -- The domains a workspace shares within: its owners', and
       -- an instance admin's for it alone, which holds over theirs and over
       -- every workspace's, kept in instance_settings. Empty, an admin's
       -- lets it share with anyone; none, the next one holds.
@@ -1106,8 +1106,8 @@ export const migrations: readonly Migration[] = [
     version: 34,
     name: "webhooks to Slack, and to a folder",
     sql: `
-      -- What a webhook sends (ADR 0090): standard, Nether's signed JSON
-      -- (ADR 0060), or slack, the {"text"} Slack's and Mattermost's
+      -- What a webhook sends: standard, Nether's signed JSON,
+      -- or slack, the {"text"} Slack's and Mattermost's
       -- incoming webhooks read, unsigned; and the folder whose notes alone
       -- it tells of, empty for every note.
       ALTER TABLE webhooks ADD COLUMN format text NOT NULL DEFAULT 'standard'

@@ -1,4 +1,4 @@
-// What the calendar plugin shows (ADR 0090): a `calendar` code block's
+// What the calendar plugin shows: a `calendar` code block's
 // days as HTML, which the page shows cleaned, and the Events panel beside
 // a note, drawn in the plugin's worker. Its words are its own, in English
 // for now, as the app's are.

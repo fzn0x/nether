@@ -1,4 +1,4 @@
-// Scheduled backups (ADR 0052): one made when due and not before, the
+// Scheduled backups: one made when due and not before, the
 // newest kept, a failed one tried again; and how the environment asks for
 // them.
 import { mkdtemp, rm } from "node:fs/promises";

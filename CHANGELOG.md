@@ -39,7 +39,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   records `role.created`, `role.changed` and `role.deleted`. The
   Features page turns the feature on only while every node runs this
   version
-  ([ADR 0089](docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md))
+  ([ADR 0089](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md))
   (#221, part 2).
 - Calendars from CalDAV (ADR 0090, part 2): **Add a CalDAV account** in
   the Connections tab takes a server's address, a user name and an app
@@ -185,6 +185,15 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   key. Someone at Keycloak's domain signs in through it, and the audit log
   records the sign-in (`deploy/docker/gate.mjs`, #312).
 
+### Removed
+
+- The roadmap, the requirements, the phase reports and the decision records
+  are gone from the repository, and the Roadmap page from the guide: Nether
+  is built, and what it does is in the guide. The
+  [architecture](docs/architecture.md) keeps the principles, and the
+  changelog's links to decision records point at the last commit that has
+  them (#319).
+
 ### Fixed
 
 - A feature turned on in the console is on at once. Before, the server
@@ -329,7 +338,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   disruption budget, an optional autoscaler, an Ingress or Gateway API
   route, and a bundled PostgreSQL and Valkey to try it; new guides cover
   Kubernetes, high availability with a failover runbook, and upgrades
-  ([ADR 0082](docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)).
+  ([ADR 0082](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)).
 - Publishing: a page with its subpages, or the folder it is in, published
   from its Share dialog as a site anyone opens at the server's
   `/p/<name>/`, with no account. The server draws each page from its note
@@ -339,7 +348,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   serves the images they show by hash. Unpublishing takes it down at once;
   a workspace's owners and admins turn publishing off, and an encrypted
   workspace publishes nothing
-  ([ADR 0076](docs/adr/0076-a-published-site-is-a-note-or-a-folder-drawn-by-the-server-as-it-is-now-linking-only-to-its-own-pages.md)).
+  ([ADR 0076](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0076-a-published-site-is-a-note-or-a-folder-drawn-by-the-server-as-it-is-now-linking-only-to-its-own-pages.md)).
   A site opens on a custom domain too, claimed in the dialog and proven by
   a TXT record at `_nether-site.<domain>`; the server answers that
   domain's requests with the site alone, and
@@ -348,7 +357,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Open Graph card, each site its `sitemap.xml` and, on its domain,
   `robots.txt`, and `noindex: true` or the site's switch asks search
   engines to leave pages out
-  ([ADR 0077](docs/adr/0077-a-site-holds-a-custom-domain-its-dns-proves-and-tells-search-engines-what-each-page-is.md)).
+  ([ADR 0077](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0077-a-site-holds-a-custom-domain-its-dns-proves-and-tells-search-engines-what-each-page-is.md)).
 - The plugin API's first part, `@nether/plugin-api`, under the MIT
   license: a plugin's manifest, `definePlugin`, and the messages between a
   plugin and the app, within the page or through a port. Commands a
@@ -356,7 +365,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   before the plugin's code runs, and its code loads when one is first
   chosen; the menu bar's Plugins menu holds those that name no other. Only
   built-in plugins run until the sandbox does
-  ([ADR 0055](docs/adr/0055-plugins-declare-what-they-add-and-reach-the-app-only-by-messages.md)).
+  ([ADR 0055](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0055-plugins-declare-what-they-add-and-reach-the-app-only-by-messages.md)).
 - A guide to writing plugins.
 - Plugins can draw the code blocks of a language their manifest declares,
   as HTML: below the code in a note, and in its place in an exported
@@ -380,14 +389,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Plugins can add database layouts, named `plugin-id/layout` in a
   database's schema with options of their own, which the Obsidian base
   shows as a table
-  ([ADR 0056](docs/adr/0056-a-plugins-database-layout-is-named-for-it-and-a-base-shows-it-as-a-table.md)).
+  ([ADR 0056](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0056-a-plugins-database-layout-is-named-for-it-and-a-base-shows-it-as-a-table.md)).
   A view whose layout no plugin here shows keeps it, and shows its rows
   as a table.
 - Plugins can add property types, `plugin-id/type`, each stored as one of
   the app's types and written with it, in `.nether/properties.json` and in
   a database's schema; their view shows a value in a note's properties
   and a database's table
-  ([ADR 0057](docs/adr/0057-a-plugins-property-type-stores-as-one-of-the-apps-which-shows-without-it.md)).
+  ([ADR 0057](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0057-a-plugins-property-type-stores-as-one-of-the-apps-which-shows-without-it.md)).
   Without its plugin, a value shows and edits as what it stores as.
 - The plugin API, Phase 4's second item, is done: commands, code blocks,
   blocks and slash entries, panels, settings, views, database layouts and
@@ -395,7 +404,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   assigned tasks, outline, backlinks, canvas, graph and layouts built on it.
 - Plugins from a vault's `.nether/plugins` folder run, each in a worker
   inside a sandboxed frame, apart from the app
-  ([ADR 0058](docs/adr/0058-a-plugin-from-a-vault-runs-in-a-sandboxed-frame-with-what-this-device-approved.md)).
+  ([ADR 0058](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0058-a-plugin-from-a-vault-runs-in-a-sandboxed-frame-with-what-this-device-approved.md)).
   A manifest asks for `network`, `vault:read` or `vault:write`. The
   Plugins tab lists them under From this vault, with what each asks for
   or why it cannot run; turning one on approves its code on this device,
@@ -408,7 +417,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which the app copies into each view's box, cleaned of what could load
   from elsewhere or leave the box, and the events they listen for go back
   to them
-  ([ADR 0063](docs/adr/0063-a-vault-plugins-views-draw-in-its-worker-and-the-page-shows-them-cleaned.md)).
+  ([ADR 0063](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0063-a-vault-plugins-views-draw-in-its-worker-and-the-page-shows-them-cleaned.md)).
 - Plugins reach the vault through `context.vault`, as far as their
   manifest asks: with `vault:read`, its notes, their Markdown as it is
   now, its other files and the notes that change; with `vault:write`,
@@ -416,21 +425,21 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   moved to the trash as the app moves them, with a notice to put them
   back. No plugin reaches a hidden folder, as `.nether` or `.obsidian`.
   The plugin sandbox, Phase 4's third item, is done
-  ([ADR 0064](docs/adr/0064-a-plugin-reads-and-writes-notes-through-the-app-as-far-as-it-asked.md)).
+  ([ADR 0064](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0064-a-plugin-reads-and-writes-notes-through-the-app-as-far-as-it-asked.md)).
 - The plugin and theme directory: Browse the directory, in the Plugins
   and Appearance tabs, reads `registry/index.json` from Nether's
   repository when asked, and installs a plugin or a theme from the commit
   and hashes its entry names. A plugin installs off, until this device
   approves it; a theme that would load from an address is refused. The
   web app's policy lets it reach `raw.githubusercontent.com`
-  ([ADR 0065](docs/adr/0065-the-directory-is-an-index-in-the-repository-of-files-pinned-by-commit-and-hash.md)).
+  ([ADR 0065](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0065-the-directory-is-an-index-in-the-repository-of-files-pinned-by-commit-and-hash.md)).
 - The server's REST API, first part: personal access tokens, read or
   write, for one workspace or all, with an expiry, made with the
   account's password, shown once, kept as hashes and revoked with a
   session; and `/api/v1`, which reads the workspaces a token reaches,
   their notes as the Markdown a vault has, their databases and rows, and
   search, by the permissions sync uses
-  ([ADR 0059](docs/adr/0059-the-public-api-takes-tokens-that-act-as-their-account-and-gives-notes-as-markdown.md)).
+  ([ADR 0059](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0059-the-public-api-takes-tokens-that-act-as-their-account-and-gives-notes-as-markdown.md)).
   Encrypted workspaces' notes are not served. The guide has an API
   reference. Server search now also finds the tags typed in a note's
   text in the app.
@@ -444,7 +453,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   edit access where the note is.
 - PDFs open in a tab, drawn by pdf.js in a built-in plugin's view, and
   show in the sidebar beside notes
-  ([ADR 0061](docs/adr/0061-pdfs-show-through-pdf-js-and-a-highlight-is-a-callout-that-links-to-its-passage.md)).
+  ([ADR 0061](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0061-pdfs-show-through-pdf-js-and-a-highlight-is-a-callout-that-links-to-its-passage.md)).
   Words selected, or found with Find from the keyboard, become highlights:
   callouts in a note beside the PDF, each linking to its passage as
   Obsidian's Copy link to selection does, with a comment written in it.
@@ -459,13 +468,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   failing for three days is turned off and its maker emailed. They reach
   public addresses only, checked each time they are sent, unless the
   admin allows others with `NETHER_WEBHOOK_PRIVATE`
-  ([ADR 0060](docs/adr/0060-webhooks-tell-of-notes-made-changed-and-removed-signed-and-sent-to-public-addresses.md)).
+  ([ADR 0060](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0060-webhooks-tell-of-notes-made-changed-and-removed-signed-and-sent-to-public-addresses.md)).
   A note made through the API at a path an app had just taken leaves
   nothing behind.
 - A PDF shows every other note's link to one of its passages, as
   Obsidian's Copy as quote and PDF++ write them, marked on its page and
   listed under Linked from notes
-  ([ADR 0062](docs/adr/0062-every-link-to-a-passage-shows-on-the-pdf-in-pdf-plus-plus-colors.md)).
+  ([ADR 0062](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0062-every-link-to-a-passage-shows-on-the-pdf-in-pdf-plus-plus-colors.md)).
   Highlights and links take PDF++'s colors, `&color=` in the link: new
   highlights in yellow, red, blue or purple, and each recolored from the
   list. The PDF's own outline shows beside its pages, its links to its
@@ -475,7 +484,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   web app, to read, with no account. A link can expire and have a
   password; those with full access make, copy and revoke them in the
   Share dialog, and revoking one ends what it opened
-  ([ADR 0071](docs/adr/0071-a-share-link-opens-one-shared-page-to-anyone-with-it-through-the-web-app.md)).
+  ([ADR 0071](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0071-a-share-link-opens-one-shared-page-to-anyone-with-it-through-the-web-app.md)).
 - Share links to comment and to edit, which completes them. A visitor
   who writes gives a name first, kept in their browser: their comments
   carry it, marked as by a link, and an edit link's visitor's caret
@@ -502,11 +511,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   summarizes, translates or continues the selection, beside the note,
   naming where the text goes first; the reply streams into a preview and
   goes into the note as one edit that one undo takes out
-  ([ADR 0068](docs/adr/0068-ai-comes-from-the-users-own-provider-reached-from-their-device.md),
-  [ADR 0069](docs/adr/0069-writing-assist-streams-into-a-preview-and-goes-in-as-one-edit.md)).
+  ([ADR 0068](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0068-ai-comes-from-the-users-own-provider-reached-from-their-device.md),
+  [ADR 0069](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0069-writing-assist-streams-into-a-preview-and-goes-in-as-one-edit.md)).
 - PDFs embedded in notes are drawn by pdf.js in the note, on every system,
   once they come near the screen and not before
-  ([ADR 0067](docs/adr/0067-pdf-embeds-draw-with-pdf-js-when-on-screen-and-an-area-is-pdf-plus-plus-rect.md)):
+  ([ADR 0067](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0067-pdf-embeds-draw-with-pdf-js-when-on-screen-and-an-area-is-pdf-plus-plus-rect.md)):
   the whole PDF in a box, at `#page=` and `#height=`, with Open to its
   tab; a passage or PDF++'s `&rect=` box alone; and above a highlight's
   embed, its passage. An area of a page is highlighted by a drag or from
@@ -519,7 +528,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a note found by search, read again if it changed meanwhile, or as a
   database row. It signs in with a write token, kept in the browser's own
   storage, and reaches the person's server alone
-  ([ADR 0066](docs/adr/0066-the-web-clipper-is-a-manifest-v3-extension-that-sends-clips-to-the-users-own-server-alone.md)).
+  ([ADR 0066](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0066-the-web-clipper-is-a-manifest-v3-extension-that-sends-clips-to-the-users-own-server-alone.md)).
   Each release attaches it, free and with no store: a ZIP for Chrome,
   Edge and Brave, and for Firefox a ZIP and an `.xpi`; the guide installs
   it from them. Firefox's manifest declares the page content and the API
@@ -527,7 +536,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Buttons in notes, as `meta-bind-button` code blocks in the syntax of
   Obsidian's Meta Bind plugin, drawn below their code by the built-in
   Buttons plugin, with a Button entry in the slash menu
-  ([ADR 0072](docs/adr/0072-buttons-are-meta-bind-button-blocks-and-triggers-are-schema-rules-run-where-the-change-is-made.md)).
+  ([ADR 0072](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0072-buttons-are-meta-bind-button-blocks-and-triggers-are-schema-rules-run-where-the-change-is-made.md)).
   A button's actions run in order: a command of the app or a plugin by
   its ID, a new note from a template or blank, a property of its note or
   another, a link opened, a wait. One that fails stops the rest and says
@@ -546,7 +555,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `NETHER_AI_PRIVATE` allows. `NETHER_AI` is `on`, `admin` or `off`. The
   web app's settings have the AI tab, and writing assist names the server
   the text goes through
-  ([ADR 0070](docs/adr/0070-the-web-apps-ai-goes-through-its-server-which-seals-the-keys-and-reaches-only-what-it-may.md)).
+  ([ADR 0070](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0070-the-web-apps-ai-goes-through-its-server-which-seals-the-keys-and-reaches-only-what-it-may.md)).
 - Search by meaning, in the desktop app: turned on for a vault in the AI
   tab, with an OpenAI-compatible provider and its embedding model, it
   sends the vault's notes to the model a passage at a time, the text under
@@ -555,7 +564,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   meaning** on Enter, each note found by its closest passage, which opens
   at its heading; filters work as by words. Only changed passages are sent
   again, and nothing of it is in memory until a search runs
-  ([ADR 0074](docs/adr/0074-search-by-meaning-keeps-passages-vectors-on-the-device-and-loads-them-only-to-search.md)).
+  ([ADR 0074](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0074-search-by-meaning-keeps-passages-vectors-on-the-device-and-loads-them-only-to-search.md)).
 - Asking your notes: the sidebar's Ask tab, while the vault has an AI
   provider, answers a question from passages of the notes the vault's own
   search finds by its words, one search a word, fused by rank, with search
@@ -566,7 +575,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Words no note has send nothing. The conversation saves as a note, its
   citations links by heading. It runs through the server's relay in the
   web app, and on the desktop alone for an encrypted workspace
-  ([ADR 0075](docs/adr/0075-asking-your-notes-answers-from-passages-the-vaults-search-finds-each-citation-checked.md)).
+  ([ADR 0075](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0075-asking-your-notes-answers-from-passages-the-vaults-search-finds-each-citation-checked.md)).
 - Building with AI, in the File menu while the vault has an AI provider:
   a database, with sample rows only if asked, a template, or a project
   plan, a folder of notes with a database of its tasks, from a
@@ -576,7 +585,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   plan: the dialog lists every note it would make, at a name the vault
   does not have, numbered as imports number them, lets the name change
   and rows and notes be left out, and writes nothing until Make it
-  ([ADR 0078](docs/adr/0078-building-with-ai-reads-a-checked-json-reply-into-an-import-plan-the-user-previews.md)).
+  ([ADR 0078](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0078-building-with-ai-reads-a-checked-json-reply-into-an-import-plan-the-user-previews.md)).
 - Database triggers: rules in a database's schema, under `triggers`, that
   set a row's properties when one of them becomes a value, as "when
   Status becomes Done, set Completed to `{{date}}`", added and removed in
@@ -589,7 +598,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   never hides the database; the panel shows it as not running, with why,
   and it stays in the file until removed. The
   Buttons plugin is now Buttons and triggers, and runs them
-  ([ADR 0072](docs/adr/0072-buttons-are-meta-bind-button-blocks-and-triggers-are-schema-rules-run-where-the-change-is-made.md)).
+  ([ADR 0072](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0072-buttons-are-meta-bind-button-blocks-and-triggers-are-schema-rules-run-where-the-change-is-made.md)).
 - The enterprise switch and the admin console, first part: every image
   has every enterprise feature, each off until an instance admin turns it
   on in the admin console at `/admin`, or `NETHER_ENTERPRISE_<FEATURE>`
@@ -598,21 +607,21 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   is set as it is; with its own pages on, it shows the server's usage:
   accounts, those active in the last 30 days, workspaces, notes and
   attachments. An instance admin opens it from Servers and signing in
-  ([ADR 0079](docs/adr/0079-enterprise-features-are-in-every-image-off-and-switched-in-the-console-or-pinned-by-the-environment.md)).
+  ([ADR 0079](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0079-enterprise-features-are-in-every-image-off-and-switched-in-the-console-or-pinned-by-the-environment.md)).
 - The admin console's Workspaces page: every workspace on the server, 50
   a page, found by its name or by a member's name or email, each with its
   owners, members, notes the server can read, size and last change. A
   workspace opens to its members, and an instance admin sets a member's
   role there, so a workspace whose owners are gone gets a new one; it keeps
   at least one owner, and the member's apps connect again at the new role
-  ([ADR 0083](docs/adr/0083-the-console-lists-every-workspace-and-an-instance-admin-may-set-its-members-roles.md)).
+  ([ADR 0083](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0083-the-console-lists-every-workspace-and-an-instance-admin-may-set-its-members-roles.md)).
 - The admin console's Security page: how many days a session lasts
   unused and at most, how many sign-in tries an account and an address
   get, and whether a code by email signs in, each set in the console or
   pinned by its variable, such as `NETHER_SESSION_IDLE_DAYS`. The lengths
   apply to every session at once, and the page lists the ways the server
   signs people in now
-  ([ADR 0084](docs/adr/0084-the-consoles-security-page-sets-session-lengths-sign-in-limits-and-email-codes-unless-the-environment-does.md)).
+  ([ADR 0084](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0084-the-consoles-security-page-sets-session-lengths-sign-in-limits-and-email-codes-unless-the-environment-does.md)).
 - Single sign-on, first part: the admin console's Single sign-on page,
   while the feature is on, adds SAML 2.0 providers, from their metadata's
   address or pasted, and OpenID Connect providers, from their issuer and
@@ -625,7 +634,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   elsewhere only an OpenID Connect provider's verified address links.
   `NETHER_SSO_PRIVATE` lets providers be on the server's own network. CI
   signs in through Keycloak, by SAML and by OpenID Connect
-  ([ADR 0080](docs/adr/0080-single-sign-on-binds-saml-and-oidc-providers-to-email-domains-and-enforcement-refuses-other-ways-in.md)).
+  ([ADR 0080](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0080-single-sign-on-binds-saml-and-oidc-providers-to-email-domains-and-enforcement-refuses-other-ways-in.md)).
 - Single sign-on, second part: a provider can be required at its domains,
   or of everyone, with instance admins exempt unless the console covers
   them too. An account it covers signs in through its provider alone: a
@@ -637,7 +646,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `NETHER_SSO_ENFORCE=off` is the way back in when a provider breaks.
   Okta's and Entra ID's answers are tested as they send them, and CI
   requires Keycloak at its domain
-  ([ADR 0080](docs/adr/0080-single-sign-on-binds-saml-and-oidc-providers-to-email-domains-and-enforcement-refuses-other-ways-in.md)).
+  ([ADR 0080](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0080-single-sign-on-binds-saml-and-oidc-providers-to-email-domains-and-enforcement-refuses-other-ways-in.md)).
 - AI locked to approved endpoints, the `policies` feature's first part: an
   instance admin lists the addresses AI may go to, in the console's AI
   endpoints section or with `NETHER_AI_ENDPOINTS`, and for every workspace
@@ -646,7 +655,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with AI and search by meaning. The AI tab shows the approved addresses
   and marks a provider elsewhere; the server refuses to keep or relay to
   one
-  ([ADR 0086](docs/adr/0086-ai-is-locked-to-the-endpoints-an-instance-admin-approves-in-the-apps-and-the-relay.md)).
+  ([ADR 0086](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0086-ai-is-locked-to-the-endpoints-an-instance-admin-approves-in-the-apps-and-the-relay.md)).
 - Audit logs, first part: with the `audit` feature on, every sign-in and
   its failures, permission change, share, export and deletion is recorded
   with who, what, where, when and from which address, in the same
@@ -658,7 +667,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   recorded one event per request. The server's routes tell of their events
   through a hook enterprise modules listen to, so core never depends on
   `enterprise/`
-  ([ADR 0081](docs/adr/0081-audit-events-come-from-a-hook-the-server-emits-kept-in-a-chained-append-only-log-and-sent-to-a-siem.md)).
+  ([ADR 0081](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0081-audit-events-come-from-a-hook-the-server-emits-kept-in-a-chained-append-only-log-and-sent-to-a-siem.md)).
   Then the log goes to a SIEM: under the Audit log page's Sending to a
   SIEM, an instance admin adds up to five destinations, each syslog over
   TLS as RFC 5424 and RFC 5425 have it, its server checked against the
@@ -685,7 +694,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   whether the public API gives its notes' text, rows and search passages.
   A change closes the visits it stops, and `/api/me` tells the apps each
   workspace's `export`
-  ([ADR 0088](docs/adr/0088-data-policies-set-a-workspaces-retention-legal-hold-public-sharing-and-export-over-its-owners.md)).
+  ([ADR 0088](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0088-data-policies-set-a-workspaces-retention-legal-hold-public-sharing-and-export-over-its-owners.md)).
   The desktop and web apps keep to it: with export off, the Export dialog
   and a database's CSV export say the server's policy keeps the
   workspace's notes, asking the server as an export starts and holding to
@@ -710,7 +719,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   undoes. On a coarse pointer every control is at least 48 by 48 pixels,
   and a property's handle opens a menu that moves it up or down, with no
   drag. The phone's parts load only at a phone's width
-  ([ADR 0087](docs/adr/0087-the-mobile-apps-run-the-shared-page-in-capacitor-with-each-vaults-files-and-index-on-the-phone.md)).
+  ([ADR 0087](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0087-the-mobile-apps-run-the-shared-page-in-capacitor-with-each-vaults-files-and-index-on-the-phone.md)).
   Then the Android app, `apps/mobile`: the page in Capacitor 8, with
   vaults of the phone's own, each a folder of Markdown files in the app's
   storage with its ID in `.nether/vault.json` as the desktop app keeps it,
@@ -779,7 +788,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   its groups give, and core works it out from both; the tables of
   directories, their accounts and their groups are in place for the SCIM
   server and the LDAP pull that follow
-  ([ADR 0085](docs/adr/0085-a-directory-provisions-accounts-and-groups-by-scim-or-an-ldap-pull-and-deprovisioning-deactivates-before-it-removes.md)).
+  ([ADR 0085](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0085-a-directory-provisions-accounts-and-groups-by-scim-or-an-ldap-pull-and-deprovisioning-deactivates-before-it-removes.md)).
   Then SCIM users: with **Provisioning** on, the console's Directories
   page adds directories, each with its email domains and a bearer token
   shown once and kept as its hash, lasting a year unless the admin picks
@@ -822,7 +831,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   gives each workspace's as `may`. Advanced permissions is an enterprise
   feature of its own, `NETHER_ENTERPRISE_PERMISSIONS`, on the console's
   Features page; custom roles, groups' access and sharing domains follow
-  ([ADR 0089](docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md)).
+  ([ADR 0089](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0089-custom-roles-adjust-a-built-in-role-groups-are-granted-teamspaces-and-pages-and-a-workspace-may-share-only-within-its-domains.md)).
   - A guest who edits a page now sends its attachments, as its images:
     sending one takes edit access in General or in any teamspace or page,
     where it took a role other than a guest's.
@@ -877,7 +886,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   order and committed them in the other. A workspace's stores now take
   their numbers in the order they commit, and the encrypted relay reads
   them in that order, which also holds across several server nodes
-  ([ADR 0082](docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)).
+  ([ADR 0082](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)).
 - In an encrypted workspace, two devices changing a note at once now each
   get the other's change. Before, when the server answered their two
   changes out of order, as PostgreSQL may, one device could miss the
@@ -903,7 +912,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `127.0.0.1:3000` unless `NETHER_PUBLISH` says otherwise, configured by a
   `.env` beside it; the server's log has the code that sets it up. CI
   checks it from setup to a restart and a restore on a new install
-  ([ADR 0054](docs/adr/0054-docker-compose-starts-the-server-with-postgresql-valkey-and-volumes.md)).
+  ([ADR 0054](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0054-docker-compose-starts-the-server-with-postgresql-valkey-and-volumes.md)).
 - The server's image, `ghcr.io/fzn0x/nether-server`, with the web app, for
   amd64 and arm64, pushed by each release as its version, its minor line
   and `latest`.
@@ -923,7 +932,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   its content security policy; it installs as an app, and its service
   worker keeps its files, so it opens offline, the workspaces this browser
   keeps listed when the server cannot be reached
-  ([ADR 0053](docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)).
+  ([ADR 0053](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)).
 - A signed-in browser accepts an invitation into its account with its
   cookie, as the desktop app does with its token.
 - End-to-end tests of the web app against a real server, in CI.
@@ -935,14 +944,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `X-Nether-Session: cookie` keeps the token in an `HttpOnly` cookie, with
   a CSRF value sent back on every change; sync and relay sockets take it
   from the server's own pages; and the sign-in email links to the web app
-  ([ADR 0053](docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)).
+  ([ADR 0053](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0053-the-web-app-is-the-desktop-page-in-the-browser-signed-in-by-a-cookie.md)).
 - Server backups: scheduled, of the database and every attachment in one
   file, to a folder or an S3-compatible bucket, the newest kept
   (`NETHER_BACKUP`, `NETHER_BACKUP_HOURS`, `NETHER_BACKUP_KEEP`); made and
   restored by hand with `node dist/admin.js`; a backup of an older server
   restores into a newer one, migrated as it is restored, and CI runs the
   restore as documented
-  ([ADR 0052](docs/adr/0052-backups-are-the-server-s-own-files-restored-at-their-schema-then-migrated.md)).
+  ([ADR 0052](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0052-backups-are-the-server-s-own-files-restored-at-their-schema-then-migrated.md)).
 - Sync and collaboration in every desktop build: the Sync menu, servers,
   members, spaces, sharing and notifications, which until now showed only
   in a build made with `VITE_NETHER_SYNC=on`. A build made with
@@ -964,12 +973,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   arrows, panned and zoomed, read in order by screen readers, and followed
   as another app changes them; **File**, **New canvas** makes one, in the
   open JSON Canvas format Obsidian keeps
-  ([ADR 0051](docs/adr/0051-canvases-are-json-canvas-files-drawn-with-the-page-s-own-elements.md)).
+  ([ADR 0051](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0051-canvases-are-json-canvas-files-drawn-with-the-page-s-own-elements.md)).
 - Workspace search on the server, `GET /api/search`: every note an account
   may open, across the workspaces the server can read, with the app's
   query syntax, ranked titles first, with marked snippets; indexed as
   notes are stored, and once for those stored before
-  ([ADR 0050](docs/adr/0050-the-server-searches-what-it-can-read-indexed-as-notes-are-stored.md)).
+  ([ADR 0050](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0050-the-server-searches-what-it-can-read-indexed-as-notes-are-stored.md)).
 
 ### Fixed
 
@@ -987,7 +996,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rainbow colors, and Pixel grid, whose cells light up around the pointer
   in colors of their own; both keep text readable on panels, and respect
   reduced motion
-  ([ADR 0049](docs/adr/0049-built-in-themes-draw-an-effect-behind-the-app.md)).
+  ([ADR 0049](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0049-built-in-themes-draw-an-effect-behind-the-app.md)).
 - Icons before the names of the desktop app's menus and every menu item,
   from Lucide (ISC), which the sidebar's buttons use too; the sidebar
   starts a little wider, 336 pixels, so the menus fit on one line.
@@ -999,14 +1008,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   folder's own menu, which also makes notes and folders in it and deletes
   it while it is empty; the sidebar shows empty folders, and a moved
   folder takes its empty folders with it, leaving none behind
-  ([ADR 0048](docs/adr/0048-the-vault-knows-its-folders-empty-ones-too.md)).
+  ([ADR 0048](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0048-the-vault-knows-its-folders-empty-ones-too.md)).
 - The sidebar's New note, New folder, New database and periodic note
   buttons are icons, each named by a tooltip with its shortcut.
 - Menus at the top of the desktop app's sidebar, File, Note, View, Sync
   and Settings, with every command and its shortcut, so the graph,
   databases, import, appearance and sync no longer hide in the command
   palette; and a New database button beside New note
-  ([ADR 0047](docs/adr/0047-every-command-is-in-a-menu-at-the-top-of-the-sidebar.md)).
+  ([ADR 0047](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0047-every-command-is-in-a-menu-at-the-top-of-the-sidebar.md)).
 - The foundations of Phase 0: the license, the product requirements, the
   roadmap, the architecture and the first five decision records.
 - `@nether/core`, the data model of notes, blocks, properties, databases,
@@ -1020,12 +1029,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that performance targets are measured on.
 - `@nether/markdown`, which reads Markdown with Obsidian's syntax into
   Nether's blocks and writes notes back with every unchanged block byte for
-  byte ([ADR 0006](docs/adr/0006-markdown-file-format.md)), and a page on the
+  byte ([ADR 0006](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0006-markdown-file-format.md)), and a page on the
   documentation site about how notes are stored as Markdown.
 - The desktop app opens a folder as a vault, from a dialog, the list of
   recent vaults or its command line, lists its notes, shows a note's
   Markdown, and follows the changes other apps make to the folder
-  ([ADR 0007](docs/adr/0007-vault-folder-and-local-index.md)).
+  ([ADR 0007](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0007-vault-folder-and-local-index.md)).
 - `@nether/storage`, the vault's index in SQLite, which brings itself up to
   date by size and modification time and keeps a note's ID when it moves.
 - The note editor: notes open in a block editor that turns Markdown typed at
@@ -1036,11 +1045,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   moves, duplicates or deletes it, with a shortcut for each; math renders
   with KaTeX, code is highlighted, and Mermaid diagrams are drawn below their
   code, without the ELK layout, whose license is not compatible
-  ([ADR 0009](docs/adr/0009-math-code-and-diagrams.md)).
+  ([ADR 0009](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0009-math-code-and-diagrams.md)).
 - Images, PDFs, audio and video in notes, from the vault or the web, found
   by their links as Obsidian finds them; pasted and dropped files go in the
   vault's `attachments` folder, never over another file
-  ([ADR 0010](docs/adr/0010-vault-files-in-notes.md)).
+  ([ADR 0010](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0010-vault-files-in-notes.md)).
 - Each note is a Yjs document, kept in the vault's index as you type
   before it is written to the file, as ADR 0003 decided. Another app's
   change to a note's file, made while Nether is open or closed, is merged
@@ -1074,7 +1083,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   this week's and this month's when turned on, open with one click, made
   from their templates the first time. A vault moved from Obsidian starts
   from Obsidian's settings for them
-  ([ADR 0011](docs/adr/0011-templates-and-periodic-notes.md)).
+  ([ADR 0011](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0011-templates-and-periodic-notes.md)).
 - The trash: Move to trash sends a note to the vault's `.trash` folder,
   with Restore offered at once. The Trash tab lists what was deleted,
   restores a note where it was as the same note, and deletes notes for
@@ -1084,13 +1093,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the files they show, as web pages that link to each other with an index,
   or as a PDF on A4 or Letter, each note on a new page, with math, code,
   diagrams and embedded notes drawn as in the app
-  ([ADR 0012](docs/adr/0012-export-from-the-page.md)).
+  ([ADR 0012](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0012-export-from-the-page.md)).
 - Renaming a note from its name above it: every link to it, wiki or
   Markdown, in notes and in frontmatter, is rewritten to find it, keeping
   its heading, block and alias.
 - The sidebar shows notes as folders, as pages within pages, or as a list.
   A note's pages are the notes in the folder beside it with its name, as
-  Notion exports them ([ADR 0013](docs/adr/0013-pages-in-the-folder-beside-a-note.md)).
+  Notion exports them ([ADR 0013](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0013-pages-in-the-folder-beside-a-note.md)).
   The trees open and close by click or key; dragging a note or folder
   moves it, a page with its pages, with every link rewritten; **+** makes a
   note in a folder or a page.
@@ -1113,18 +1122,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Chromium, and `tools/perf/desktop.ps1` times the desktop app's start,
   its memory and how soon it picks up a note another app writes, on
   Windows; they run before each phase's gate, not in CI
-  ([ADR 0017](docs/adr/0017-measure-performance-before-each-gate-not-in-ci.md)).
+  ([ADR 0017](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0017-measure-performance-before-each-gate-not-in-ci.md)).
 - Each paragraph of a note reads in the direction of its own text, so a
   paragraph in Arabic or Hebrew starts at the right, and the interface
   lays itself out right to left in a language written so
-  ([ADR 0015](docs/adr/0015-check-accessibility-and-lay-out-by-direction.md)).
+  ([ADR 0015](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0015-check-accessibility-and-lay-out-by-direction.md)).
 - `nether ~/Notes Projects/Plan.md` opens the vault at the note named after
   it, by its path in the vault or on disk, before the note last open.
 - `@nether/database`: a note is a database when its frontmatter's
   `database` key holds a schema of typed properties and views, named by
   their names; its rows are the notes in the folder beside it, and a view
   filters, sorts and groups them
-  ([ADR 0018](docs/adr/0018-a-database-is-a-note-with-an-obsidian-base-beside-it.md)).
+  ([ADR 0018](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0018-a-database-is-a-note-with-an-obsidian-base-beside-it.md)).
 - Databases in the app: **New database** makes a note whose rows are the
   notes beside it, shown below its text as a table. Properties are added
   and shown or hidden, rows added and opened, and values edited in their
@@ -1138,19 +1147,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   database, or both ways, the other row linking back; each end is a list
   of links in its row's frontmatter, kept in step as links are added and
   taken away
-  ([ADR 0019](docs/adr/0019-relations-are-links-both-ways-and-rollups-are-worked-out.md)).
+  ([ADR 0019](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0019-relations-are-links-both-ways-and-rollups-are-worked-out.md)).
   Links in a database's views show as the names of the notes they name,
   and filters compare them so.
 - Real-time co-editing: a note open in the editor syncs live, so each
   edit reaches everyone with the note open as it is made, and the others'
   carets and selections show, each in a color of their own with their
-  name ([ADR 0043](docs/adr/0043-a-note-open-in-the-editor-syncs-live-with-awareness-for-carets.md)). An encrypted workspace's notes
+  name ([ADR 0043](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0043-a-note-open-in-the-editor-syncs-live-with-awareness-for-carets.md)). An encrypted workspace's notes
   sync in rounds, for now.
 - Each note's comments are a document of their own beside it, kept in the
   vault's index and synced with the note, through the relay in an
   encrypted workspace; those who may comment write them, and never the
   note's text
-  ([ADR 0044](docs/adr/0044-a-notes-comments-are-a-document-of-their-own-beside-it.md)).
+  ([ADR 0044](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0044-a-notes-comments-are-a-document-of-their-own-beside-it.md)).
   `@nether/editor` reads and changes their threads.
 - Comments in the desktop app, in a vault linked to a workspace: a thread
   on the selection or a block, from **Comment on the selection**
@@ -1163,7 +1172,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   in a list for each account and by email through the admin's SMTP, with
   no text from an encrypted workspace; emails can be turned off, and
   notifications are kept 90 days
-  ([ADR 0045](docs/adr/0045-mentions-are-named-by-the-commenting-client-and-the-server-tells-those-who-may-open-the-note.md)).
+  ([ADR 0045](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0045-mentions-are-named-by-the-commenting-client-and-the-server-tells-those-who-may-open-the-note.md)).
 - Mentions in the desktop app: typing @ in a comment offers the
   workspace's people, and those picked are kept with the comment and told
   through the server, once back online for a mention made offline.
@@ -1174,7 +1183,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   from a folder of the vault or anew, with their members and levels, and
   a private space; **Share this page** shares a page on its own with its
   subpages, restricted to its own people or not, gives members access and
-  invites guests by a link ([ADR 0042](docs/adr/0042-spaces-and-shared-pages-are-sync-units-each-with-its-own-vault-document.md)).
+  invites guests by a link ([ADR 0042](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0042-spaces-and-shared-pages-are-sync-units-each-with-its-own-vault-document.md)).
 - Sync units in `@nether/sync-client`: the engine syncs the vault document
   of each unit the account opens, puts each note and file in the unit
   whose area holds its path, asks the server before moving a note from one
@@ -1183,7 +1192,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   own vault document and people, at full access, edit, comment or view;
   the record of the unit each note is in, changed only by those who edit
   both units; and every document, list and version kept to the units an
-  account opens ([ADR 0042](docs/adr/0042-spaces-and-shared-pages-are-sync-units-each-with-its-own-vault-document.md)). Pages shared on their own,
+  account opens ([ADR 0042](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0042-spaces-and-shared-pages-are-sync-units-each-with-its-own-vault-document.md)). Pages shared on their own,
   keeping the people where they sit unless restricted, their levels
   following the page tree; and guests, invited to a page at a level, who
   open the pages shared with them and nothing else.
@@ -1199,17 +1208,17 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   first. For a workspace the server can read, the server keeps each note's
   state before each spell of editing too, for `NETHER_HISTORY_DAYS` (30
   by default), and the history shows its versions beside this computer's
-  ([ADR 0041](docs/adr/0041-a-notes-history-is-its-earlier-texts-kept-before-each-spell-of-editing.md)).
+  ([ADR 0041](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0041-a-notes-history-is-its-earlier-texts-kept-before-each-spell-of-editing.md)).
 - Attachments sync: a vault's images, PDFs and other files go to the
   workspace once each and come to every computer that syncs it, are kept
   twice when changed on two computers at once, are encrypted for an
   encrypted workspace, and the sync line names any the server would not
-  take ([ADR 0040](docs/adr/0040-attachments-sync-by-path-and-hash-in-the-vault-document.md)).
+  take ([ADR 0040](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0040-attachments-sync-by-path-and-hash-in-the-vault-document.md)).
 - Attachments on the server: files kept by the SHA-256 of their bytes,
   once per workspace, on the server's disk or in an S3-compatible bucket
   (MinIO, Garage, R2, S3), checked against their hash when sent, and
   served so they cannot run scripts
-  ([ADR 0039](docs/adr/0039-attachments-are-kept-by-their-hash-on-disk-or-in-an-s3-bucket.md)).
+  ([ADR 0039](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0039-attachments-are-kept-by-their-hash-on-disk-or-in-an-s3-bucket.md)).
 - End-to-end encryption in the desktop app: an account turns it on in
   Servers and signing in, writing down the recovery phrase it shows once,
   and unlocks it on another computer with the phrase; Sync this vault makes
@@ -1227,7 +1236,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   holds its key sealed to each member, and its updates sync through
   `/api/relay`, which keeps them in order without reading them; Hocuspocus
   refuses them, so no note of one is ever stored in plain text
-  ([ADR 0038](docs/adr/0038-encrypted-workspaces-seal-a-key-to-each-member-and-relay-updates-the-server-cannot-read.md)).
+  ([ADR 0038](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0038-encrypted-workspaces-seal-a-key-to-each-member-and-relay-updates-the-server-cannot-read.md)).
 - Sync this vault, in the desktop app's command palette: a vault syncs
   with a workspace on a server it is signed in to, its notes sent there and
   made on every computer that opens the workspace into an empty folder,
@@ -1240,32 +1249,32 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   notes by what the two last agreed on, and each note's document, synced
   when it changes on either side and caught up by number after a device
   was away, with what a device knows kept for edits made offline
-  ([ADR 0037](docs/adr/0037-a-vault-syncs-through-a-document-of-its-paths-and-its-notes-documents.md)).
+  ([ADR 0037](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0037-a-vault-syncs-through-a-document-of-its-paths-and-its-notes-documents.md)).
 - Servers and signing in, in the desktop app's command palette: connect
   to a Nether server by its address and sign in with a password, a code
   it emails, or its single sign-on in the system's browser, which comes
   back to the app on a loopback address. Each session's token is kept in
   the system's keychain, never in a file, and the app's requests to a
   server go through Go, outside the page's CORS
-  ([ADR 0036](docs/adr/0036-the-desktop-app-reaches-servers-through-go-and-keeps-tokens-in-the-keychain.md)).
+  ([ADR 0036](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0036-the-desktop-app-reaches-servers-through-go-and-keeps-tokens-in-the-keychain.md)).
 - Sync on the server: Hocuspocus at `/api/sync`, on the API's port, syncs
   each note's Yjs document and each vault's list of notes for the members
   of their workspace, and read-only for its guests. Documents are kept in
   PostgreSQL, numbered each time they are stored, so a client asks which
   changed since it was last connected, and hears of each as it is stored
-  ([ADR 0035](docs/adr/0035-the-server-syncs-through-hocuspocus-beside-its-api-and-numbers-each-store.md)).
+  ([ADR 0035](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0035-the-server-syncs-through-hocuspocus-beside-its-api-and-numbers-each-store.md)).
 - Signing in with an OpenID Connect provider, such as Keycloak, Okta or
   Microsoft Entra ID: the app opens the provider in the browser and gets a
   session through a code and its PKCE verifier, as RFC 8252 describes. The
   provider's identity links to the account its verified address names, an
   invitation makes an account for whoever it invites, and
   `NETHER_OIDC_SIGN_UP` lets everyone the provider signs in have one
-  ([ADR 0034](docs/adr/0034-sign-in-with-openid-connect-through-the-server-and-back-to-the-app.md)).
+  ([ADR 0034](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0034-sign-in-with-openid-connect-through-the-server-and-back-to-the-app.md)).
 - Signing in by email: a server with the admin's SMTP server, set by
   `NETHER_SMTP_URL` and `NETHER_MAIL_FROM`, emails a code of eight digits
   to an address that has an account, which signs in once within 15
   minutes. The link to sign in comes with the web app
-  ([ADR 0033](docs/adr/0033-sign-in-by-email-with-a-code-and-the-link-with-the-web-app.md)).
+  ([ADR 0033](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0033-sign-in-by-email-with-a-code-and-the-link-with-the-web-app.md)).
 - Signing in to the server: an email address and password give a session
   token, which lasts 30 days unused and 90 at most and is kept only as its
   hash. People see and end their sessions and change their passwords, and
@@ -1273,72 +1282,72 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   account or the one they are signed in to. Signing in is limited by
   address and by account, and `NETHER_TRUST_PROXY` names the proxies whose
   forwarded addresses to believe
-  ([ADR 0032](docs/adr/0032-sessions-are-bearer-tokens-and-accounts-come-by-invitation.md)).
+  ([ADR 0032](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0032-sessions-are-bearer-tokens-and-accounts-come-by-invitation.md)).
 - The server keeps its data in PostgreSQL, set by `NETHER_DATABASE_URL`,
   and brings the database to its schema as it starts. A server with no
   account writes a setup code to its log, and `POST /api/setup` with that
   code makes the admin account, its password an argon2id hash, and the
   first workspace
-  ([ADR 0031](docs/adr/0031-the-server-keeps-its-data-in-postgresql-and-is-set-up-with-a-code-from-its-log.md)).
+  ([ADR 0031](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0031-the-server-keeps-its-data-in-postgresql-and-is-set-up-with-a-code-from-its-log.md)).
 - Web pages import as notes named by their titles, their text as
   Markdown, their styles and scripts left behind; the HTML parser loads
   only to import
-  ([ADR 0030](docs/adr/0030-web-pages-import-through-the-syntax-tree-tools.md)).
+  ([ADR 0030](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0030-web-pages-import-through-the-syntax-tree-tools.md)).
 - A Logseq graph imports with its folders, its page properties as
   frontmatter, namespaces as folders, journals named by their dates with
   Logseq's titles as aliases, block IDs and references, embeds and tasks
   written as Obsidian writes them, and every other line as it was
-  ([ADR 0029](docs/adr/0029-a-logseq-graph-keeps-its-folders-and-is-written-as-obsidian-writes.md)).
+  ([ADR 0029](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0029-a-logseq-graph-keeps-its-folders-and-is-written-as-obsidian-writes.md)).
 - A Notion export, Markdown and CSV in a ZIP file or in parts, imports as
   pages without Notion's IDs in their names, its databases as databases
   whose rows have their properties as frontmatter, and its links as wiki
   links, with every word of every page kept
-  ([ADR 0028](docs/adr/0028-a-notion-export-becomes-pages-and-databases-without-ids.md)).
+  ([ADR 0028](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0028-a-notion-export-becomes-pages-and-databases-without-ids.md)).
 - Import, in the command palette: an Obsidian vault or a folder of
   Markdown comes over byte for byte with its files, Markdown files as
   notes, and CSV tables as databases, each line a note with its cells
   typed as all its column's values read, into a folder the vault does not
   have yet; the desktop app reads what is imported and never writes it
-  ([ADR 0027](docs/adr/0027-imports-are-plans-made-from-sources-read-only.md)).
+  ([ADR 0027](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0027-imports-are-plans-made-from-sources-read-only.md)).
 - Themes and CSS snippets: Appearance, in the command palette, shows a
   vault light, dark or as the system, with a theme from its
   `.nether/themes` folder and the snippets turned on from
   `.nether/snippets`, kept in the vault; the page's `data-mode` says which
   it shows, and themes set Nether's design tokens
-  ([ADR 0026](docs/adr/0026-themes-and-snippets-are-css-files-of-the-vault.md)).
+  ([ADR 0026](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0026-themes-and-snippets-are-css-files-of-the-vault.md)).
 - The graph view, Ctrl+G: the vault's notes and their links, every note's or
   those up to three links around the open note, kept to a filter written
   as a search is; drawn by Sigma with WebGL and laid out by ForceAtlas2 in a
   worker, smooth with 10,000 notes, and usable from the keyboard
-  ([ADR 0025](docs/adr/0025-graph-view-with-sigma-and-forceatlas2-in-a-worker.md)).
+  ([ADR 0025](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0025-graph-view-with-sigma-and-forceatlas2-in-a-worker.md)).
   `pnpm --filter @nether/desktop perf:graph` measures it.
 - Unlinked mentions: beside a note, under its backlinks, the notes that
   write its name or an alias without linking it, each mention on its line;
   **Link** makes one a link, changing only its words in the file
-  ([ADR 0024](docs/adr/0024-unlinked-mentions-found-by-the-index-and-linked-where-written.md)).
+  ([ADR 0024](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0024-unlinked-mentions-found-by-the-index-and-linked-where-written.md)).
 - Synced blocks: a block of another note embedded by its ID,
   `![[Roadmap#^b1]]`, edits in place, and its edits are written to the block
   in its note, so every note that embeds it shows them. Every embed now
   follows its note as it changes, and read-only embeds are named for screen
   readers
-  ([ADR 0023](docs/adr/0023-synced-blocks-are-block-embeds-edited-in-place.md)).
+  ([ADR 0023](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0023-synced-blocks-are-block-embeds-edited-in-place.md)).
 - A database's view exports as CSV from its toolbar: the rows it keeps, in
   its order, with the properties it shows, as UTF-8 that spreadsheets read
-  ([ADR 0022](docs/adr/0022-a-database-exports-to-csv-as-its-view-shows-it.md)).
+  ([ADR 0022](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0022-a-database-exports-to-csv-as-its-view-shows-it.md)).
 - Query blocks: a `base` code block in a note, written as Obsidian writes a
   base, shows the notes its filters find anywhere in the vault, by folder,
   tag or property, as a table, a list or cards, with its own formulas,
   sorts, groups and limits, and finds them again as notes change; the
   formula language gains Obsidian's `file.hasTag()`, `file.inFolder()` and
   `file.hasProperty()`, and `file.folder`, `file.ext` and `file.tags`
-  ([ADR 0021](docs/adr/0021-query-blocks-are-obsidian-bases-in-a-code-block.md)).
+  ([ADR 0021](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0021-query-blocks-are-obsidian-bases-in-a-code-block.md)).
 - Formulas: a property that works out each row's value from its others,
   in a small language Nether reads and runs itself, so a formula can do
   nothing but work out a value: arithmetic, text, dates and durations,
   logic, `if()` and a set of functions and methods, documented on the new
   Formulas page. A formula that cannot be read says why as it is written;
   one that fails for a row shows why in its cell
-  ([ADR 0020](docs/adr/0020-formulas-in-a-language-nether-reads-and-runs-itself.md)).
+  ([ADR 0020](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0020-formulas-in-a-language-nether-reads-and-runs-itself.md)).
 - Rollups: a property that works out, from the rows a relation links to,
   their count, the count of their values, the sum, average, lowest or
   highest of a number, or the earliest or latest of a date, each time a
@@ -1371,7 +1380,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   its menu, with Ctrl or Cmd and a click, or a middle click, and to the
   right in a second pane; Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+W move between
   and close tabs, and the tabs are remembered for the vault
-  ([ADR 0046](docs/adr/0046-notes-open-in-tabs-in-at-most-two-panes-each-with-its-own.md)).
+  ([ADR 0046](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0046-notes-open-in-tabs-in-at-most-two-panes-each-with-its-own.md)).
 
 ### Changed
 
@@ -1388,7 +1397,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   0.5 to 1.2 GB. The vault shows as soon as its notes are listed, and its
   links load after the note it opens to, without the text around each
   link, which the backlinks panel reads for the notes it shows
-  ([ADR 0014](docs/adr/0014-load-a-vaults-links-lean-and-after-its-note.md)).
+  ([ADR 0014](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0014-load-a-vaults-links-lean-and-after-its-note.md)).
   The vault's index moves to schema version 6.
 - A note's backlinks are found among the notes that write its name or an
   alias, and a change to the vault looks only at the notes it touched, so
@@ -1396,7 +1405,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   longer work out every link in it again: on the reference vault, with the
   CPU at half speed, switching notes takes 65 ms where it took 101 ms, and
   each key shows in the next frame
-  ([ADR 0016](docs/adr/0016-find-backlinks-by-the-names-links-write.md)).
+  ([ADR 0016](https://github.com/fzn0x/nether/blob/273ff4d35ae162cf4ebbc4422dac53d7e26d529c/docs/adr/0016-find-backlinks-by-the-names-links-write.md)).
 
 ### Fixed
 

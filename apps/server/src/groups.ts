@@ -1,4 +1,4 @@
-// Groups granted teamspaces and pages (ADR 0089). A workspace grants to
+// Groups granted teamspaces and pages. A workspace grants to
 // the groups it may: a directory's group mapped to it, or offered to it for
 // access alone, and its own groups. A grant reaches each member of the group
 // who is in the workspace and may open the unit, while advanced permissions
@@ -97,7 +97,7 @@ async function membersOf(db: Queryable, group: string): Promise<string[]> {
 
 /**
  * After `users` joined or left a group, in the caller's transaction:
- * settles their places wherever the group gives one (ADR 0085), and gives
+ * settles their places wherever the group gives one, and gives
  * everyone whose access changed, for the caller to close their connections
  * once it commits: those whose place changed, and all of `users` when the
  * group gives a custom role or a grant, which change access with no role

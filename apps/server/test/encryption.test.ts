@@ -443,7 +443,7 @@ describe("the relay", () => {
     expect(await closed).toBe(4401);
   });
 
-  it("lets a custom role whose General is below edit read and not push (ADR 0089)", async () => {
+  it("lets a custom role whose General is below edit read and not push", async () => {
     const custom = await start(undefined, true);
     await keys(custom, custom.token);
     const secret = await encryptedWorkspace(custom, custom.token);

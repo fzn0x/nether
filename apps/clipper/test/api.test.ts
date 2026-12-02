@@ -1,4 +1,4 @@
-// The clipper's calls to the person's server (ADR 0066), against a fetch
+// The clipper's calls to the person's server, against a fetch
 // that answers as the server's REST API does: who the token is, the
 // workspaces and databases it reaches, finding a note, and saving a clip
 // as a new note, added to a note, read again on 412, or a database row.

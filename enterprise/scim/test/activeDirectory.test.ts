@@ -1,5 +1,5 @@
 // The LDAP pull's Active Directory preset against a Samba domain controller
-// (#214, ADR 0085): the preset read from an organizational unit over
+// (#214): the preset read from an organizational unit over
 // ldaps:// with the domain's authority pasted, and over ldap:// with
 // StartTLS; objectGUID kept across a rename and a move; a disabled account
 // deactivated; nested groups flattened through a group the filter does not

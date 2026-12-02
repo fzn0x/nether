@@ -1,7 +1,7 @@
-// The `policies` enterprise feature (ADR 0079): the policies an
+// The `policies` enterprise feature: the policies an
 // organization sets for every workspace on its server. The approved AI
-// endpoints (ADR 0086), which every Nether app keeps to while this feature
-// is on, and the data policies (ADR 0088): public sharing, export,
+// endpoints, which every Nether app keeps to while this feature
+// is on, and the data policies: public sharing, export,
 // retention and legal hold, for every workspace or one set apart. Core
 // keeps them and enforces them; this module gives the console its routes,
 // and tells of each change, which audit logs record.
@@ -202,7 +202,7 @@ export const policiesModule: EnterpriseModule = {
       },
       async (request, reply) => {
         try {
-          // Recorded when the list changes (ADR 0081).
+          // Recorded when the list changes.
           await aiEndpoints.set(request.body.endpoints, async (tx, before, after) => {
             if (JSON.stringify(before) === JSON.stringify(after)) return;
             await events.emit(

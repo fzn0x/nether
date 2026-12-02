@@ -1,4 +1,4 @@
-// An account's personal access tokens on a server (ADR 0059): the list,
+// An account's personal access tokens on a server: the list,
 // each with what it reaches, when it expires and when it was last used;
 // making one, with the password again or a recent sign-in, its secret shown
 // once with a button to copy it; and revoking one, at once.

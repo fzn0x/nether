@@ -9,4 +9,5 @@ prefix while it is typed.
 
 The clients keep each note's title and text in SQLite's FTS5, in the
 vault's index (`@nether/storage`), and apply the filters from the link
-index (`@nether/graph`). The server will search with PostgreSQL in Phase 3.
+index (`@nether/graph`). The server searches with PostgreSQL's full-text
+search.

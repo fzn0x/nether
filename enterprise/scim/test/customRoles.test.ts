@@ -1,4 +1,4 @@
-// A directory's groups and custom roles (ADR 0089): an instance admin maps
+// A directory's groups and custom roles: an instance admin maps
 // a group to a workspace at one of its custom roles, on the role it gives
 // as its base, while advanced permissions are on; its members hold it
 // beside their own; a change of it closes their connections, as a group
@@ -184,7 +184,7 @@ describe("a group mapped at a custom role", () => {
   });
 });
 
-describe("a group granted a teamspace (ADR 0089)", () => {
+describe("a group granted a teamspace", () => {
   it("closes its members' connections as an LDAP run moves them, and loses its grants with its place", async () => {
     const test = await start({ NETHER_ENTERPRISE_PERMISSIONS: "on" });
     const okta = await addDirectory(test, { id: "okta", domains: ["corp.example"] });

@@ -1,5 +1,5 @@
 // What a parse remembers about the file, so that writing the note back keeps
-// the bytes of every block that did not change (ADR 0003).
+// the bytes of every block that did not change.
 import type { Block, BlockId, ContentBlock, PropertyEntry } from "@nether/core";
 
 /** A top-level block of the file: where it stands and what it held. */

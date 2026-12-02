@@ -1,4 +1,4 @@
-// A database view's rows as a board, a gallery or a list (ADR 0018); the
+// A database view's rows as a board, a gallery or a list; the
 // table is the database view's own. A board's columns are the groups of
 // the property it groups by, and a card moves between them by dragging or
 // by its Move to menu, which changes that property in the row's file.

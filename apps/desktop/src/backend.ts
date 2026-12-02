@@ -76,7 +76,7 @@ export interface Exporter {
   readonly reveal?: (path: string) => Promise<void>;
   /**
    * Whether an export goes to the system's share sheet as it is done, in
-   * the mobile apps, where there is no folder to choose (ADR 0087).
+   * the mobile apps, where there is no folder to choose.
    */
   readonly shares?: boolean;
 }
@@ -91,7 +91,7 @@ export interface CaptureShortcutLabel {
 }
 
 /**
- * What the phone hands the app (ADR 0087): a shortcut of its icon chosen,
+ * What the phone hands the app: a shortcut of its icon chosen,
  * or what another app shared to it.
  */
 export interface Captures {
@@ -168,7 +168,7 @@ function base64(data: Uint8Array): string {
 }
 
 /**
- * Where the person's connections are kept on this device (ADR 0090): their
+ * Where the person's connections are kept on this device: their
  * fields in the open, their secrets in the keychain, through Go in the
  * desktop app; in memory in the preview.
  */
@@ -230,7 +230,7 @@ export interface Backend {
   loopback(): Promise<LoopbackWait>;
   /**
    * The AI providers a vault can use, without their keys: this device's in
-   * the desktop app (ADR 0068), its server's in the web app (ADR 0070).
+   * the desktop app, its server's in the web app.
    */
   aiSettings(): Promise<AiSettingsView>;
   /**
@@ -251,8 +251,8 @@ export interface Backend {
    */
   aiAccess(provider: AIProvider, workspaceId: string | undefined): Promise<AiAccess>;
   /**
-   * The person's connections kept on this device, for Nether's own plugins
-   * (ADR 0090); none where the app keeps none yet: the web app, whose come
+   * The person's connections kept on this device, for Nether's own plugins;
+   * none where the app keeps none yet: the web app, whose come
    * from its server in a later part, and the mobile apps.
    */
   readonly connections?: ConnectionStore;
@@ -273,7 +273,7 @@ export interface Backend {
   /** Hands back to the system the memory the app no longer uses, after a burst of work. */
   settle(): void;
   /**
-   * In the mobile apps (ADR 0087), runs `save` as the app leaves the screen,
+   * In the mobile apps, runs `save` as the app leaves the screen,
    * within the time the system gives it, before the app may be ended;
    * returns what stops it. Absent where the app is not ended unasked.
    */
@@ -288,7 +288,7 @@ export interface Backend {
    * folder of its own, linked to the workspace as it opens.
    */
   readonly openWorkspace?: (link: VaultLink) => Promise<VaultInfo>;
-  /** What the phone's shortcuts and share sheet hand the app (ADR 0087); absent elsewhere. */
+  /** What the phone's shortcuts and share sheet hand the app; absent elsewhere. */
   readonly captures?: Captures;
   /** Sends a note out through the system's share sheet, as Send a copy, in the mobile apps. */
   readonly sendCopy?: (copy: NoteCopy) => Promise<void>;
@@ -774,7 +774,7 @@ interface PreviewShare {
 }
 
 /**
- * The phone's shortcuts and share sheet in the preview (ADR 0087): the
+ * The phone's shortcuts and share sheet in the preview: the
  * end-to-end tests hand in captures through `netherCaptures`, which shows
  * once the page listens.
  */
@@ -958,7 +958,7 @@ const web =
   import.meta.env.VITE_NETHER_TARGET === "web" ? (await import("./webBackend.ts")).web : undefined;
 
 /**
- * The mobile apps' backend (ADR 0087), loaded in their build alone, and
+ * The mobile apps' backend, loaded in their build alone, and
  * there only inside the apps: in a browser, as in the end-to-end tests, the
  * mobile build shows the preview.
  */

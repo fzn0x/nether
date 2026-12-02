@@ -1,11 +1,10 @@
-// The spaces of the workspace the vault syncs with (ADR 0042): General,
+// The spaces of the workspace the vault syncs with: General,
 // which every member opens; teamspaces, each a top-level folder its members
 // open; and a private space, the `Private` folder its member alone opens.
 // Naming a teamspace as a folder here makes that folder the teamspace's,
 // and its notes leave General. Those with full access to a teamspace choose
 // who opens it, rename it, or delete it once it is empty. A new teamspace
-// and the private space are offered only to a role that may have them
-// (ADR 0089).
+// and the private space are offered only to a role that may have them.
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { backend } from "./backend.ts";
 import { t } from "./messages.ts";
@@ -27,9 +26,9 @@ export function SpacesDialog(props: {
   readonly link: VaultLink;
   /** What the account's roles may do in the workspace. */
   readonly may: RoleMay;
-  /** Whether advanced permissions are on, so groups are granted beside people (ADR 0089). */
+  /** Whether advanced permissions are on, so groups are granted beside people. */
   readonly groups: boolean;
-  /** The domains the workspace shares within, or null for anyone (ADR 0089). */
+  /** The domains the workspace shares within, or null for anyone. */
   readonly domains: readonly string[] | null;
   /** The vault's top-level folders, which a new teamspace may take. */
   readonly folders: readonly string[];

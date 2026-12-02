@@ -27,7 +27,7 @@ function decodeEntitiesWithoutDom(): Plugin {
 }
 
 /**
- * A plugin frame's policy (ADR 0058): the app's own script and what it
+ * A plugin frame's policy: the app's own script and what it
  * makes as blobs, a worker from a blob, and the network only for a plugin
  * approved for it. Its frame's own navigations the page's frame-src keeps
  * to the app.
@@ -99,7 +99,7 @@ async function pluginFrameScript(): Promise<string> {
 }
 
 /**
- * The pages plugins from a vault run in, and their script (ADR 0058):
+ * The pages plugins from a vault run in, and their script:
  * built beside the app's page, and served by the dev server as they
  * would be built.
  */
@@ -146,7 +146,7 @@ function pluginFrame(): Plugin {
 }
 
 /**
- * The built-in plugins that run apart (ADR 0090): each folder of
+ * The built-in plugins that run apart: each folder of
  * src/plugins with a main.ts, which only they have, built as one ES module
  * with what it imports, served at builtin-plugins/<id>.js, and handed to
  * a sandboxed frame as a vault plugin's main.js is.
@@ -192,11 +192,11 @@ function apartPlugins(): Plugin {
 }
 
 /**
- * What pdf.js fetches when a PDF needs it (ADR 0061), built and served
+ * What pdf.js fetches when a PDF needs it, built and served
  * under pdfjs/, each with its license: the CMaps of Chinese, Japanese and
  * Korean text; the WebAssembly decoders of JBIG2, JPEG 2000 and ICC
  * colors; and the Symbol and Dingbats fonts. Not the Liberation fonts,
- * whose license ADR 0001 does not list: system fonts stand in for them.
+ * whose license the license policy does not list: system fonts stand in for them.
  */
 function pdfjsFiles(): Plugin {
   const root = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
@@ -256,7 +256,7 @@ export default defineConfig({
     // worker first loaded, and the dev server reloaded the page for it.
     entries: ["index.html", "src/*.worker.ts"],
     // SQLite's WebAssembly build finds its .wasm beside itself, which
-    // bundling ahead would move (ADR 0053).
+    // bundling ahead would move.
     exclude: ["@sqlite.org/sqlite-wasm"],
   },
   server: {

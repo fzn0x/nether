@@ -1,4 +1,4 @@
-// Single sign-on (ADR 0080), through the server as the apps reach it: the
+// Single sign-on, through the server as the apps reach it: the
 // console's providers, signing in through SAML and OpenID Connect, the
 // account each finds or makes by the domains it is trusted for, and every
 // answer a provider, or someone in its place, should not get through with;

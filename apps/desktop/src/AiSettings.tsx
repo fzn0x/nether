@@ -1,6 +1,6 @@
-// The AI tab of the vault's settings. In the desktop app (ADR 0068), the
+// The AI tab of the vault's settings. In the desktop app, the
 // providers set up on this device, each key kept in the system's keychain;
-// in the web app (ADR 0070), those its server keeps, the account's own and
+// in the web app, those its server keeps, the account's own and
 // those its admins set for everyone, each key sealed on the server and
 // never shown again. Then which one this vault uses, or none; and for a
 // vault that syncs, its workspace's switch, which its owners and admins
@@ -323,7 +323,7 @@ export function AiSettings(props: {
   const manages = workspace?.manages === true;
   const adds = relay === undefined || relay.manage.own || relay.manage.instance;
   const encryptedHere = resolution.reason === "encryptedRelay";
-  // The endpoints the vault's server locks AI to, if any (ADR 0086).
+  // The endpoints the vault's server locks AI to, if any.
   const lock = workspace?.endpoints ?? relay?.endpoints ?? null;
 
   return (

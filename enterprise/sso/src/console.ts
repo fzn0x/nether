@@ -1,4 +1,4 @@
-// The console's Single sign-on page's routes (ADR 0080), for instance
+// The console's Single sign-on page's routes, for instance
 // admins while the feature is on: the providers, each SAML 2.0 from its
 // metadata, by address or pasted, or OpenID Connect from its issuer and
 // client; the domains each is trusted for; what to give each provider; and
@@ -415,7 +415,7 @@ export function registerConsole(app: FastifyInstance, context: ConsoleContext): 
           await keepsOwnSession(tx, accountOf(request));
           const after = await readSettings(tx);
           if (before.everyone === after.everyone && before.admins === after.admins) return;
-          // Recorded, as who must sign in through a provider changes (ADR 0081).
+          // Recorded, as who must sign in through a provider changes.
           await events.emit(
             tx,
             {

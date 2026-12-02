@@ -80,7 +80,7 @@ export interface CoreMenu {
 }
 
 /**
- * The menu bar, where every command sits (ADR 0047). Plugins' commands
+ * The menu bar, where every command sits. Plugins' commands
  * come after a menu's own, and in a Plugins menu at the end unless they
  * name another.
  */

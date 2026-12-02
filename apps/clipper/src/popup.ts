@@ -1,4 +1,4 @@
-// The clipper's popup (ADR 0066). The first time, it asks for the person's
+// The clipper's popup. The first time, it asks for the person's
 // Nether server and a write token, and the browser for that one origin.
 // Then, each time its button is pressed, it reads the tab it was pressed
 // on, the selection or the whole page, shows the Markdown to edit, and

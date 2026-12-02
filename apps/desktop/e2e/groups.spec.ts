@@ -1,4 +1,4 @@
-// Groups in the app (ADR 0089): a teamspace granted to groups beside
+// Groups in the app: a teamspace granted to groups beside
 // people, a person a group reaches marked so, a group given access and
 // taken it away; and the Members dialog's groups, the workspace's own made,
 // changed and deleted, a directory's shown with how many members are here.

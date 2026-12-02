@@ -1,4 +1,4 @@
-// Custom roles in the app (ADR 0089): an owner makes one from a built-in
+// Custom roles in the app: an owner makes one from a built-in
 // role in the Members dialog, its settings kept together as the server asks,
 // and gives it; and a Viewer's app offers only what its role may do, its
 // notes in General only read. The server here is the test's.

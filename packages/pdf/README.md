@@ -1,7 +1,6 @@
 # @nether/pdf
 
-PDF highlights as Markdown
-([ADR 0061](../../docs/adr/0061-pdfs-show-through-pdf-js-and-a-highlight-is-a-callout-that-links-to-its-passage.md)):
+PDF highlights as Markdown:
 Obsidian's links to a page or a passage of a PDF, highlights as callouts
 that link to their passage, and the words of a page as pdf.js gives them.
 It draws nothing and does not load pdf.js: the desktop app's PDF view does.

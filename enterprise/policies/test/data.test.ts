@@ -1,4 +1,4 @@
-// The console's data policies (ADR 0088): the policy for every workspace,
+// The console's data policies: the policy for every workspace,
 // and each workspace an instance admin sets apart, while the `policies`
 // feature is on. What the server does under them is core's, tested in
 // apps/server/test/dataPolicies.test.ts.

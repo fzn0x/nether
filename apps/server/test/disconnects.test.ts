@@ -1,4 +1,4 @@
-// Closing an account's sockets on every node (ADR 0082): the node that is
+// Closing an account's sockets on every node: the node that is
 // asked closes its own at once and tells the others through the bus, fire
 // and forget; and a node whose bus comes back after it was lost closes
 // every socket it has, spread over a few seconds, so each app connects

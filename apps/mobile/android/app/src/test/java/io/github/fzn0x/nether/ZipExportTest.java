@@ -18,7 +18,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 /**
- * An export's ZIP on Android (ADR 0087), on the JVM: the page's text and
+ * An export's ZIP on Android, on the JVM: the page's text and
  * the vault's own files, by the paths the page gives, none climbing out.
  */
 public class ZipExportTest {

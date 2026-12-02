@@ -1,4 +1,4 @@
-// The stores' ZIPs (ADR 0066): each file deflated at its path, with its
+// The stores' ZIPs: each file deflated at its path, with its
 // CRC-32 and sizes where a reader looks for them, the same bytes each time.
 import { crc32, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";

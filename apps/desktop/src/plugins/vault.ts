@@ -1,4 +1,4 @@
-// What a plugin reaches of the vault (ADR 0064), as the app does it for
+// What a plugin reaches of the vault, as the app does it for
 // it: notes read as they are now, written through their documents as the
 // editor's source mode is, and moved to the trash as the app moves them;
 // and files that are not notes added as the app adds a file pasted into a

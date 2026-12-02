@@ -3,7 +3,7 @@
 // fetched only when the user asks, and kept by the app, so a note that
 // shows it later reaches no server. A link a plugin previews, as a GitHub
 // issue's, shows its plugin's card of plain fields, its state, facts and
-// actions, which the app asks for as the note opens (ADR 0090). The link
+// actions, which the app asks for as the note opens. The link
 // opens in the system's browser.
 import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { useEffect, useState } from "react";

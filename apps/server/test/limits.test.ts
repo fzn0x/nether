@@ -1,5 +1,5 @@
 // The rate limits: each counts on its own, in memory or in Redis, and nodes
-// sharing a Redis or Valkey count together (ADR 0054). CI runs every server
+// sharing a Redis or Valkey count together. CI runs every server
 // test with NETHER_TEST_REDIS_URL set; the tests of several nodes need it.
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";

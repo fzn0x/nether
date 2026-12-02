@@ -1,9 +1,9 @@
-// The Obsidian base beside a database (ADR 0018): written from its schema,
+// The Obsidian base beside a database: written from its schema,
 // keeping every key Nether does not own, and read back when Obsidian
 // changes it. Nether owns the base's `filters`, which find the database's
 // rows, and each view's `type`, `name`, `order`, `groupBy` and `filters`;
 // a view of a type it has no layout for, such as a map, is Obsidian's. A
-// view of a plugin's layout is a table there, as a calendar is (ADR 0056).
+// view of a plugin's layout is a table there, as a calendar is.
 import {
   type Condition,
   type DatabaseSchema,

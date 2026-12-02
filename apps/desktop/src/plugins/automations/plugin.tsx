@@ -1,4 +1,4 @@
-// Buttons and triggers (ADR 0072). Below a `meta-bind-button` code block's
+// Buttons and triggers. Below a `meta-bind-button` code block's
 // code, the button it writes, in Meta Bind's syntax, which runs its actions
 // through the app. And for each property the app changes on this device,
 // the triggers of the row's database. Both reach the host, its command

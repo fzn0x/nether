@@ -1,4 +1,4 @@
-// The phone's welcome screen, for its servers (ADR 0087): signing in, and
+// The phone's welcome screen, for its servers: signing in, and
 // the workspaces of each account signed in to, each opened as a new vault on
 // the phone, linked to it, which the workspace fills as it syncs. Loaded in
 // the mobile build only.

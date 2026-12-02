@@ -1,4 +1,4 @@
-// Numbers in commit order (ADR 0082): a workspace's stores draw their
+// Numbers in commit order: a workspace's stores draw their
 // numbers under its lock, held until they commit, so a listing that shows
 // a number shows every smaller one of that workspace; and a transaction
 // storing two documents and another storing one of them both finish, the

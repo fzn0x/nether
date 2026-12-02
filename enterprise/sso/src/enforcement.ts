@@ -1,4 +1,4 @@
-// What single sign-on requires (ADR 0080): a provider's domains, whose
+// What single sign-on requires: a provider's domains, whose
 // accounts sign in through it alone, or everyone, every account through a
 // provider, an account at no provider's domain through any it is linked
 // to. Instance admins are exempt unless the console covers them too, and

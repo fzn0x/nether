@@ -1,4 +1,4 @@
-// A property's value in its plugin's view (ADR 0057), in a note's
+// A property's value in its plugin's view, in a note's
 // properties or a database's cell: given the value, and told again as it
 // changes. What the view sets is checked as the app's type the plugin's
 // type stores as before it is written.

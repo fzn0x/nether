@@ -1,4 +1,4 @@
-// A workspace's data policy, as its apps keep to it (ADR 0088): where the
+// A workspace's data policy, as its apps keep to it: where the
 // server's policy keeps the workspace's text, the app offers no export of a
 // vault linked to it, and says why; the vault's trash is kept for the
 // policy's days, and nothing in it is deleted for good while the workspace
@@ -92,7 +92,7 @@ async function askServer(vault: Vault, link: VaultLink): Promise<WorkspacePolicy
     legalHold: found.legalHold,
   };
   await keepPolicy(vault, link.workspaceId, policy);
-  // What the account's roles may do, from the same answer (ADR 0089).
+  // What the account's roles may do, from the same answer.
   await keepRoles(vault, link.workspaceId, rolesOf(found, permissions));
   return policy;
 }
@@ -217,8 +217,8 @@ export interface ExportPolicy {
    */
   readonly check: () => Promise<string | undefined>;
   /**
-   * Tells the workspace's server of an export made, for its audit log (ADR
-   * 0081). Once, as it is made: an export made offline, or that the server
+   * Tells the workspace's server of an export made, for its audit log.
+   * Once, as it is made: an export made offline, or that the server
    * does not answer, goes untold.
    */
   readonly report: (made: ExportMade) => void;
@@ -255,7 +255,7 @@ export function useExportPolicy(
     const { vault: open, link: linked } = asked;
     if (open === undefined || linked === undefined) return undefined;
     const exportable = await exportAllowedNow(open, linked);
-    // The role's export, as the server said with the policy, or last said (ADR 0089).
+    // The role's export, as the server said with the policy, or last said.
     const roleExports = (await knownRoles(open, linked.workspaceId))?.may.export !== false;
     const why = !exportable
       ? t("exportPolicyOff", { server: hostOf(linked.server) })

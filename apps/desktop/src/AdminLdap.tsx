@@ -1,4 +1,4 @@
-// An LDAP directory on the console's Directories page (ADR 0085): the form
+// An LDAP directory on the console's Directories page: the form
 // part with its address, certificate, bind DN and password, where its
 // people and groups are and how they read, started from a preset; and,
 // once added, Test the connection, Sync now, the first run's preview to

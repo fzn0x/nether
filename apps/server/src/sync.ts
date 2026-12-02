@@ -1,14 +1,14 @@
-// Sync (ADR 0035). Each note's Yjs document, and each workspace's vault
+// Sync. Each note's Yjs document, and each workspace's vault
 // document, which lists its notes, syncs over one WebSocket per client at
 // /api/sync, through Hocuspocus. A client signs each document in with its
 // session's token: a workspace's members sync its documents, and its guests
 // only read them. A document is kept in PostgreSQL as its state, numbered
 // from one sequence each time it is stored, so a client that was away asks
 // which documents changed since the last number it saw and syncs those
-// alone; the numbers are drawn in the order stores commit (ADR 0082), so
+// alone; the numbers are drawn in the order stores commit, so
 // it never reads past one; a client syncing the vault document hears of
 // each note as it is stored. Storing a note keeps the state it replaces as a version, now and
-// then (ADR 0041). Each sync unit (ADR 0042) has a vault document of its own;
+// then. Each sync unit has a vault document of its own;
 // a document opens at its unit's level for the account, read-only below edit,
 // and the list of stored documents names only those of the account's units.
 import type { Permissions } from "./places.ts";
@@ -54,7 +54,7 @@ const fromStore: LocalTransactionOrigin = { source: "local", skipStoreHooks: tru
 
 /**
  * A document's name: its workspace's ID, then `vault`, `vault.` and a unit's
- * ID, a note's ID, or a note's ID and `.comments` for its comments (ADR 0044).
+ * ID, a note's ID, or a note's ID and `.comments` for its comments.
  */
 export interface DocumentName {
   readonly workspaceId: string;
@@ -67,7 +67,7 @@ export function parseDocumentName(name: string): DocumentName | undefined {
   return { workspaceId: match[1], document: match[2] };
 }
 
-/** Whether a document is a note's comments, beside it (ADR 0044). */
+/** Whether a document is a note's comments, beside it. */
 export function isComments(document: string): boolean {
   return document.endsWith(".comments");
 }
@@ -75,9 +75,9 @@ export function isComments(document: string): boolean {
 /** What a sync connection knows of who opened it. */
 interface SyncContext {
   readonly userId: string;
-  /** The account a share link's visit is, for a link for a workspace's domains (ADR 0089). */
+  /** The account a share link's visit is, for a link for a workspace's domains. */
   readonly account?: string;
-  /** Where its connection came from, for what it changes to be told of (ADR 0081). */
+  /** Where its connection came from, for what it changes to be told of. */
   readonly address?: string | null;
   readonly userAgent?: string | null;
   /** How it changes documents: an app syncing, the public API, or the server itself. */
@@ -122,7 +122,7 @@ function changedActor(changers: readonly Changer[]): {
 /**
  * Tells of the notes a unit's vault document no longer lists, as webhooks'
  * outbox has them: gone from the unit the server's record puts them in,
- * not moved to another (ADR 0081).
+ * not moved to another.
  */
 async function tellRemoved(
   tx: Queryable,
@@ -186,12 +186,12 @@ interface Changes {
 export interface DocumentStore {
   readonly document: string;
   readonly state: Uint8Array;
-  /** What storing it tells of, and who changed it, when a module listens (ADR 0081). */
+  /** What storing it tells of, and who changed it, when a module listens. */
   readonly told?: StoreTold | undefined;
   /**
    * The number the storing node last read or stored the document at, when
    * it keeps one. Stored since by another node or process, the state is
-   * merged with what is stored (ADR 0082). Without one, the state replaces
+   * merged with what is stored. Without one, the state replaces
    * what is stored.
    */
   readonly known?: number;
@@ -208,7 +208,7 @@ export interface StoreResult {
  * note, the state it replaces is first kept as a version when the note's
  * last version is ten minutes old, so its history has it as it was before
  * each spell of editing. In a workspace with webhooks, the notes it makes,
- * changes and removes go to their outbox in the same transaction (ADR 0060).
+ * changes and removes go to their outbox in the same transaction.
  */
 export async function storeDocument(
   db: Database,
@@ -227,7 +227,7 @@ export async function storeDocument(
  * each store did, in the order given. Each is written as `storeDocument`
  * writes it, in the order of their names, so two transactions storing the
  * same documents lock their rows in one order; then the workspace's lock is
- * taken, once, and every number is drawn under it (ADR 0082).
+ * taken, once, and every number is drawn under it.
  */
 export async function storeDocuments(
   db: Database,
@@ -308,7 +308,7 @@ async function keep(
   );
   const exists = found[0] !== undefined;
   const changed = exists && known !== undefined && readCount(found[0], "seq") !== known;
-  // A vault document's paths are compared with the state it replaces (ADR 0050).
+  // A vault document's paths are compared with the state it replaces.
   let before =
     changed || (exists && document.startsWith("vault"))
       ? await storedState(tx, workspaceId, document)
@@ -376,7 +376,7 @@ async function keep(
     const was = pathsOf(before);
     // Read against the index's paths before it takes the new ones.
     if (watched) await keepListChanges(tx, workspaceId, unit, now, was);
-    // Only while a module wants them, as audit logs do when on (ADR 0081),
+    // Only while a module wants them, as audit logs do when on,
     // here in the row work, before the workspace's lock is taken.
     if (told !== undefined && (await told.events.wanted(tx))) {
       await tellRemoved(tx, workspaceId, unit, now, was, told);
@@ -432,7 +432,7 @@ function under(path: string, folder: string): boolean {
   return path.toLowerCase().startsWith(folder.toLowerCase());
 }
 
-/** How sync runs beside other nodes, as the `ha` module asks (ADR 0082). */
+/** How sync runs beside other nodes, as the `ha` module asks. */
 export interface SyncOptions {
   /** Hocuspocus's extensions, as one that shares open documents across nodes. */
   readonly extensions?: readonly Extension[];
@@ -458,7 +458,7 @@ export async function registerSync(
     options: { maxPayload: 16 * 1024 * 1024 },
     // As the server stops, every socket, sync's and the relay's, hears that
     // it restarts (1012), and its app connects again, through the load
-    // balancer to another node (ADR 0082). New upgrades are refused.
+    // balancer to another node. New upgrades are refused.
     preClose(done) {
       const server = this.websocketServer;
       for (const client of server.clients) client.close(1012, "Service restart");
@@ -475,7 +475,7 @@ export async function registerSync(
     return rows.length === 0 ? undefined : readText(rows[0], "role");
   }
 
-  /** The number this node last read or stored each open document at (ADR 0082). */
+  /** The number this node last read or stored each open document at. */
   const known = new Map<string, number>();
   const hocuspocus = new Hocuspocus<SyncContext>({
     quiet: true,
@@ -486,7 +486,7 @@ export async function registerSync(
 
     async onAuthenticate({ token, documentName, connectionConfig, requestHeaders }) {
       const name = parseDocumentName(documentName);
-      // The web app's page signs in with its cookie, from this server's own pages alone (ADR 0053).
+      // The web app's page signs in with its cookie, from this server's own pages alone.
       const session = token === "" ? socketCookieToken(requestHeaders) : token;
       const account = session === undefined ? undefined : await sessionAccount(db, session);
       const member =
@@ -510,7 +510,7 @@ export async function registerSync(
           return { userId: account.id, via: "sync" };
         }
       }
-      // A share link's visit opens its page's unit alone (ADR 0071): a view
+      // A share link's visit opens its page's unit alone: a view
       // link reads its notes but not their comments; a comment link writes
       // only comments; an edit link writes notes and comments. No visit
       // writes the unit's vault document, which says what notes it has.
@@ -806,7 +806,7 @@ export async function registerSync(
       if (open !== undefined) return Y.encodeStateAsUpdate(open);
       if (options.readsThrough === true) {
         // Opened here for the read, with another node's copy when one has it
-        // open (ADR 0082); none for a document that has nothing yet.
+        // open; none for a document that has nothing yet.
         const connection = await hocuspocus.openDirectConnection(name, {
           userId: "",
           via: "server",

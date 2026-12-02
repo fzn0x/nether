@@ -1,4 +1,4 @@
-// What the vault's workspace adds to comments (ADR 0045): its people, to
+// What the vault's workspace adds to comments: its people, to
 // mention, and the account's notifications on its server, asked for when
 // the vault is linked and each minute after. Each time, the mentions this
 // device made and could not send yet go first.
@@ -21,7 +21,7 @@ const every = 60_000;
 
 /**
  * The workspace's members, to mention; none for a role that sees no one, as
- * a guest's, which may not list them (ADR 0089). `sees` is whether the
+ * a guest's, which may not list them. `sees` is whether the
  * account's roles see them, once known.
  */
 export function usePeople(

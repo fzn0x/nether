@@ -1,4 +1,4 @@
-// What an admin runs beside the server (ADR 0052), configured by the same
+// What an admin runs beside the server, configured by the same
 // environment variables:
 //
 //   node dist/admin.js backup [file]   makes a backup now, to the configured
@@ -11,7 +11,7 @@
 //                                      the configured store
 //   node dist/admin.js migrate         brings the database to this
 //                                      release's schema, as a Kubernetes
-//                                      Job does before a rollout (ADR 0082)
+//                                      Job does before a rollout
 import { DiskBlobs, S3Blobs } from "./blobs.ts";
 import { backupFileLines, restoreBackupLines, writeBackupFile } from "./backup.ts";
 import { backupTarget, isBackupName, runBackup } from "./backups.ts";

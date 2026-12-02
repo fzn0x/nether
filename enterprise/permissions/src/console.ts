@@ -1,4 +1,4 @@
-// The console's routes of advanced permissions (ADR 0089), for instance
+// The console's routes of advanced permissions, for instance
 // admins: a directory's groups offered to workspaces for access alone,
 // which place no one, and what turning the feature off changes, which the
 // Features page says before it does.

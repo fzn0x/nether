@@ -1,4 +1,4 @@
-// The mobile apps' page (ADR 0087): the desktop app's page, built from its
+// The mobile apps' page: the desktop app's page, built from its
 // sources with VITE_NETHER_TARGET=mobile, which picks the mobile backend
 // inside the apps and leaves out what comes to them in later parts. Capacitor
 // copies dist/ into each app, which serves it from its own files: nothing

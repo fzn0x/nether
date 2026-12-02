@@ -1,4 +1,4 @@
-// The Google Drive plugin (ADR 0090) on answers shaped as Drive's API
+// The Google Drive plugin on answers shaped as Drive's API
 // reference shows them: `files.get` of a Doc, a Sheet, a PDF and a folder,
 // `files.export` of a Doc as Markdown and a Sheet as CSV, a file's bytes by
 // `alt=media`, and a file a connection may not read; links to

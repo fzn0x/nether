@@ -1,4 +1,4 @@
-# Nether's server on Kubernetes (ADR 0082). The server and its migration
+# Nether's server on Kubernetes. The server and its migration
 # Job; PostgreSQL and Valkey are yours, unless `bundled.enabled` starts one
 # of each to try it. values.schema.json checks what you set.
 

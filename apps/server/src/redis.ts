@@ -1,5 +1,5 @@
-// The Redis or Valkey server the rate limits keep their counts in
-// (ADR 0054), so that a restart forgets none of them and several nodes
+// The Redis or Valkey server the rate limits keep their counts in,
+// so that a restart forgets none of them and several nodes
 // count together.
 import type { FastifyBaseLogger } from "fastify";
 import { Redis } from "ioredis";

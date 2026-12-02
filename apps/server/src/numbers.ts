@@ -1,4 +1,4 @@
-// Numbers in commit order (ADR 0082). A workspace's documents and
+// Numbers in commit order. A workspace's documents and
 // encrypted updates are numbered from one sequence each time they are
 // stored, and a client asks for what came after the last number it saw.
 // Drawn plainly, two stores on two connections could commit out of order,

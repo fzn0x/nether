@@ -1,4 +1,4 @@
-// A vault's folder on the phone (ADR 0087): the native plugin's calls as the
+// A vault's folder on the phone: the native plugin's calls as the
 // `DeviceFolder` that `DeviceFiles` builds the vault's files on, bytes
 // crossing the bridge as base64.
 import type { DeviceFolder, FileBytes, FileHash, FileInfo } from "@nether/storage";

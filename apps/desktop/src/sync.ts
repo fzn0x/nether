@@ -1,4 +1,4 @@
-// A vault's sync with a workspace, as the desktop app keeps it (ADR 0037):
+// A vault's sync with a workspace, as the desktop app keeps it:
 // the workspace it is linked to, what this device knows of its sync, in
 // the vault's index outside its folder, and how it is going, in words. The
 // engine and the vault it sees (syncVault.ts) load only for a linked vault.
@@ -12,7 +12,7 @@ export interface VaultLink {
   readonly server: string;
   readonly workspaceId: string;
   readonly workspaceName: string;
-  /** Whether the workspace is end-to-end encrypted, and syncs through the relay (ADR 0038). */
+  /** Whether the workspace is end-to-end encrypted, and syncs through the relay. */
   readonly encrypted?: boolean;
 }
 
@@ -51,7 +51,7 @@ export async function vaultLink(vault: Vault): Promise<VaultLink | undefined> {
 }
 
 /** Links a vault to a workspace, or unlinks it, forgetting what sync knew. */
-/** Where a unit's vault document is kept, besides General's (ADR 0042). */
+/** Where a unit's vault document is kept, besides General's. */
 function unitVaultKey(unit: string): string {
   return `${vaultKey}.${unit}`;
 }
@@ -75,7 +75,7 @@ export async function setVaultLink(vault: Vault, link: VaultLink | undefined): P
 
 /**
  * Links a vault to a workspace in its index before it opens, as each of
- * the web app's vaults is its workspace (ADR 0053); one linked already is
+ * the web app's vaults is its workspace; one linked already is
  * left as it is.
  */
 export async function linkVaultStore(store: VaultSettings, link: VaultLink): Promise<void> {

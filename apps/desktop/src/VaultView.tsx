@@ -211,23 +211,23 @@ const ImportDialog = lazy(() =>
 const AppearanceSettings = lazy(() =>
   import("./AppearanceSettings.tsx").then(({ AppearanceSettings: tab }) => ({ default: tab })),
 );
-// Quick capture's tab, where the phone captures (ADR 0087).
+// Quick capture's tab, where the phone captures.
 const CaptureSettings = lazy(() =>
   import("./CaptureSettings.tsx").then(({ CaptureSettings: tab }) => ({ default: tab })),
 );
-// The Connections tab, where the app keeps them (ADR 0090).
+// The Connections tab, where the app keeps them.
 const ConnectionsSettings = lazy(() =>
   import("./ConnectionsSettings.tsx").then(({ ConnectionsSettings: tab }) => ({ default: tab })),
 );
-// So does the AI tab, with the providers' code (ADR 0068).
+// So does the AI tab, with the providers' code.
 const AiSettings = lazy(() =>
   import("./AiSettings.tsx").then(({ AiSettings: tab }) => ({ default: tab })),
 );
-// And asking your notes, the first time its tab opens (ADR 0075).
+// And asking your notes, the first time its tab opens.
 const AskPanel = lazy(() =>
   import("./AskPanel.tsx").then(({ AskPanel: panel }) => ({ default: panel })),
 );
-// And building with AI, the first time it is asked for (ADR 0078).
+// And building with AI, the first time it is asked for.
 const BuildDialog = lazy(() =>
   import("./BuildDialog.tsx").then(({ BuildDialog: dialog }) => ({ default: dialog })),
 );
@@ -254,14 +254,14 @@ const NotificationsDialog = lazy(() =>
     default: dialog,
   })),
 );
-// The REST API's tokens and the workspace's webhooks (ADRs 0059 and 0060).
+// The REST API's tokens and the workspace's webhooks.
 const TokensDialog = lazy(() =>
   import("./TokensDialog.tsx").then(({ TokensDialog: dialog }) => ({ default: dialog })),
 );
 const WebhooksDialog = lazy(() =>
   import("./WebhooksDialog.tsx").then(({ WebhooksDialog: dialog }) => ({ default: dialog })),
 );
-// The bar above the note, only at a phone's width (ADR 0087).
+// The bar above the note, only at a phone's width.
 const PhoneBar = lazy(() => import("./PhoneBar.tsx"));
 
 const numbers = new Intl.NumberFormat();
@@ -318,7 +318,7 @@ function IndexStatus(props: { readonly indexer: Indexer }) {
 }
 
 /**
- * The person's connections, which every vault's plugins share (ADR 0090):
+ * The person's connections, which every vault's plugins share:
  * on the desktop the device's and the vault's server's, in the web app its
  * server's alone; none in the mobile apps, which have no integrations yet.
  */
@@ -358,7 +358,7 @@ interface PaneAsks {
   readonly source: number;
   readonly rename: number;
   readonly comment: number;
-  /** Changes to ask for writing assist on the selection (ADR 0069). */
+  /** Changes to ask for writing assist on the selection. */
   readonly assist: number;
   readonly thread?: { readonly thread: string; readonly key: number } | undefined;
 }
@@ -377,7 +377,7 @@ export function VaultView(props: {
   const state = useVault(info);
   const vault = state.status === "open" ? state.vault : undefined;
   const sync = useSync(vault);
-  // The connections of the vault's server show beside the device's, for its account there (ADR 0090).
+  // The connections of the vault's server show beside the device's, for its account there.
   const linkedServer = sync.link?.server;
   useEffect(() => {
     if (connectionsHub === undefined) return;
@@ -397,25 +397,25 @@ export function VaultView(props: {
       connectionsHub.useServer(undefined);
     };
   }, [linkedServer]);
-  // The AI provider the vault uses, if any: with none, nothing of AI shows (ADR 0068).
+  // The AI provider the vault uses, if any: with none, nothing of AI shows.
   const ai = useAi(vault, sync.link);
-  // Whether the workspace's data policy lets its notes be exported (ADR 0088).
+  // Whether the workspace's data policy lets its notes be exported.
   const exportPolicy = useExportPolicy(vault, sync.link);
-  // What the account's roles may do in the workspace, for the app to offer only that (ADR 0089).
+  // What the account's roles may do in the workspace, for the app to offer only that.
   const roles = useWorkspaceRoles(
     vault,
     sync.link,
     sync.status !== undefined && sync.status.state !== "offline",
   );
   // In the mobile apps, every open note is saved as the app leaves the
-  // screen, before the system may end it (ADR 0087).
+  // screen, before the system may end it.
   useEffect(() => {
     if (vault === undefined || backend.onBackground === undefined) return;
     return backend.onBackground(() => noteDocuments(vault).flush());
   }, [vault]);
   // The trash and the vault's own history purged once it has settled, unless its workspace is on hold.
   usePurgeAsPolicySays(vault, sync.link);
-  // Search by meaning, when it is on for the vault (ADR 0074).
+  // Search by meaning, when it is on for the vault.
   const meaning = useMeaning(vault, ai, sync.link);
   // Asking your notes finds notes by meaning too, while search by meaning runs.
   const meaningSearch = meaning.panel?.search;
@@ -450,7 +450,7 @@ export function VaultView(props: {
   const folders = useFolders(vault);
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
   const bookmarks = useBookmarks(vault);
-  // Where notes are open: tabs in one pane or two (ADR 0046). Commands
+  // Where notes are open: tabs in one pane or two. Commands
   // about a note act on the note the focused pane shows.
   const [layout, setLayout] = useState<Layout>(emptyLayout);
   const layoutNow = useRef(layout);
@@ -512,7 +512,7 @@ export function VaultView(props: {
   const [namingMe, setNamingMe] = useState(false);
   const [switcher, setSwitcher] = useState(false);
   // On a phone, one note shows at a time, and the sidebar is a drawer over
-  // it, opened from the bar above it, which closes as a note opens (ADR 0087).
+  // it, opened from the bar above it, which closes as a note opens.
   const phone = useMedia(phoneQuery);
   const [drawer, setDrawer] = useState(false);
   const drawerOpen = phone && drawer;
@@ -560,7 +560,7 @@ export function VaultView(props: {
   const [noteDialog, setNoteDialog] = useState<
     { readonly kind: "rename" | "move" | "merge" | "tags"; readonly id: NoteId } | undefined
   >();
-  // Every command, the app's own and its plugins' (ADR 0055): the app's
+  // Every command, the app's own and its plugins': the app's
   // run what the latest render says they do.
   const commandState = useRef<CommandState | undefined>(undefined);
   const [registry] = useState(() => coreRegistry(commandState));
@@ -576,9 +576,9 @@ export function VaultView(props: {
   const [layouts] = useState(() => new LayoutRegistry());
   // And their property types, each stored as one of the app's.
   const [propertyTypes] = useState(() => new PropertyTypeRegistry());
-  // And what watches the properties the app changes: triggers (ADR 0072).
+  // And what watches the properties the app changes: triggers.
   const [propertyChanges] = useState(() => new PropertyChangeRegistry());
-  // And the links they preview, as GitHub's issues (ADR 0090).
+  // And the links they preview, as GitHub's issues.
   const [linkPreviews] = useState(() => new LinkPreviewRegistry());
   const plugins = useMemo(
     () => ({
@@ -641,7 +641,7 @@ export function VaultView(props: {
   const [newFolderIn, setNewFolderIn] = useState<string | undefined>();
   // The folder with notes or files in it that is asked about before it goes.
   const [deletingFolder, setDeletingFolder] = useState<string | undefined>();
-  // A canvas's menu, open at a point (ADR 0051).
+  // A canvas's menu, open at a point.
   const [fileMenu, setFileMenu] = useState<
     { readonly path: string; readonly at: MenuPoint } | undefined
   >();
@@ -662,13 +662,13 @@ export function VaultView(props: {
   // The built-in plugins, those the vault has on, whose contributions show
   // at once and whose code loads when one is first used; what goes wrong
   // with one shows as a notice.
-  // What plugins that ask for it reach of the vault open (ADR 0064).
+  // What plugins that ask for it reach of the vault open.
   const reachVault = useRef<VaultAccess | undefined>(undefined);
   // Where plugins keep what they keep on this device, and whether a plugin
-  // asked to add a connection, which opens the Connections tab's form (ADR 0090).
+  // asked to add a connection, which opens the Connections tab's form.
   const reachSettings = useRef<VaultSettings | undefined>(undefined);
   const [addingConnection, setAddingConnection] = useState<Service | undefined>();
-  // What plugins asked to let a connection reach, one question at a time (ADR 0090).
+  // What plugins asked to let a connection reach, one question at a time.
   const [allowing, setAllowing] = useState<readonly Allowing[]>([]);
   const [host] = useState(
     () =>
@@ -731,7 +731,7 @@ export function VaultView(props: {
         if (problems.length > 0) setNotice({ text: problems.join(" ") });
       }
     }
-    // Those from folders that are on, and approved as they are now (ADR 0058).
+    // Those from folders that are on, and approved as they are now.
     const running = new Map<string, string>();
     for (const entry of loaded.folders) {
       const { manifest, raw, code } = entry;
@@ -752,7 +752,7 @@ export function VaultView(props: {
     }
   }, [host, pluginState]);
   const { settings, save } = useTemplateSettings(vault);
-  // The day a daily note stands for, which plugins are told beside it (ADR 0090).
+  // The day a daily note stands for, which plugins are told beside it.
   const dayOf = useCallback((path: string) => dayOfNote(path, settings.day), [settings]);
   const version = useGraph(graph);
 
@@ -851,7 +851,7 @@ export function VaultView(props: {
   );
 
   /**
-   * Makes the note a button asks for (ADR 0072), from its template when it
+   * Makes the note a button asks for, from its template when it
    * names one, beside a note of its name unless that one should open.
    */
   const buttonNote = useCallback(
@@ -1510,7 +1510,7 @@ export function VaultView(props: {
           : () => {
               setDialog("history");
             },
-      // Comments name their writer: a vault linked to a workspace has one (ADR 0044).
+      // Comments name their writer: a vault linked to a workspace has one.
       comment:
         note === undefined ||
         mode !== "blocks" ||
@@ -1527,7 +1527,7 @@ export function VaultView(props: {
               setDialog("export");
             },
       // The note's Markdown to the phone's share sheet, saved first, unless
-      // its workspace's policy keeps its notes (ADR 0087, ADR 0088).
+      // its workspace's policy keeps its notes.
       sendCopy:
         note === undefined || !open || backend.sendCopy === undefined
           ? undefined
@@ -1615,7 +1615,7 @@ export function VaultView(props: {
               setDialog("members");
             }
           : undefined,
-      // An encrypted workspace has General alone (ADR 0042).
+      // An encrypted workspace has General alone.
       spaces:
         open && sync.link !== undefined && sync.link.encrypted !== true
           ? () => {
@@ -1692,7 +1692,7 @@ export function VaultView(props: {
   ]);
 
   // A shortcut of the phone's app icon runs its command once the vault is
-  // open (ADR 0087); Search opens the drawer it is in on a phone.
+  // open; Search opens the drawer it is in on a phone.
   const shortcutRan = useRef(0);
   useEffect(() => {
     if (shortcut === undefined || shortcut.seq === shortcutRan.current) return;
@@ -1760,8 +1760,8 @@ export function VaultView(props: {
       ),
     },
     // Where AI is set up, the one place it shows before it is: on this
-    // device in the desktop app (ADR 0068), on the server in the web app
-    // (ADR 0070). The mobile apps have none yet (ADR 0087).
+    // device in the desktop app, on the server in the web app.
+    // The mobile apps have none yet.
     ...(build.mobile === true
       ? []
       : [
@@ -1781,8 +1781,8 @@ export function VaultView(props: {
             ),
           },
         ]),
-    // The person's connections to services, for Nether's integrations (ADR
-    // 0090): on this device, where the app keeps them.
+    // The person's connections to services, for Nether's integrations:
+    // on this device, where the app keeps them.
     ...(connectionsHub === undefined
       ? []
       : [
@@ -1952,7 +1952,7 @@ export function VaultView(props: {
 
   // Writing assist works on the focused pane's note, in blocks, where this
   // person may edit it; the command shows only while the vault has an AI
-  // provider (ADR 0068), and so does its shortcut.
+  // provider, and so does its shortcut.
   const assistNow = useRef<(() => void) | undefined>(undefined);
   assistNow.current =
     state.status === "open" &&
@@ -2623,7 +2623,7 @@ export function VaultView(props: {
                 onClose={() => {
                   setDialog(undefined);
                 }}
-                // Access tokens stay on the desktop and the web (ADR 0087).
+                // Access tokens stay on the desktop and the web.
                 {...(commandShown("apiTokens")
                   ? {
                       onTokens: (server: string) => {

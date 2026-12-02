@@ -1,4 +1,4 @@
-// A vault's index on the phone (ADR 0087): what the SQLite plugin is asked,
+// A vault's index on the phone: what the SQLite plugin is asked,
 // as Android's executeSet binds no bytes and a write must not join another's
 // transaction.
 import { describe, expect, it } from "vitest";

@@ -1,4 +1,4 @@
-// Work across the server's nodes (ADR 0082): a job runs once in its period
+// Work across the server's nodes: a job runs once in its period
 // across the nodes, and again after it; a job that fails gives its claim
 // back. Each node writes its heartbeat, which instance admins list, and a
 // node without high availability that sees another says so.

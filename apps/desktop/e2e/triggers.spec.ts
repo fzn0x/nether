@@ -1,4 +1,4 @@
-// A database's triggers (ADR 0072): a rule added in its settings sets a
+// A database's triggers: a rule added in its settings sets a
 // row's properties when the app changes one into its value, in a table's
 // cell or by a card moved on a board, and not when another app edits it.
 // A rule left naming a deleted property says it does not run, and the

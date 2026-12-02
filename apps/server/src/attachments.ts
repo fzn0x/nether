@@ -1,13 +1,13 @@
-// Attachments (ADR 0039): the images, PDFs and other files notes embed,
+// Attachments: the images, PDFs and other files notes embed,
 // kept by the SHA-256 of their bytes in the workspace's blob store, so a
 // file is kept once however many notes or devices send it. A client asks
 // whether the server has a file before sending it; the server checks the
 // bytes it gets are the ones their name says. For an encrypted workspace
 // the bytes are ciphertext, and so is their hash. A share link's visit
-// reads its workspace's files too, by their hash, as a member does (ADR 0071).
+// reads its workspace's files too, by their hash, as a member does.
 // Whoever edits somewhere in a workspace sends its files: in General, or in
 // any teamspace or page it opens at edit or more, as a guest who edits a
-// page adds its images (ADR 0089).
+// page adds its images.
 import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { BlobStore } from "./blobs.ts";

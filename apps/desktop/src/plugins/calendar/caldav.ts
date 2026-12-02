@@ -1,4 +1,4 @@
-// The calendar plugin's CalDAV (ADR 0090): an account's calendars found
+// The calendar plugin's CalDAV: an account's calendars found
 // from the address typed, by current-user-principal (RFC 5397), then
 // calendar-home-set and each calendar in it (RFC 4791), by PROPFIND; its
 // events read by a calendar-query for the window's time range, then kept

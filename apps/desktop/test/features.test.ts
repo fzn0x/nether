@@ -42,7 +42,7 @@ describe("commandShown", () => {
       "apiTokens",
       "export",
       "import",
-      // Connections kept on its server (ADR 0090).
+      // Connections kept on its server.
       "connections",
     ] as const) {
       expect(shownIn(web, id)).toBe(true);
@@ -66,7 +66,7 @@ describe("commandShown", () => {
     ] as const) {
       expect(shownIn(phone, id)).toBe(false);
     }
-    // The phones sign in and sync (ADR 0087, part 4).
+    // The phones sign in and sync.
     for (const id of [
       "newNote",
       "import",
@@ -79,7 +79,7 @@ describe("commandShown", () => {
       "members",
       "spaces",
       "notifications",
-      // Exports and a note's copy go to the share sheet (ADR 0087, part 5).
+      // Exports and a note's copy go to the share sheet.
       "export",
       "sendCopy",
     ] as const) {

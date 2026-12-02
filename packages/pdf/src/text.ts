@@ -1,4 +1,4 @@
-// A page's words, as pdf.js gives them, item by item (ADR 0061): the words
+// A page's words, as pdf.js gives them, item by item: the words
 // of a passage, the places some words are on a page, and where a
 // highlight's passage is now, by its selection and by its words.
 import type { PdfPassage, PdfSelection } from "./link.ts";
@@ -141,7 +141,7 @@ export function pagesOutwards(page: number, pageCount: number): number[] {
 }
 
 /**
- * Where a highlight's passage is now (ADR 0061): at its selection when its
+ * Where a highlight's passage is now: at its selection when its
  * words are there; else where its words are, on its page, then on the
  * others, nearest first; else at its selection, when that is on its page.
  * Undefined when neither is in the PDF.

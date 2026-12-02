@@ -1,4 +1,4 @@
-// The web app's backend (ADR 0053): the page served by a Nether server, its
+// The web app's backend: the page served by a Nether server, its
 // vaults the workspaces of the account signed in there. Each workspace is
 // kept in the origin's private file system, its files with OpfsFiles and
 // its index in SQLite in a worker, so it opens offline once opened, and
@@ -263,7 +263,7 @@ export const web: Backend = {
     });
   },
   syncSocket: () => Promise.resolve(globalThis.WebSocket),
-  // AI through the server, which keeps the providers and their keys (ADR 0070).
+  // AI through the server, which keeps the providers and their keys.
   aiSettings: webAiSettings,
   saveAiProvider: saveWebAiProvider,
   setAiKey: setWebAiKey,

@@ -1,4 +1,4 @@
-// Sharing within a workspace's domains (ADR 0089): its owners' domains,
+// Sharing within a workspace's domains: its owners' domains,
 // and an instance admin's for every workspace or one set apart, which hold
 // over theirs; while it has domains, invitations name an address at them,
 // accepting takes one, a grant goes to one, groups reach only their

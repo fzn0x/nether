@@ -16,7 +16,7 @@ export default definePlugin({
         securityLevel: "strict",
         suppressErrorRendering: true,
         // Mermaid's default is the ELK layout, which Nether does not
-        // include (ADR 0009); dagre lays out the same diagrams.
+        // include; dagre lays out the same diagrams.
         layout: "dagre",
         theme: block.theme === "dark" ? "dark" : "default",
       });

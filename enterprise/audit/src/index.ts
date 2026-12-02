@@ -1,4 +1,4 @@
-// Audit logs (ADR 0081), the `audit` enterprise feature: every event the
+// Audit logs, the `audit` enterprise feature: every event the
 // server tells of, recorded in the transaction of the change it tells of,
 // as the next row of a chained, append-only log; searched, checked and
 // kept as long as an instance admin says, in the admin console, and sent
@@ -310,7 +310,7 @@ export function createAuditModule(
         stop();
         done();
       });
-      // While a workspace is on legal hold, the log purges nothing (ADR 0088):
+      // While a workspace is on legal hold, the log purges nothing:
       // its purge cuts the chain's oldest rows, the held workspace's among them.
       registerAudit(app, db, isOn, key, pinned, whenOn, () => dataPolicies.anyHold());
       // Read as the server starts: a destination set wrong stops it, saying which.

@@ -1,9 +1,9 @@
-// Workspaces (ADRs 0032 and 0038): an account's place in one, and making
+// Workspaces: an account's place in one, and making
 // one, encrypted from the client or not, owned by its maker. An encrypted
 // workspace's key is sealed by clients to each member's public key; the
 // server keeps the sealed copies, which it cannot open, and lists the
 // members still waiting for theirs: a deactivated account waits for none,
-// so no member seals one to it (ADR 0085).
+// so no member seals one to it.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { type Database, readBytes, readNumber, readText } from "./db.ts";
@@ -12,7 +12,7 @@ import { accountOf, signedIn } from "./sessions.ts";
 import { type ServerEvents, accountActor, originOf } from "./events.ts";
 import { type Encryption, type Permissions, membership, placeOf } from "./places.ts";
 
-// An account's place in a workspace is read where what it may do is (ADR 0089).
+// An account's place in a workspace is read where what it may do is.
 export { type Encryption, type Membership, membership } from "./places.ts";
 
 /** Bytes in base64, of at most a length; undefined when not. */
@@ -179,7 +179,7 @@ export function registerWorkspaces(
   );
 
   // A workspace's settings, which its owners and admins change: for now,
-  // whether its members' apps offer AI in it (ADR 0068).
+  // whether its members' apps offer AI in it.
   app.patch<{ Params: { workspace: string }; Body: { readonly ai: boolean } }>(
     "/api/workspaces/:workspace",
     {

@@ -113,7 +113,7 @@ const migrations: readonly (readonly string[])[] = [
     ) WITHOUT ROWID`,
   ],
   [
-    // Each note's earlier texts, for its history (ADR 0041).
+    // Each note's earlier texts, for its history.
     `CREATE TABLE note_versions (
       id INTEGER PRIMARY KEY,
       note TEXT NOT NULL,
@@ -124,7 +124,7 @@ const migrations: readonly (readonly string[])[] = [
     "CREATE INDEX note_versions_by_time ON note_versions (time)",
   ],
   [
-    // Search by meaning (ADR 0074): the file each note's passages were made
+    // Search by meaning: the file each note's passages were made
     // from, and each passage's vector, a byte a number, with its signs.
     `CREATE TABLE meaning_files (
       note TEXT PRIMARY KEY NOT NULL,

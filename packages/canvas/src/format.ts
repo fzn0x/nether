@@ -1,5 +1,5 @@
 // JSON Canvas 1.0 (https://jsoncanvas.org/spec/1.0/), as Obsidian keeps a
-// `.canvas` file (ADR 0051): nodes of text, files, links and groups, and
+// `.canvas` file: nodes of text, files, links and groups, and
 // edges between them. Reading keeps what it does not know, as another
 // app's fields, so a canvas round-trips; writing is as Obsidian writes,
 // tab-indented, one node or edge a line, so the two apps' files diff alike.

@@ -1,4 +1,4 @@
-// A membership's own role and its groups' (ADR 0085): rows made before keep
+// A membership's own role and its groups': rows made before keep
 // what they have; a group mapped to a workspace places its members, raises
 // a role, and takes back only what it gave, with the member's sealed keys
 // and grants when it was all; owners raise a member above its groups but

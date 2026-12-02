@@ -1,5 +1,5 @@
-// A calendar's events as the calendar plugin keeps and shows them (ADR
-// 0090): read from an ICS feed by ical.js, which takes each feed's time
+// A calendar's events as the calendar plugin keeps and shows them:
+// read from an ICS feed by ical.js, which takes each feed's time
 // zones from its VTIMEZONEs and expands recurrences with their exceptions,
 // within a window from a month back to a year ahead. A TZID the feed does
 // not define is read as an IANA zone when it is one, and as a floating

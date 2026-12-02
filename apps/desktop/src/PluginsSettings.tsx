@@ -1,11 +1,11 @@
-// The Plugins tab of the vault's settings (ADR 0055): the plugins that come
+// The Plugins tab of the vault's settings: the plugins that come
 // with Nether, each with what it does and a switch, and those in the
-// vault's .nether/plugins folder (ADR 0058), each with what it asks for.
+// vault's .nether/plugins folder, each with what it asks for.
 // One turned off takes away what it adds, in this vault, until it is
 // turned on again. Turning on a plugin from a folder approves its code, as
 // it is now, on this device. Below them, the directory installs plugins
-// into that folder (ADR 0065). Nether's integrations are listed apart, off
-// until turned on, with the connections each reaches (ADR 0090).
+// into that folder. Nether's integrations are listed apart, off
+// until turned on, with the connections each reaches.
 import { type Manifest, type Permission, localize } from "@nether/plugin-api";
 import type { Vault } from "@nether/storage";
 import { type SyntheticEvent, useCallback, useState } from "react";
@@ -39,7 +39,7 @@ function asks(manifest: Manifest): string {
 export function PluginsSettings(props: {
   /** The plugins that come with the app, on unless the vault turned them off. */
   readonly plugins: readonly Manifest[];
-  /** Nether's integrations, off until the vault turns them on (ADR 0090). */
+  /** Nether's integrations, off until the vault turns them on. */
   readonly integrations?: readonly Manifest[];
   readonly state: PluginState;
   /**

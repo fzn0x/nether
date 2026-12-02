@@ -1,4 +1,4 @@
-// An export's ZIP on iOS (ADR 0087), as the Android app's ZipExportTest.java
+// An export's ZIP on iOS, as the Android app's ZipExportTest.java
 // has it: the page's text and the vault's own files, by the paths the page
 // gives, none climbing out.
 import Foundation

@@ -1,4 +1,4 @@
-// What the server tells of as it happens (ADR 0081): every sign-in and its
+// What the server tells of as it happens: every sign-in and its
 // failures, permission change, share, export and deletion, as an event an
 // enterprise module listens to, as audit logs do. The names are core's, a
 // closed list, so a route cannot tell of one that does not exist, and core
@@ -12,7 +12,7 @@ import type { Queryable } from "./db.ts";
 /**
  * How a session began; the sessions' own `method` keeps the same values.
  * `sso` is through a provider of the single sign-on module's, whose ID an
- * event names beside it (ADR 0080).
+ * event names beside it.
  */
 export const sessionMethods = ["password", "code", "oidc", "invitation", "setup", "sso"] as const;
 export type SessionMethod = (typeof sessionMethods)[number];
@@ -33,7 +33,7 @@ export const serverActions = [
   "account.created",
   "account.password_changed",
   "share_link.opened",
-  // An account a directory changes, stops or starts (ADR 0085).
+  // An account a directory changes, stops or starts.
   "account.changed",
   "account.deactivated",
   "account.reactivated",
@@ -57,18 +57,18 @@ export const serverActions = [
   "workspace.changed",
   "token.created",
   "instance.feature_changed",
-  // The console's settings of who signs in how, and where AI may go (ADR 0081, part 2).
+  // The console's settings of who signs in how, and where AI may go.
   "instance.security_changed",
   "instance.ai_endpoints_changed",
   "sso.provider_added",
   "sso.provider_changed",
   "sso.provider_removed",
   "sso.enforcement_changed",
-  // Data policies (ADR 0088): a setting changed, and legal hold set or taken off.
+  // Data policies: a setting changed, and legal hold set or taken off.
   "policy.changed",
   "policy.hold_set",
   "policy.hold_removed",
-  // Directories, which provision accounts and groups, and their groups (ADR 0085).
+  // Directories, which provision accounts and groups, and their groups.
   "directory.created",
   "directory.changed",
   "directory.deleted",
@@ -83,11 +83,11 @@ export const serverActions = [
   "group.member_removed",
   "group.workspace_set",
   "group.workspace_removed",
-  // A workspace's custom roles, made, changed and deleted by its owners (ADR 0089).
+  // A workspace's custom roles, made, changed and deleted by its owners.
   "role.created",
   "role.changed",
   "role.deleted",
-  // A workspace's sharing domains set or cleared, by its owners or an instance admin (ADR 0089).
+  // A workspace's sharing domains set or cleared, by its owners or an instance admin.
   "sharing.domains_changed",
   // Shares.
   "share_link.created",
@@ -105,7 +105,7 @@ export const serverActions = [
   "webhook.changed",
   "webhook.deleted",
   "webhook.secret_changed",
-  // Connections to other services kept on the server (ADR 0090).
+  // Connections to other services kept on the server.
   "integration.connected",
   "integration.disconnected",
   // The admin's OAuth app at a service, set or removed in the console, never its secret.
@@ -127,8 +127,8 @@ export type ServerAction = (typeof serverActions)[number];
 /**
  * Who did it: an account, through an API token when it used one; a share
  * link's visitor; someone not signed in, by the email they typed when they
- * typed one; a directory that provisions accounts, by its ID and name
- * (ADR 0085); or the server itself. A listener reads an account's name and
+ * typed one; a directory that provisions accounts, by its ID and name;
+ * or the server itself. A listener reads an account's name and
  * email as they are when it records.
  */
 export type EventActor =

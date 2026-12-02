@@ -1,4 +1,4 @@
-// How published pages look (ADR 0076): the HTML export's column of text,
+// How published pages look: the HTML export's column of text,
 // light or dark as the reader prefers, with the site's name above it.
 // Served as a file of its own, since a page's policy takes no style element.
 

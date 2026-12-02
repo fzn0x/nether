@@ -1,4 +1,4 @@
-// A CSV table as a database (ADRs 0018 and 0027): a note whose properties
+// A CSV table as a database: a note whose properties
 // are the table's columns, beside a folder with a note for each line, named
 // by its first cell, the others its frontmatter. A column's type is the one
 // every value in it reads as, a number, a date, a checkbox or a web

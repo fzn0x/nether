@@ -1,5 +1,5 @@
 // Every command of the app, its own and its plugins', which the palette,
-// the menus and the shortcuts list (ADR 0055). The app's own are its
+// the menus and the shortcuts list. The app's own are its
 // names, as `newNote`; a plugin's are `plugin-id:command`.
 import type { MenuName } from "@nether/plugin-api";
 import type { Icon } from "../icons.ts";
@@ -20,7 +20,7 @@ export interface Command {
   readonly danger?: boolean;
   /** The plugin that adds it; none for the app's own. */
   readonly plugin?: string;
-  /** Whether a plugin from the vault's folder adds it, whose code can change (ADR 0072). */
+  /** Whether a plugin from the vault's folder adds it, whose code can change. */
   readonly fromVault?: boolean;
   /** Whether it can run now: one that cannot shows in its menu, greyed, and not in the palette. */
   readonly enabled: () => boolean;

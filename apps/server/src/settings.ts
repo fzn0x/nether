@@ -1,4 +1,4 @@
-// The server's security settings (ADR 0084): how long sessions last, how
+// The server's security settings: how long sessions last, how
 // many sign-in tries an account and an address get, and whether a code by
 // email signs in. Each is the console's, kept in instance_settings, unless
 // the environment pins it. A pinned value is written there when the server
@@ -203,7 +203,7 @@ export class SecuritySettings {
    * Keeps the console's values, all or none: a setting unknown, pinned or
    * out of range refuses the change. This server sees it at once. `tell`
    * runs in its transaction with each changed setting's value before and
-   * after, as an event of the change is told (ADR 0081).
+   * after, as an event of the change is told.
    */
   async set(
     changes: Readonly<Record<string, unknown>>,

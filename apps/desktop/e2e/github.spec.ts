@@ -1,7 +1,7 @@
 import { type Page, type Route, expect, test } from "@playwright/test";
 import { errorsOf, openSample, violations } from "./helpers.ts";
 
-// Nether's GitHub plugin (ADR 0090): a token added in the Connections tab,
+// Nether's GitHub plugin: a token added in the Connections tab,
 // checked by GET /user, the plugin turned on, a link to an issue previewed
 // as a card of its plugin's plain fields, a `github` block's issues as a
 // table of links, and the card's action writing a line into the note.

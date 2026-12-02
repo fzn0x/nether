@@ -1,11 +1,11 @@
-// A shared page's links, in its Share dialog (ADR 0071): each opens the
+// A shared page's links, in its Share dialog: each opens the
 // page and its subpages to anyone with it, in the web app, to read, to
 // comment on or to edit. Those with full access make one, with an expiry
 // and a password if they want, copy it again, and revoke it, which ends
 // the visits it started. The server's data policy may let them only
-// view, or open nothing (ADR 0088): the section says so, and offers only
-// what the policy allows. While the workspace shares within its domains
-// (ADR 0089), a new link is for people signed in at them, and the links
+// view, or open nothing: the section says so, and offers only
+// what the policy allows. While the workspace shares within its domains,
+// a new link is for people signed in at them, and the links
 // for anyone are listed as paused.
 import { type SyntheticEvent, useCallback, useEffect, useState } from "react";
 import { backend } from "./backend.ts";

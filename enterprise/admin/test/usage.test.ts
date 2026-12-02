@@ -1,4 +1,4 @@
-// The admin console's Usage page (ADR 0079): nothing while the `admin`
+// The admin console's Usage page: nothing while the `admin`
 // feature is off, then the server's counts, to instance admins alone.
 import { randomUUID } from "node:crypto";
 import {

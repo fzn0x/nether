@@ -1,4 +1,4 @@
-// Writing assist in the editor (ADR 0069). The app asks for what the assist
+// Writing assist in the editor. The app asks for what the assist
 // works on: the selection, or with nothing selected the block the caret is
 // in, as blocks, with its place held as Yjs relative positions in the
 // note's document, so the place follows the text through edits made while

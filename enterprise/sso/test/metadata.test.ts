@@ -1,4 +1,4 @@
-// Reading an identity provider's metadata (ADR 0080), as Keycloak, Okta and
+// Reading an identity provider's metadata, as Keycloak, Okta and
 // Entra ID publish it: the entity ID, the Redirect binding's address and
 // the signing certificates, and a refusal, saying why, for what does not
 // say how to sign in.

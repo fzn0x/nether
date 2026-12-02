@@ -1,7 +1,7 @@
-// Comments, from the app (ADR 0044): in a vault linked to a workspace, a
+// Comments, from the app: in a vault linked to a workspace, a
 // thread started on the selection with its shortcut, its text highlighted
 // in the note; a reply; a comment edited; and the thread resolved, folded
-// away, and reopened. And mentions (ADR 0045): a person picked as @ is
+// away, and reopened. And mentions: a person picked as @ is
 // typed, the server told, and the notifications that come back. The server
 // here is the test's.
 import { type Page, expect, test } from "@playwright/test";

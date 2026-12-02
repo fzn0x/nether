@@ -1,4 +1,4 @@
-// High availability (ADR 0082). Without Valkey: what a deployment of
+// High availability. Without Valkey: what a deployment of
 // several nodes must have, and the extension's connection read from
 // NETHER_REDIS_URL. With Valkey, as CI gives one in NETHER_TEST_REDIS_URL:
 // the bus between nodes, and two nodes of one server in this process, each

@@ -1,5 +1,5 @@
 // What Okta and Microsoft Entra ID send, as their documentation shows it,
-// for the tests to sign in with (ADR 0080): we have no tenant of either,
+// for the tests to sign in with: we have no tenant of either,
 // so their answers are shaped here and signed with test keys. A live check
 // against real tenants is the maintainer's, by the admin guide's steps.
 import type { Person } from "@nether/server/test/provider.ts";

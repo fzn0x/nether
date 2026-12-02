@@ -1,9 +1,9 @@
-// A note's comments, beside it (ADR 0044): a thread for each range of its
+// A note's comments, beside it: a thread for each range of its
 // text commented on, the oldest first, each with its comments, a reply box
 // and a button that resolves or reopens it. Resolved threads fold away
 // under a heading of their own. Each person edits and deletes their own
 // comments; those who may only view read them. Typing @ in a comment offers
-// the workspace's people to mention, who are told of it (ADR 0045).
+// the workspace's people to mention, who are told of it.
 import {
   type CommentAnchor,
   type CommentAuthor,

@@ -1,4 +1,4 @@
-// Backups (ADR 0052), as an admin restores one: a server's database and
+// Backups, as an admin restores one: a server's database and
 // attachments written to a file and restored into a new database and store,
 // where everything is as it was and the server runs on it; a backup of an
 // older schema restored and brought to this one; and what is refused.

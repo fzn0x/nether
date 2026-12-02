@@ -1,4 +1,4 @@
-// Sessions in a cookie, for the web app (ADR 0053). A page in a browser must
+// Sessions in a cookie, for the web app. A page in a browser must
 // not hold its session where its scripts can read it, so signing in from
 // one, which asks with `X-Nether-Session: cookie`, sets the session's token
 // in an HttpOnly cookie and takes it out of the answer. A second cookie,

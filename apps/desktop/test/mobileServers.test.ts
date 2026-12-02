@@ -1,4 +1,4 @@
-// The servers a phone is signed in to (ADR 0087): their accounts on the
+// The servers a phone is signed in to: their accounts on the
 // plugin's list, their tokens and private keys only in the secrets.
 import { describe, expect, it } from "vitest";
 import type { NetherVaultsPlugin } from "../src/mobile.ts";

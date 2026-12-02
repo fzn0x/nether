@@ -26,18 +26,18 @@ export interface Config {
   /** The PostgreSQL database's address, as `postgres://user:password@host:5432/nether`. */
   readonly databaseUrl: string;
   /**
-   * This node's name among the server's nodes, as the console lists them
-   * (ADR 0082): `NETHER_NODE_NAME`, or the machine's, as a pod's is.
+   * This node's name among the server's nodes, as the console lists them:
+   * `NETHER_NODE_NAME`, or the machine's, as a pod's is.
    */
   readonly nodeName: string;
   /**
    * How long a node stopping on SIGTERM keeps serving after its readiness
-   * probe answers 503, while the load balancer takes it out (ADR 0082):
+   * probe answers 503, while the load balancer takes it out:
    * NETHER_DRAIN_SECONDS, 5 unless set.
    */
   readonly drainSeconds: number;
   /**
-   * The Redis or Valkey server that keeps the rate limits' counts (ADR 0054),
+   * The Redis or Valkey server that keeps the rate limits' counts,
    * as `redis://host:6379`; without one, each node keeps its own in memory.
    */
   readonly redisUrl: string | null;
@@ -47,12 +47,12 @@ export interface Config {
    */
   readonly trustProxy: boolean | readonly string[];
   /**
-   * Which addresses that are not public webhooks may reach (ADR 0060): none,
+   * Which addresses that are not public webhooks may reach: none,
    * all, or these addresses and ranges, for services on the admin's network.
    */
   readonly webhookPrivate: boolean | readonly string[];
   /**
-   * Whether the web app's AI goes through this server (ADR 0070): `on`, with
+   * Whether the web app's AI goes through this server: `on`, with
    * each account's providers and the admin's; `admin`, with the admin's
    * alone; or `off`.
    */
@@ -65,19 +65,19 @@ export interface Config {
   readonly aiPrivate: boolean | readonly string[];
   /**
    * Which addresses that are not public the single sign-on providers the
-   * console names may be at, as Keycloak beside the server (ADR 0080):
+   * console names may be at, as Keycloak beside the server:
    * none, all, or these addresses and ranges.
    */
   readonly ssoPrivate: boolean | readonly string[];
   /**
    * Which addresses that are not public the LDAP directories the console
-   * names may be at, as Active Directory on the server's network (ADR
-   * 0085): none, all, or these addresses and ranges.
+   * names may be at, as Active Directory on the server's network:
+   * none, all, or these addresses and ranges.
    */
   readonly ldapPrivate: boolean | readonly string[];
   /**
    * Whether connections to other services are kept here and the relay
-   * sends their plugins' requests (ADR 0090): on unless NETHER_INTEGRATIONS
+   * sends their plugins' requests: on unless NETHER_INTEGRATIONS
    * is off.
    */
   readonly integrations: boolean;
@@ -88,7 +88,7 @@ export interface Config {
    */
   readonly integrationsPrivate: boolean | readonly string[];
   /**
-   * The OAuth apps the environment pins (ADR 0090), each the organization's
+   * The OAuth apps the environment pins, each the organization's
    * own: GitHub's from NETHER_GITHUB_CLIENT_ID, NETHER_GITHUB_CLIENT_SECRET
    * and NETHER_GITHUB_URL. Unset, the console's Integrations page sets them.
    */
@@ -98,8 +98,8 @@ export interface Config {
     readonly slack?: AppPin;
   };
   /**
-   * Whether single sign-on may require its providers, as the console says
-   * (ADR 0080); false when NETHER_SSO_ENFORCE=off pins it off, the way back
+   * Whether single sign-on may require its providers, as the console says;
+   * false when NETHER_SSO_ENFORCE=off pins it off, the way back
    * in when a provider breaks: its sign-in goes on, and every other way in
    * comes back.
    */
@@ -112,7 +112,7 @@ export interface Config {
   readonly secretKey: Buffer | null;
   /**
    * The setup code first-run setup takes while the server has no account,
-   * from NETHER_SETUP_CODE, so every node accepts the same one (ADR 0082);
+   * from NETHER_SETUP_CODE, so every node accepts the same one;
    * none, and each start makes a new code and writes it to the log.
    */
   readonly setupCode: string | null;
@@ -129,22 +129,22 @@ export interface Config {
   readonly storage: StorageConfig;
   /**
    * Whether NETHER_STORAGE_SHARED says the disk path is one volume every
-   * node mounts, as high availability needs of attachments on disk (ADR 0082).
+   * node mounts, as high availability needs of attachments on disk.
    */
   readonly storageShared: boolean;
   /** The largest attachment the server takes, in bytes. */
   readonly attachmentLimit: number;
-  /** How many days the server keeps notes' earlier versions (ADR 0041). */
+  /** How many days the server keeps notes' earlier versions. */
   readonly historyDays: number;
-  /** Scheduled backups (ADR 0052), or none. */
+  /** Scheduled backups, or none. */
   readonly backup: BackupConfig | null;
-  /** The web app's build to serve at `/` (ADR 0053), or none. */
+  /** The web app's build to serve at `/`, or none. */
   readonly webApp: WebAppConfig | null;
-  /** How the environment pins each enterprise feature; unset ones are the console's (ADR 0079). */
+  /** How the environment pins each enterprise feature; unset ones are the console's. */
   readonly enterprise: EnterprisePins;
-  /** The security settings the environment pins; unset ones are the console's (ADR 0084). */
+  /** The security settings the environment pins; unset ones are the console's. */
   readonly security: SecurityPins;
-  /** The approved AI endpoints, when NETHER_AI_ENDPOINTS pins them; else the console's (ADR 0086). */
+  /** The approved AI endpoints, when NETHER_AI_ENDPOINTS pins them; else the console's. */
   readonly aiEndpoints: readonly string[] | undefined;
 }
 
@@ -216,7 +216,7 @@ function readPin(env: NodeJS.ProcessEnv, variable: string): boolean | undefined 
   return (env[variable] ?? "").trim() === "" ? undefined : readSwitch(env, variable);
 }
 
-/** The security settings the environment pins, each in its range (ADR 0084). */
+/** The security settings the environment pins, each in its range. */
 function readSecurityPins(env: NodeJS.ProcessEnv): SecurityPins {
   const pins: Partial<Record<keyof SecurityPins, number | boolean>> = {};
   for (const name of securityNames) {
@@ -240,7 +240,7 @@ function readSecurityPins(env: NodeJS.ProcessEnv): SecurityPins {
   return pins as SecurityPins;
 }
 
-/** The approved AI endpoints NETHER_AI_ENDPOINTS pins, a comma-separated list (ADR 0086). */
+/** The approved AI endpoints NETHER_AI_ENDPOINTS pins, a comma-separated list. */
 function readAiEndpoints(env: NodeJS.ProcessEnv): readonly string[] | undefined {
   const text = env[endpointsVariable]?.trim() ?? "";
   if (text === "") return undefined;
@@ -686,7 +686,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   const enterprise = Object.fromEntries(
     enterpriseFeatures.map((feature) => {
       const pin = readPin(env, switchVariable(feature));
-      // One the environment alone sets is off unless it says on (ADR 0082).
+      // One the environment alone sets is off unless it says on.
       return [feature, environmentOnly.includes(feature) ? (pin ?? false) : pin];
     }),
   ) as Record<keyof EnterprisePins, boolean | undefined>;

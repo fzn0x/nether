@@ -1,4 +1,4 @@
-// Sharing within a workspace's domains (ADR 0089): its owners' routes, to
+// Sharing within a workspace's domains: its owners' routes, to
 // set its domains and to remove those outside them, and the console's, for
 // an instance admin to set them for every workspace or for one set apart,
 // which holds over its owners'. Core holds the rules wherever access is

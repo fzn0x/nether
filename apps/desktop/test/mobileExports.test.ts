@@ -1,4 +1,4 @@
-// Exports and Send a copy on a phone (ADR 0087): a ZIP the plugin writes
+// Exports and Send a copy on a phone: a ZIP the plugin writes
 // from the vault's files, a CSV and a note's copy as files in the app's
 // cache, each handed to the share sheet; a share sheet closed unchosen is
 // no failure, and a PDF waits.

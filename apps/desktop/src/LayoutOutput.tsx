@@ -1,4 +1,4 @@
-// A database's view in a plugin's layout (ADR 0056): a built-in plugin's
+// A database's view in a plugin's layout: a built-in plugin's
 // live view, as the board is, or a plugin's view mounted in an element of
 // its own, given the rows as JSON and changing them through the app.
 import type { LayoutProps } from "@nether/plugin-api";

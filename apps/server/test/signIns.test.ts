@@ -1,5 +1,5 @@
-// How each session and token began, and the guards a module adds (ADR
-// 0080): asked before an account is looked up by its address, when a
+// How each session and token began, and the guards a module adds:
+// asked before an account is looked up by its address, when a
 // session starts and each time one is used, so a session begun a way its
 // account may no longer use ends at its next request. A guard of the
 // test's own stands in for single sign-on's.

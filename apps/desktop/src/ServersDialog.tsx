@@ -1,14 +1,14 @@
-// The servers the app is signed in to, and signing in to another (ADR
-// 0036): its address, then a password, a code it emails, or its OpenID
+// The servers the app is signed in to, and signing in to another:
+// its address, then a password, a code it emails, or its OpenID
 // Connect provider in the system's browser, as the server offers. A
 // session's token goes to the system's keychain; signing out ends the
 // session on the server, and forgets it here either way. Each account's
-// end-to-end encryption (ADR 0038) is turned on here, showing its recovery
+// end-to-end encryption is turned on here, showing its recovery
 // phrase once, or unlocked on a new device with the phrase. Someone invited
 // to a workspace joins here with the invitation's link, into the account
 // they are signed in to on its server, or a new one. The web app keeps to
-// its own server (ADR 0053): it starts at signing in there, and offers no
-// other. Where single sign-on is on (ADR 0080), signing in asks for the
+// its own server: it starts at signing in there, and offers no
+// other. Where single sign-on is on, signing in asks for the
 // address first, and goes straight to its domain's provider when it has
 // one; where everyone signs in through a provider, the password and the
 // code wait behind signing in as an instance admin.
@@ -133,7 +133,7 @@ export function ServersDialog(props: {
   readonly invitation?: string;
   /** Called when an account signs in or out. */
   readonly onAccount?: () => void;
-  /** Opens the API tokens of the account on a server (ADR 0059), where the app can. */
+  /** Opens the API tokens of the account on a server, where the app can. */
   readonly onTokens?: (server: string) => void;
 }) {
   const { onClose, only, onAccount, onTokens } = props;
@@ -513,7 +513,7 @@ export function ServersDialog(props: {
                     className="quiet"
                     disabled={busy}
                     onClick={() => {
-                      // The console is the server's web app's page (ADR 0079), in the browser.
+                      // The console is the server's web app's page, in the browser.
                       void backend.openUrl(`${account.url}/admin`);
                     }}
                   >
@@ -604,7 +604,7 @@ export function ServersDialog(props: {
           {t("invitationTo", {
             workspace: offer.workspace.name,
             server: hostOf(url),
-            // A custom role by its name (ADR 0089).
+            // A custom role by its name.
             role: offer.customRole?.name ?? roleName(offer.role),
           })}
           {offer.invitedBy === null ? null : ` ${t("invitationFrom", { name: offer.invitedBy })}`}

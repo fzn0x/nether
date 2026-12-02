@@ -1,4 +1,4 @@
-// A pane's tabs above the note it shows (ADR 0046): each note open in the
+// A pane's tabs above the note it shows: each note open in the
 // pane by its name, the one shown chosen. Clicking a tab shows it, its ×
 // or a middle click closes it. From the keyboard, the arrows, Home and End
 // move between tabs and show them, and Delete closes one; the note's menu

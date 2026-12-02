@@ -1,7 +1,7 @@
-// Query blocks (ADR 0021): a `base` code block in a note, as Obsidian
+// Query blocks: a `base` code block in a note, as Obsidian
 // embeds a base, whose filters find notes anywhere in the vault by folder,
 // tag or property, and whose views show them. Its filters and formulas are
-// expressions of the formula language (ADR 0020), with Obsidian's `file.`
+// expressions of the formula language, with Obsidian's `file.`
 // functions; a block only shows notes, and writes nothing anywhere.
 import type { JsonValue, NoteId } from "@nether/core";
 import { parse } from "yaml";

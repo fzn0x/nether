@@ -1,5 +1,5 @@
-// What plugins draw below a code block in a note open in the app
-// (ADR 0055): a built-in plugin's live view, or the HTML a plugin draws
+// What plugins draw below a code block in a note open in the app:
+// a built-in plugin's live view, or the HTML a plugin draws
 // from the block's text, drawn again once typing pauses. A plugin's code
 // loads with the first block in a language it draws.
 import type { NoteId } from "@nether/core";
@@ -177,7 +177,7 @@ function Rendered(props: {
       className="code-output"
       data-language={language}
       contentEditable={false}
-      // A link the cleaning kept, to a connection's service (ADR 0090), opens in the system's browser.
+      // A link the cleaning kept, to a connection's service, opens in the system's browser.
       onClick={(event) => {
         const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
         const href = link?.getAttribute("href") ?? "";

@@ -1,4 +1,4 @@
-// The account a provider's sign-in finds (ADR 0080): by the identity it
+// The account a provider's sign-in finds: by the identity it
 // linked before; else by an address the provider is trusted for, at one of
 // its domains, or that an OpenID Connect provider says it verified; else
 // one made just in time, at its domains, when it makes accounts, or with
@@ -27,7 +27,7 @@ export type SignInError =
   | "invitation"
   | "other_address"
   | "provider_error"
-  /** The invitation's workspace shares only within domains the address is outside (ADR 0089). */
+  /** The invitation's workspace shares only within domains the address is outside. */
   | "outside_domains"
   /** The account signs in through another provider, as single sign-on requires. */
   | "sso_required";
@@ -39,7 +39,7 @@ export type Outcome =
 /**
  * The account `person` signs in to through `provider`, whose issuer (or
  * SAML entity ID) is `issuer`, made when it may be, and the invitation
- * they accept with it, told of as core's own sign-ins are (ADR 0081).
+ * they accept with it, told of as core's own sign-ins are.
  */
 export async function resolveAccount(
   tx: Queryable,
@@ -102,14 +102,14 @@ export async function resolveAccount(
   }
 
   // A provider vouches for an address at its domains, and elsewhere for one
-  // it verified, while it is the account's own (ADR 0089).
+  // it verified, while it is the account's own.
   if (
     person.email !== undefined &&
     (provider.domains.includes(addressDomain(person.email)) || person.emailVerified)
   ) {
     await proveAddress(tx, userId, person.email);
   }
-  // A deactivated account accepts none: redeeming refuses it (ADR 0085).
+  // A deactivated account accepts none: redeeming refuses it.
   if (invitation === undefined || (await isDeactivated(tx, userId))) {
     return { userId, workspaceId: null };
   }

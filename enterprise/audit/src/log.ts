@@ -1,4 +1,4 @@
-// The audit log's rows (ADR 0081): what each event recorded, written one at
+// The audit log's rows: what each event recorded, written one at
 // a time under a lock so each takes the next place in the chain, whichever
 // node writes. Names are read as they are when the event happens and kept
 // so: the log still reads after an account or a workspace is renamed. No
@@ -158,7 +158,7 @@ function keptDetails(details: Readonly<Record<string, unknown>> | undefined) {
 /**
  * Records an event as the next row of the chain, in `tx`, the transaction
  * of the change it tells of. When the key the chain is made under is not
- * the one it was last made under, the first row says so (ADR 0081).
+ * the one it was last made under, the first row says so.
  */
 export async function record(tx: Queryable, entry: Entry, key: ChainKey): Promise<AuditRow> {
   await tx.query("SELECT pg_advisory_xact_lock($1)", [chainLock]);

@@ -1,4 +1,4 @@
-// What a button does when it is clicked (ADR 0072): its actions, one after
+// What a button does when it is clicked: its actions, one after
 // another, each through the app, as Meta Bind runs them. One that fails
 // stops the rest, and says why. A note's buttons come from whoever may edit
 // it, so a button that runs commands asks first: once on this device for

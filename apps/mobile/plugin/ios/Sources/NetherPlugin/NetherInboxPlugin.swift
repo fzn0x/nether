@@ -1,4 +1,4 @@
-// What iOS's share sheet hands Nether (ADR 0087), which the page reaches as
+// What iOS's share sheet hands Nether, which the page reaches as
 // `NetherInbox` (apps/desktop/src/mobile.ts): the captures the share
 // extension kept in the App Group's inbox, read as the app opens or comes
 // back, and dropped once the page filed them.

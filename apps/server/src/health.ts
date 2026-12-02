@@ -1,5 +1,5 @@
-// What a load balancer or Kubernetes asks of a node, and how a node stops
-// (ADR 0082). `/health` says the process answers and checks nothing else,
+// What a load balancer or Kubernetes asks of a node, and how a node stops.
+// `/health` says the process answers and checks nothing else,
 // so a database outage restarts no node. `/health/ready` says whether to
 // send the node work: its database answers, and it is not draining.
 // Valkey's state is in its answer but never fails it: while Valkey is away

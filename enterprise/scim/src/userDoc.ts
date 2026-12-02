@@ -1,4 +1,4 @@
-// A SCIM user as Nether keeps it (ADR 0085): its userName and externalId,
+// A SCIM user as Nether keeps it: its userName and externalId,
 // its name, displayName and emails as the directory sent them, and whether
 // it is active. What else a directory sends, as phone numbers, addresses,
 // a title or the enterprise extension, is accepted and dropped, since

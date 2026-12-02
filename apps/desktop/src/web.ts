@@ -1,4 +1,4 @@
-// What every build knows of the web app (ADR 0053), kept apart from its
+// What every build knows of the web app, kept apart from its
 // backend (webBackend.ts), which only the web app's build loads: the server
 // that serves the page, the page a provider sends the browser back to,
 // fetch with the session's cookie, and the account and its workspaces as

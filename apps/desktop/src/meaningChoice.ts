@@ -1,4 +1,4 @@
-// Whether search by meaning is on for a vault, on this device (ADR 0074):
+// Whether search by meaning is on for a vault, on this device:
 // the provider and model chosen, and what the kept passages were embedded
 // with. Kept in the vault's index outside its folder, so neither syncs. The
 // app reads this as a vault opens; the indexer and the search load only

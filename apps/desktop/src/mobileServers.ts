@@ -1,4 +1,4 @@
-// The servers a phone is signed in to (ADR 0087): their accounts on a list
+// The servers a phone is signed in to: their accounts on a list
 // beside the vaults', which the app's plugin keeps, and each session's
 // token and the account's private key in the system's secure storage, as
 // the desktop keeps them in its keychain: on iOS the Keychain, readable

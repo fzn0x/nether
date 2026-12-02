@@ -1,4 +1,4 @@
-// Custom domains and search engines for published sites (ADR 0077): a site
+// Custom domains and search engines for published sites: a site
 // claims a domain and holds it once a TXT record proves the claim, taking
 // it from any site that held it; requests to the domain are the site's
 // alone, and a proxy asks the server before it gets a certificate. Each

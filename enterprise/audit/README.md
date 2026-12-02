@@ -1,8 +1,7 @@
 # Enterprise: Audit logs
 
 Every sign-in, permission change, share, export and deletion, logged and
-searchable, and exported to a SIEM through syslog or a webhook
-([ADR 0081](../../docs/adr/0081-audit-events-come-from-a-hook-the-server-emits-kept-in-a-chained-append-only-log-and-sent-to-a-siem.md)).
+searchable, and exported to a SIEM through syslog or a webhook.
 
 - `src/log.ts`: the log's rows, each written as the next in the chain.
 - `src/chain.ts`: the chain's hashes, under a key from `NETHER_SECRET_KEY`.
@@ -19,4 +18,3 @@ searchable, and exported to a SIEM through syslog or a webhook
   sends.
 - `src/index.ts`: the module, its routes and its upkeep.
 
-Roadmap: Phase 5, enterprise, mobile and scale.

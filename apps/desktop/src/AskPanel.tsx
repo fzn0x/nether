@@ -1,4 +1,4 @@
-// Asking your notes, in the sidebar (ADR 0075): it says where a question
+// Asking your notes, in the sidebar: it says where a question
 // goes before anything is sent; finds passages by the vault's own search,
 // and by meaning when that is on; streams the answer; and shows each
 // citation as a link to its passage, or as unverified when it names no
@@ -141,13 +141,13 @@ export type { AskedTurn };
 export function AskPanel(props: {
   readonly vault: Vault;
   readonly provider: AiProviderEntry;
-  /** The workspace the vault syncs with, whose relay the web app sends through (ADR 0070). */
+  /** The workspace the vault syncs with, whose relay the web app sends through. */
   readonly workspaceId: string | undefined;
   /** The server the question goes through first, by its host, as in the web app. */
   readonly through: string | undefined;
   /** Whether AI may run now, as the workspace's server says before anything is sent. */
   readonly allowedNow: () => Promise<boolean>;
-  /** Search by meaning, when it is on for the vault (ADR 0074). */
+  /** Search by meaning, when it is on for the vault. */
   readonly meaning?: MeaningSource | undefined;
   /** Where search by meaning sends the question, to say so, while it does. */
   readonly meaningVia?: string | undefined;

@@ -1,4 +1,4 @@
-// What iOS's share sheet hands Nether (ADR 0087), between the share
+// What iOS's share sheet hands Nether, between the share
 // extension and the app: the App Group they share holds an inbox, each
 // capture a folder named by its ID with `capture.json` and a copy of each
 // file shared, and the vaults the extension may offer, which the app

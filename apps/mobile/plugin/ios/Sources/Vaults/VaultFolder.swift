@@ -1,4 +1,4 @@
-// A vault's folder on the phone (ADR 0087), on iOS: what needs the disk
+// A vault's folder on the phone, on iOS: what needs the disk
 // itself, as the desktop's Go service and the Android app's VaultFolder.java
 // do it. It lists, reads with each file's SHA-256, and writes in one step: to
 // a hidden temporary file beside the note, synced to the disk, renamed over

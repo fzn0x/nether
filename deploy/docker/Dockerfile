@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The Nether server, with the web app it serves (ADR 0054). Built from the
+# The Nether server, with the web app it serves. Built from the
 # repository's root:
 #
 #   docker build -f deploy/docker/Dockerfile -t nether-server .
@@ -36,11 +36,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY tools/stubs/elkjs/ tools/stubs/elkjs/
 COPY apps/server/package.json apps/server/
 # The workspace packages the server runs: @nether/search, the editor's
-# document code with @nether/core and @nether/markdown for the public API
-# (ADR 0059), @nether/ai's paths and headers for the AI relay (ADR 0070),
-# @nether/storage's link reading for published sites (ADR 0076), and
+# document code with @nether/core and @nether/markdown for the public API,
+# @nether/ai's paths and headers for the AI relay,
+# @nether/storage's link reading for published sites, and
 # @nether/integrations' rules of requests for the integrations' relay, with
-# the plugin API's names they read (ADR 0090).
+# the plugin API's names they read.
 COPY packages/ai/package.json packages/ai/
 COPY packages/core/package.json packages/core/
 COPY packages/editor/package.json packages/editor/
@@ -50,7 +50,7 @@ COPY packages/plugin-api/package.json packages/plugin-api/
 COPY packages/search/package.json packages/search/
 COPY packages/storage/package.json packages/storage/
 # The image's entry, which starts the server with every enterprise
-# feature's module, each off until an admin switches it on (ADR 0079).
+# feature's module, each off until an admin switches it on.
 COPY enterprise/server/package.json enterprise/server/
 COPY enterprise/admin/package.json enterprise/admin/
 COPY enterprise/sso/package.json enterprise/sso/

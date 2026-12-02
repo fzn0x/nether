@@ -1,6 +1,6 @@
 // The local index of a vault: what each client keeps about the files, so it
 // opens a large vault without reading every file again, and each note's
-// document, its Yjs updates, kept before an edit counts as saved (ADR 0003).
+// document, its Yjs updates, kept before an edit counts as saved.
 import type { NoteId } from "@nether/core";
 import { type SearchQuery, foldText } from "@nether/search";
 
@@ -59,7 +59,7 @@ export interface NoteIndexData {
   readonly data: unknown;
 }
 
-/** A version of a note: its text as it was before an edit (ADR 0041). */
+/** A version of a note: its text as it was before an edit. */
 export interface NoteVersion {
   readonly id: number;
   readonly note: NoteId;
@@ -97,14 +97,14 @@ export const matchEnd = "\u0003";
 
 /**
  * The key a note's comments' document is kept under in the index, beside
- * the note's own (ADR 0044): comments are not Markdown, so they have no file.
+ * the note's own: comments are not Markdown, so they have no file.
  */
 export function commentsDocument(note: NoteId): NoteId {
   return `${note}.comments` as NoteId;
 }
 
 /** Where a client keeps a vault's index. */
-/** The file a note's passages were made from, for search by meaning (ADR 0074). */
+/** The file a note's passages were made from, for search by meaning. */
 export interface MeaningFile {
   readonly note: NoteId;
   readonly size: number;

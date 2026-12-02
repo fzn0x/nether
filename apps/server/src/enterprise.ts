@@ -1,11 +1,11 @@
-// The extension point for enterprise features (ADR 0079). They are free and
+// The extension point for enterprise features. They are free and
 // open source, live in enterprise/, and stay off until an admin switches
 // them on: in the console, unless NETHER_ENTERPRISE_<FEATURE> pins them on
 // or off. Every module a build has registers once, and asks for its switch
 // on each request, so a switch takes effect on every node within the few
 // seconds the switches are kept. Nothing here imports the modules: a build
 // passes in those it has. High availability is the environment's alone,
-// read as the server starts, and its module acts then (ADR 0082).
+// read as the server starts, and its module acts then.
 import type { Extension } from "@hocuspocus/server";
 import type {
   FastifyBaseLogger,
@@ -39,7 +39,7 @@ export type EnterpriseFeature = (typeof enterpriseFeatures)[number];
 
 /**
  * The features only the environment sets, read as the server starts: unset
- * is off, and the console cannot turn one on (ADR 0082). `ha` describes the
+ * is off, and the console cannot turn one on. `ha` describes the
  * deployment, as the database's address does.
  */
 export const environmentOnly: readonly EnterpriseFeature[] = ["ha"];
@@ -55,34 +55,34 @@ export interface EnterpriseServices {
   /**
    * Closes an account's open sync and relay connections on every node, so
    * its apps connect again and every document is checked anew, as a change
-   * of its role does (ADR 0082). This node's close at once; the others'
+   * of its role does. This node's close at once; the others'
    * are asked through the bus, fire and forget, so callers never wait.
    */
   readonly disconnect: (userId: string) => void;
-  /** The security settings (ADR 0084), which the console's Security page reads and sets. */
+  /** The security settings, which the console's Security page reads and sets. */
   readonly security: SecuritySettings;
-  /** The approved AI endpoints (ADR 0086), which the `policies` module's page reads and sets. */
+  /** The approved AI endpoints, which the `policies` module's page reads and sets. */
   readonly aiEndpoints: AiEndpoints;
   /**
    * The guards the server asks before it looks an account up by its
-   * address, when a session starts and each time one is used (ADR 0080):
+   * address, when a session starts and each time one is used:
    * a module adds its own, as single sign-on does to require a provider.
    */
   readonly guards: SignInGuards;
   /**
    * Runs work once in each period across the server's nodes, claimed in
-   * the database (ADR 0082), as a daily refresh or an hourly purge.
+   * the database, as a daily refresh or an hourly purge.
    */
   readonly every: Every;
   /**
-   * The server's events (ADR 0081): what a module listens to, as audit logs
+   * The server's events: what a module listens to, as audit logs
    * do, and tells of when it changes what the server's routes would, as the
    * console setting a member's role does.
    */
   readonly events: ServerEvents;
-  /** The workspaces' data policies (ADR 0088), which the `policies` module's page reads and sets. */
+  /** The workspaces' data policies, which the `policies` module's page reads and sets. */
   readonly dataPolicies: DataPolicies;
-  /** Whether advanced permissions hold (ADR 0089), which custom roles and their checks read. */
+  /** Whether advanced permissions hold, which custom roles and their checks read. */
   readonly permissions: Permissions;
 }
 
@@ -128,7 +128,7 @@ export interface EnterpriseModule {
   readonly plugin: FastifyPluginAsync<EnterpriseContext>;
   /**
    * Runs once, before the routes, when the feature is on as the server
-   * starts (ADR 0082); a failure stops the server, saying why.
+   * starts; a failure stops the server, saying why.
    */
   readonly startup?: (services: StartupServices) => Promise<Started>;
 }

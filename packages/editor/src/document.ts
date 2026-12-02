@@ -1,4 +1,4 @@
-// A note's Yjs document, which holds the editor's content (ADR 0003): its
+// A note's Yjs document, which holds the editor's content: its
 // blocks read out, and blocks written in as the few edits Yjs needs, so
 // an edit merged from the note's file joins the edits made meanwhile in
 // the app, character by character.
@@ -10,7 +10,7 @@ import type * as Y from "yjs";
 import { fromEditor, toEditor } from "./convert.ts";
 import { netherExtensions } from "./schema.ts";
 
-/** The part of a note's document that holds its content, as ADR 0003 names it. */
+/** The part of a note's document that holds its content. */
 export const contentField = "content";
 
 let schema: Schema | undefined;

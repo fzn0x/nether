@@ -1,6 +1,6 @@
 // Changes to a canvas, each a function from canvas to canvas, the old one
 // as it was: nodes added, moved, resized, edited, colored and removed, and
-// edges drawn, labelled and removed (ADR 0051). The app keeps the canvases
+// edges drawn, labelled and removed. The app keeps the canvases
 // they give for undoing and redoing, and writes the latest to the file.
 import type { Canvas, CanvasColor, CanvasEdge, CanvasNode, Side, TextNode } from "./format.ts";
 import { type Box, nodesInGroup } from "./geometry.ts";

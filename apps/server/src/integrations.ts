@@ -1,4 +1,4 @@
-// Connections kept on the server (ADR 0090): each account's own access to
+// Connections kept on the server: each account's own access to
 // its accounts at other services, for the web app's integrations and the
 // desktop app's in a vault of a workspace here. A connection's fields are
 // kept in the open, its secret, a feed's whole address, a password or a
@@ -74,7 +74,7 @@ const noConnection = "There is no such connection here.";
 const sealedElsewhere =
   "This connection's secret was kept with a NETHER_SECRET_KEY this server no longer has: remove it and add it again.";
 
-/** The services a connection may be added to here, as far as these parts of ADR 0090 build them. */
+/** The services a connection may be added to here so far. */
 const addable = ["ics", "caldav"] as const;
 
 interface NewConnection {
@@ -229,7 +229,7 @@ export function registerIntegrations(
       keepsConnections: options.on && seal !== undefined,
       http,
       connections: rows.map(shown),
-      // The services a person connects to through the admin's app here (ADR 0090).
+      // The services a person connects to through the admin's app here.
       apps: (await options.apps?.startable()) ?? [],
     };
   });
@@ -496,7 +496,7 @@ export function registerIntegrations(
       const opened = secretOf(row);
       if (typeof opened === "string") return fail(reply, 409, opened);
       const made = { id: readText(row, "id"), service: readText(row, "service") };
-      // A token an app gave, refreshed before it expires (ADR 0090).
+      // A token an app gave, refreshed before it expires.
       let secret: ConnectionSecret;
       try {
         secret = (await options.apps?.fresh(made, opened)) ?? opened;

@@ -1,4 +1,4 @@
-// A database below its note's text (ADR 0018): its views as tabs, and the
+// A database below its note's text: its views as tabs, and the
 // chosen one as a table of its rows, which its filters, sorts and grouping
 // shape. The schema lives in the note's frontmatter, so changes to it go to
 // the note's document; a row's values live in the row's file.
@@ -469,7 +469,7 @@ function AddProperty(props: {
   readonly self: string;
   /** This database's relations, each with the properties of the rows it links to, for a rollup. */
   readonly relations: readonly { readonly key: string; readonly properties: readonly string[] }[];
-  /** The property types plugins add, each stored as one of the app's (ADR 0057). */
+  /** The property types plugins add, each stored as one of the app's. */
   readonly pluginTypes: readonly PropertyTypeProcessor[];
   readonly onAdd: (
     key: string,
@@ -691,11 +691,11 @@ export interface DatabaseProps {
   readonly document: Y.Doc;
   readonly path: string;
   readonly onOpenNote: (id: NoteId) => void;
-  /** The layouts plugins add, beside the table (ADR 0056). */
+  /** The layouts plugins add, beside the table. */
   readonly layouts: LayoutRegistry;
-  /** The property types plugins add (ADR 0057). */
+  /** The property types plugins add. */
   readonly propertyTypes: PropertyTypeRegistry;
-  /** What watches the properties the app changes, as triggers do (ADR 0072). */
+  /** What watches the properties the app changes, as triggers do. */
   readonly propertyChanges: PropertyChangeRegistry;
 }
 
@@ -1026,7 +1026,7 @@ function Database(props: DatabaseProps & { readonly entries: readonly PropertyEn
 
   /**
    * Saves a view as CSV, its rows as it shows them, where the user chooses,
-   * unless the workspace's data policy keeps its notes (ADR 0088).
+   * unless the workspace's data policy keeps its notes.
    */
   const exportCsv = (exporting: View) => {
     setExported(undefined);
@@ -1041,7 +1041,7 @@ function Database(props: DatabaseProps & { readonly entries: readonly PropertyEn
       if (token === undefined) return;
       try {
         setExported({ path: await exporter.saveText(token, text) });
-        // Saved: the workspace's audit log is told of it (ADR 0081).
+        // Saved: the workspace's audit log is told of it.
         exportPolicy.report({
           scope: "view",
           format: "csv",

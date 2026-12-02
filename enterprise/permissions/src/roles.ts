@@ -1,4 +1,4 @@
-// A workspace's custom roles (ADR 0089): its owners make, change and
+// A workspace's custom roles: its owners make, change and
 // delete them; anyone who sees its members lists them. Each is a base, set
 // when it is made, and its ten settings, which start from the base's. Core
 // reads them wherever access is decided, and gives them through its

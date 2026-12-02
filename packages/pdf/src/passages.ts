@@ -1,4 +1,4 @@
-// Links to a passage in a note's prose (ADR 0062): any wiki link that names
+// Links to a passage in a note's prose: any wiki link that names
 // a selection of a PDF, in any block but a highlight's own callout title,
 // as Obsidian's Copy as quote and PDF++'s templates write them. They show
 // on the PDF as the notes' own text, found by their selection alone.
@@ -19,7 +19,7 @@ export interface PassageLink {
   readonly block: BlockId;
   /** The PDF it names, as written: `paper.pdf`, `Papers/paper.pdf`. */
   readonly target: string;
-  /** Its passage of words, or its box (ADR 0067). */
+  /** Its passage of words, or its box. */
   readonly passage: PdfMarked;
   /**
    * What its block says without it and without a callout's `[!PDF|yellow]`;
@@ -71,7 +71,7 @@ export function readPassageLinks(content: readonly ContentBlock[]): PassageLink[
           words: words !== "" || next === undefined ? words : inlineWords(allInlines(next)),
         });
       }
-      // An embed of a passage or a box, as PDF++ embeds a box (ADR 0067).
+      // An embed of a passage or a box, as PDF++ embeds a box.
       if (block.type === "embed" && "title" in block.attrs.target) {
         const { title, heading } = block.attrs.target;
         const passage = heading === undefined ? undefined : markedOf(readPdfPlace(heading));

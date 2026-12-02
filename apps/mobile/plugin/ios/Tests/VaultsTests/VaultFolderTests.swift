@@ -1,4 +1,4 @@
-// A vault's folder on the phone (ADR 0087), on iOS: what the page's
+// A vault's folder on the phone, on iOS: what the page's
 // DeviceFiles counts on, and a write that never leaves half a note. The same
 // cases as the Android app's VaultFolderTest.java.
 import Foundation

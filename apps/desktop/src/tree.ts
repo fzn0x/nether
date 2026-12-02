@@ -3,7 +3,7 @@
 // are the notes in the folder beside it with its name, `Plan/` beside
 // `Plan.md`, as Notion exports pages; a folder no note names shows as a
 // folder. Both are made from the notes' paths alone, so they always agree.
-// Canvases, files of the vault (ADR 0051), show beside the notes.
+// Canvases, files of the vault, show beside the notes.
 import type { NoteEntry } from "@nether/storage";
 
 export type TreeNode =

@@ -1,5 +1,5 @@
 // A vault folder in the browser's origin private file system (OPFS), as the
-// web app keeps each workspace (ADR 0053). It behaves as the desktop's Go
+// web app keeps each workspace. It behaves as the desktop's Go
 // service and MemoryFiles do: writes checked against a base hash and made in
 // one step, a trash folder, hidden files left out of lists, and batches of
 // change events. Nothing else writes to the folder, so the watch reports

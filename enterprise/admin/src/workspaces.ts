@@ -1,8 +1,8 @@
-// The console's Workspaces page (ADR 0083): every workspace on the server,
+// The console's Workspaces page: every workspace on the server,
 // with its owners, its members by role, its notes and its size, counted
 // when the page asks; a workspace's members; and an instance admin setting
 // a member's role, by the server's own rules. It reads no note's title or
-// text. An account a directory deactivated shows as such (ADR 0085).
+// text. An account a directory deactivated shows as such.
 import {
   type Database,
   type Row,
@@ -32,7 +32,7 @@ export interface WorkspaceSummary {
   readonly encryption: "none" | "end-to-end";
   readonly createdAt: string;
   readonly owners: readonly Owner[];
-  /** Its owners whose accounts are not deactivated: none marks it No active owner (ADR 0085). */
+  /** Its owners whose accounts are not deactivated: none marks it No active owner. */
   readonly activeOwners: number;
   /** How many of its members have each role. */
   readonly roles: {
@@ -194,7 +194,7 @@ function summary(row: Row): WorkspaceSummary {
  * A page of the server's workspaces, by name, after `after` when given. A
  * search finds a workspace by its name, or by a member's name or email;
  * `ownerless` keeps those with no active owner, whose owners left or were
- * deactivated, for an instance admin to give one (ADR 0085).
+ * deactivated, for an instance admin to give one.
  */
 export async function listWorkspaces(
   db: Database,
@@ -231,8 +231,8 @@ export async function listWorkspaces(
 
 /**
  * One workspace, with its members, or undefined when there is none such.
- * While advanced permissions hold, its custom roles, and each member's own
- * (ADR 0089), which an instance admin may give as roles are given.
+ * While advanced permissions hold, its custom roles, and each member's own,
+ * which an instance admin may give as roles are given.
  */
 export async function workspaceWithMembers(
   db: Database,

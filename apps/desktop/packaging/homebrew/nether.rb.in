@@ -16,7 +16,7 @@ cask "nether" do
   end
 
   # No auto_updates, though Nether updates itself: `brew upgrade` updates
-  # it too (docs/adr/0091).
+  # it too.
   depends_on macos: :monterey
 
   app "Nether.app"

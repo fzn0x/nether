@@ -1,4 +1,4 @@
-// The audit log's chain (ADR 0081): each event's hash covers the hash of the
+// The audit log's chain: each event's hash covers the hash of the
 // event before it and its own fields, in a fixed order, so a row changed,
 // removed or slipped in breaks the chain from there. The key comes from
 // NETHER_SECRET_KEY, which is never in the database: someone with the

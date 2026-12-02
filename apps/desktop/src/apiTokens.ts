@@ -1,4 +1,4 @@
-// An account's personal access tokens (ADR 0059), as the app manages them
+// An account's personal access tokens, as the app manages them
 // with the account's session: listed, made with the password again, and
 // revoked. A new token's secret is in the answer that makes it, and never
 // again; the server keeps its hash and its last four characters.

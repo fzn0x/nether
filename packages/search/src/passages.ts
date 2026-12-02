@@ -1,4 +1,4 @@
-// A note as search by meaning embeds it (ADR 0074): passages of its text,
+// A note as search by meaning embeds it: passages of its text,
 // each under its headings, cut at a paragraph's end once it passes about
 // 1,000 characters, and a long paragraph at a sentence's end. A passage is
 // embedded with the note's title and its headings before its text, so it

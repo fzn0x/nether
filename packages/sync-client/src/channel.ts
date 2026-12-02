@@ -1,7 +1,7 @@
-// How the engine syncs documents with the server (ADRs 0037 and 0038):
+// How the engine syncs documents with the server:
 // through Hocuspocus for a workspace the server can read, or through the
 // relay, encrypted, for one it cannot. Either keeps the vault documents of
-// the account's units (ADR 0042) synced while open, syncs a note's document
+// the account's units synced while open, syncs a note's document
 // when asked, and says when the server stored a note elsewhere.
 import {
   HocuspocusProvider,
@@ -21,7 +21,7 @@ export interface ChannelEvents {
   onOffline(error?: string): void;
 }
 
-/** A note's document syncing live, while its editor is open (ADR 0043). */
+/** A note's document syncing live, while its editor is open. */
 export interface LiveDocument {
   stop(): void;
 }

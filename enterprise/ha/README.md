@@ -1,8 +1,7 @@
 # Enterprise: High availability
 
 Several nodes of one server behind a load balancer, with documented
-failover and upgrades that need no downtime
-([ADR 0082](../../docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)).
+failover and upgrades that need no downtime.
 
 The environment alone turns it on: `NETHER_ENTERPRISE_HA=on` on every
 node, read as the node starts. The module then checks that the deployment
@@ -37,4 +36,3 @@ and push to an encrypted one. One node is killed with SIGKILL, then
 started again, and the other is stopped with SIGTERM; no edit and no push
 is lost.
 
-Roadmap: Phase 5, enterprise, mobile and scale.

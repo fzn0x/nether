@@ -1,4 +1,4 @@
-// The share extension's inbox on iOS (ADR 0087), as the Android app's
+// The share extension's inbox on iOS, as the Android app's
 // InboxTest.java has it: a capture kept whole or not at all, its files
 // named for a vault, read back oldest first, and dropped with them; and the
 // vaults the app offers the extension, the one opened last first.

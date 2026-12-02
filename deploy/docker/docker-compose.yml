@@ -1,5 +1,5 @@
-# The Nether server with PostgreSQL, Valkey and a volume for its files
-# (ADR 0054). In this folder, `docker compose up -d` starts them, and the
+# The Nether server with PostgreSQL, Valkey and a volume for its files.
+# In this folder, `docker compose up -d` starts them, and the
 # server's log has the code that sets it up:
 #
 #   docker compose logs server | grep "Set it up"

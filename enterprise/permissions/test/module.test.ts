@@ -1,4 +1,4 @@
-// The `permissions` feature's module (ADR 0089): in every build, off until
+// The `permissions` feature's module: in every build, off until
 // an instance admin turns it on, and with nothing but the built-in roles
 // while its parts come.
 import {

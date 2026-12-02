@@ -28,7 +28,7 @@ if (build.web && location.pathname === providerReturn) {
   root.append(done);
   window.close();
 } else if (build.web && location.pathname === "/admin") {
-  // The admin console, for the server's instance admins (ADR 0079): only its own code loads.
+  // The admin console, for the server's instance admins: only its own code loads.
   void import("./AdminPage.tsx").then(({ AdminPage }) => {
     createRoot(root).render(
       <StrictMode>
@@ -37,7 +37,7 @@ if (build.web && location.pathname === providerReturn) {
     );
   });
 } else if (build.web && location.pathname === "/s") {
-  // A share link's page, for someone with no account (ADR 0071): only its own code loads.
+  // A share link's page, for someone with no account: only its own code loads.
   void import("./SharedPage.tsx").then(({ SharedPage }) => {
     createRoot(root).render(
       <StrictMode>

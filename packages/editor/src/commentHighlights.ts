@@ -1,4 +1,4 @@
-// A note's comment threads in its editor (ADR 0044): the text each thread
+// A note's comment threads in its editor: the text each thread
 // the app shows is on is highlighted, the active one more, and clicking a
 // highlight makes its thread active. A new thread's anchor is made from a
 // range of the editor's document, as Yjs relative positions in the note's

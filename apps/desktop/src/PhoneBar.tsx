@@ -1,4 +1,4 @@
-// The bar above the note on a phone (ADR 0087): the button that opens the
+// The bar above the note on a phone: the button that opens the
 // sidebar as a drawer, the title of what shows, and buttons for the quick
 // switcher and the command palette. It loads only at a phone's width.
 //

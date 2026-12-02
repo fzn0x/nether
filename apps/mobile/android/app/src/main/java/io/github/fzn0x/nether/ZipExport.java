@@ -12,7 +12,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * An export's ZIP on Android (ADR 0087), written in the app's cache from
+ * An export's ZIP on Android, written in the app's cache from
  * text the page made and from the vault's own files, as Go writes it on the
  * desktop, with java.util.zip: the vault's files never cross the bridge.
  * The share sheet then sends it on. Plain Java, so its tests run on the JVM.

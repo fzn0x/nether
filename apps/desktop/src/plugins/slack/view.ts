@@ -1,4 +1,4 @@
-// What the Slack plugin shows and writes (ADR 0090): a message link's
+// What the Slack plugin shows and writes: a message link's
 // card, in plain fields the app draws, with its author, its channel, its
 // time and the start of its text; and a clip, a quote callout of the
 // message or its thread that takes the link's place, with Slack's markup

@@ -1,4 +1,4 @@
-// What the apps keep of a workspace's data policy (ADR 0088): the server's
+// What the apps keep of a workspace's data policy: the server's
 // last word on export, trash days and legal hold, kept by the vault and
 // asked again before an export or a purge, with that word holding while
 // the server cannot answer; and the trash purged as the policy says.

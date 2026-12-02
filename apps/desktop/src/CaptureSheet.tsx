@@ -1,4 +1,4 @@
-// The capture sheet (ADR 0087): what a capture says, typed or shared, and
+// The capture sheet: what a capture says, typed or shared, and
 // the vault it goes to, the one opened last unless another is chosen, or a
 // new one named when the phone has none. Save files it as a note in the
 // vault's capture folder. It is ready before any vault opens: the Capture

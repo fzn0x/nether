@@ -1,4 +1,4 @@
-// A vault's index on the phone (ADR 0087): SQLite through
+// A vault's index on the phone: SQLite through
 // @capacitor-community/sqlite, whose native builds are SQLCipher's with FTS5,
 // as the `Database` that SqliteStore takes. The databases are not
 // encrypted: the phone's own encryption of the app's data covers them. Each

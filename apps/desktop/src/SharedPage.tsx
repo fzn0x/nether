@@ -1,4 +1,4 @@
-// The page a share link opens in the web app (ADR 0071): the link's
+// The page a share link opens in the web app: the link's
 // password when it has one, then the shared page and its subpages, as the
 // server syncs them to the link's visit: read-only for a view link; live,
 // with their comments, for a comment link; live and editable, with the
@@ -6,7 +6,7 @@
 // first, which their comments and their caret carry. The visit is the
 // server's, in a cookie the page cannot read; the token leaves the
 // address once it is used, and a reload finds the visit again. A link for a
-// workspace's domains opens only for an account signed in here (ADR 0089):
+// workspace's domains opens only for an account signed in here:
 // the page offers to sign in, keeps the token for this tab meanwhile, and
 // opens it once back; the visit is the account's, whose name it carries.
 import {

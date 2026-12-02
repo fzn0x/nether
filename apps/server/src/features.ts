@@ -1,4 +1,4 @@
-// The console's Features page's routes (ADR 0079): each enterprise feature's
+// The console's Features page's routes: each enterprise feature's
 // switch, for instance admins, and turning one on or off where the
 // environment does not pin it. They are in every build: without them, a
 // feature off could be turned on only by the environment.
@@ -23,7 +23,7 @@ import { type ServerEvents, accountActor, originOf } from "./events.ts";
 /**
  * The features a node of an older version does not enforce, turned on only
  * while every node listed runs this version or a later one: an older node
- * reads a custom role as its base (ADR 0089).
+ * reads a custom role as its base.
  */
 const needsEveryNode: ReadonlySet<EnterpriseFeature> = new Set(["permissions"]);
 

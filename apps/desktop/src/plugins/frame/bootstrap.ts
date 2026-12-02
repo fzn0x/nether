@@ -1,4 +1,4 @@
-// The one script of a plugin's sandboxed frame (ADR 0058), a classic
+// The one script of a plugin's sandboxed frame, a classic
 // script, since a frame of an opaque origin cannot load the app's modules.
 // It tells the page it is there, and when the page sends the plugin's code
 // with a port, starts the worker that runs it, passing both on. The

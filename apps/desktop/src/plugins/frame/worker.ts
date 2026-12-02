@@ -1,9 +1,9 @@
-// The plugin's side of its sandboxed frame (ADR 0058): a worker the frame
+// The plugin's side of its sandboxed frame: a worker the frame
 // makes, with the frame's opaque origin and policy and no page of its own,
 // so nothing to navigate and no WebRTC. It is given the plugin's code and
 // the app's port, imports the code from a blob, and starts the plugin over
 // the port. What goes wrong it tells the frame, which tells the app. Its
-// views draw in a DOM of the worker's own, which the page copies (ADR 0063).
+// views draw in a DOM of the worker's own, which the page copies.
 import { type Plugin, portTransport, startPlugin } from "@nether/plugin-api";
 import { attachSurface, remoteSurface } from "./remote.ts";
 

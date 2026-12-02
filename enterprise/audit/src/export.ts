@@ -1,4 +1,4 @@
-// Sending the audit log to a SIEM (ADR 0081). The log is the queue: each
+// Sending the audit log to a SIEM. The log is the queue: each
 // destination keeps the last event it took, and a node sends it the next
 // ones in order, up to 100 a time, claiming it with FOR UPDATE SKIP LOCKED
 // so one node at a time sends to it. A try that fails waits 30 seconds,

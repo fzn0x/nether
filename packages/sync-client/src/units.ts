@@ -1,9 +1,9 @@
-// Sync units (ADR 0042): General, teamspaces, private spaces and pages
+// Sync units: General, teamspaces, private spaces and pages
 // shared on their own, each with its own vault document, which the engine
 // syncs for those the account opens. A note or file belongs to the unit
 // whose area holds its path: a teamspace's top-level folder, the private
-// space's `Private` folder, or a shared page and the folder beside it
-// (ADR 0013), the deepest first; anything else is General's.
+// space's `Private` folder, or a shared page and the folder beside it,
+// the deepest first; anything else is General's.
 
 export type Level = "view" | "comment" | "edit" | "full";
 

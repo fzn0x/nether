@@ -1,7 +1,7 @@
-// Which plugins are on in a vault, and their settings (ADR 0055).
+// Which plugins are on in a vault, and their settings.
 // `.nether/plugins.json` maps a plugin's ID to whether it is on: a built-in
 // plugin it does not name is on, and one from a folder only once it is on
-// there and this device approved its code (ADR 0058). A plugin's settings
+// there and this device approved its code. A plugin's settings
 // are its `.nether/plugins/<id>/data.json`. None of it syncs, like the rest
 // of `.nether`.
 import { type Manifest, readManifest } from "@nether/plugin-api";
@@ -54,7 +54,7 @@ export function readOn(value: unknown): Record<string, boolean> {
 
 /**
  * Whether a built-in plugin is on: unless the vault turned it off, or, for
- * one that starts off, as integrations do (ADR 0090), once it turned it on.
+ * one that starts off, as integrations do, once it turned it on.
  */
 export function isOn(state: Pick<PluginState, "on">, id: string, startsOff = false): boolean {
   return state.on[id] ?? !startsOff;

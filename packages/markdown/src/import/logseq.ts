@@ -1,4 +1,4 @@
-// A Logseq graph (ADR 0029): its folders as they are, `pages`, `journals`
+// A Logseq graph: its folders as they are, `pages`, `journals`
 // and `assets`, so links between them still find what they named; its
 // page properties, `key:: value` lines at a page's top, as frontmatter;
 // a block's ID, `id:: …` below it, as `^id` after it; references to blocks,

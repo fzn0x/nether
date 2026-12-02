@@ -2,9 +2,9 @@
 // build, now that `docker compose up` starts a server for them; a build made
 // with VITE_NETHER_SYNC=off leaves their commands and menu out, as for a
 // copy meant never to reach a server. The web app, built with
-// VITE_NETHER_TARGET=web, is its server's, so it always syncs (ADR 0053),
+// VITE_NETHER_TARGET=web, is its server's, so it always syncs,
 // and leaves out what a page in a browser cannot do yet. The mobile apps,
-// built with VITE_NETHER_TARGET=mobile, keep vaults on the phone (ADR 0087),
+// built with VITE_NETHER_TARGET=mobile, keep vaults on the phone,
 // sign in and sync as the desktop app does, export through the share sheet
 // and send a note's copy there, which only they do, and leave out what
 // comes to them later, the graph and canvases; updates, which the stores
@@ -51,7 +51,7 @@ const syncCommands: ReadonlySet<CommandId> = new Set([
 const notOnTheWeb: ReadonlySet<CommandId> = new Set(["sync", "checkUpdates", "updateChecks"]);
 
 /**
- * What the mobile apps leave out (ADR 0087): what later parts bring, what
+ * What the mobile apps leave out: what later parts bring, what
  * the stores do, and webhooks and access tokens, which stay on the desktop
  * and the web.
  */

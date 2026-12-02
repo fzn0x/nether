@@ -1,7 +1,7 @@
-// The Phase 2 gate's Obsidian half: a vault of the reference generator's
-// notes, written as Obsidian writes them, imported as the app imports a
-// folder, every note in the vault afterwards byte for byte as it was. The
-// Notion half is @nether/markdown's notion.test.ts, every word of every page.
+// Importing an Obsidian vault loses no text: a vault of the reference
+// generator's notes, written as Obsidian writes them, imported as the app
+// imports a folder, every note in the vault afterwards byte for byte as it
+// was. The Notion side is @nether/markdown's notion.test.ts, every word of every page.
 import { MemoryFiles, MemoryStore, Vault } from "@nether/storage";
 import { generateVault } from "@nether/vault-generator";
 import { describe, expect, it } from "vitest";

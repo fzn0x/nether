@@ -1,4 +1,4 @@
-// Carries out an import (ADR 0027): what the user chose is read, its
+// Carries out an import: what the user chose is read, its
 // importer plans the notes and files to make, and the plan is made in the
 // vault, in a folder named after what was chosen that the vault does not
 // have yet, or under names it does not have: nothing already in the vault

@@ -1,5 +1,5 @@
 // The properties the app changes on this device, which built-in plugins
-// watch (ADR 0072): a row's status set in a cell, say, which its database's
+// watch: a row's status set in a cell, say, which its database's
 // triggers follow. A change that arrives by sync, from another app's edit
 // of the file or through the REST API is not the app's, and is not told;
 // nor is what a watcher writes itself.

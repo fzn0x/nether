@@ -1,12 +1,12 @@
-// Runs plugins and answers their calls (ADR 0055). A plugin is a manifest
+// Runs plugins and answers their calls. A plugin is a manifest
 // and its code, which starts when what the manifest declares is first used:
 // a command chosen, a code block drawn, a block or a panel shown. A
 // built-in plugin's module runs in the page; a plugin from a folder of the
-// vault runs in a sandboxed frame (ADR 0058), and sends the same messages
+// vault runs in a sandboxed frame, and sends the same messages
 // through a port. Its views draw in its worker, and the page shows them
-// cleaned (ADR 0063). Nether's integrations are built-in plugins that run
+// cleaned. Nether's integrations are built-in plugins that run
 // apart as those do, and reach services only through the person's
-// connections, which only Nether's own plugins may use (ADR 0090).
+// connections, which only Nether's own plugins may use.
 import { type Answer, readPluginRequest } from "@nether/integrations";
 import {
   type BlockViewProps,
@@ -84,7 +84,7 @@ export interface AppHost {
   readonly properties: {
     /**
      * Runs `watcher` for each property the app changes on this device, for
-     * a plugin that watches them (ADR 0072); not for what it writes itself.
+     * a plugin that watches them; not for what it writes itself.
      */
     watch(watcher: PropertyWatcher): void;
   };
@@ -108,26 +108,26 @@ export interface BuiltinPlugin {
   readonly load?: () => Promise<{ readonly default: BuiltinModule }>;
   /**
    * Its code as one module's text, for a built-in plugin that runs apart,
-   * in a sandboxed frame as a vault's plugins do, with no host (ADR 0090).
+   * in a sandboxed frame as a vault's plugins do, with no host.
    */
   readonly apart?: () => Promise<string>;
   /** Whether it is off until the vault turns it on, as integrations are. */
   readonly off?: boolean;
   /**
    * Whether its layouts keep the app's own names, as `board`, not
-   * `plugin-id/board`: the built-in layouts' plugin (ADR 0056).
+   * `plugin-id/board`: the built-in layouts' plugin.
    */
   readonly appLayouts?: boolean;
   /**
    * Whether its code watches the properties the app changes, as triggers
-   * do (ADR 0072): it starts at the first change.
+   * do: it starts at the first change.
    */
   readonly watchesProperties?: boolean;
 }
 
 /**
  * A plugin from the vault's `.nether/plugins/<id>/`, which this device
- * approved; it runs in a sandboxed frame, with no host (ADR 0058).
+ * approved; it runs in a sandboxed frame, with no host.
  */
 export interface FolderPlugin {
   /** As its manifest.json holds it. */
@@ -146,7 +146,7 @@ export interface Registries {
   readonly layouts: LayoutRegistry;
   readonly propertyTypes: PropertyTypeRegistry;
   readonly propertyChanges: PropertyChangeRegistry;
-  /** The links plugins preview (ADR 0090); none where the app shows no previews of plugins. */
+  /** The links plugins preview; none where the app shows no previews of plugins. */
   readonly linkPreviews?: LinkPreviewRegistry;
 }
 
@@ -164,9 +164,9 @@ export interface HostOptions {
   readonly openFrame?: FrameOpener;
   /** How long a plugin from a folder may take to start, in milliseconds. */
   readonly startTime?: number;
-  /** The vault open, as plugins that ask for it reach it (ADR 0064). */
+  /** The vault open, as plugins that ask for it reach it. */
   readonly vault?: () => VaultAccess | undefined;
-  /** The person's connections, which Nether's own plugins reach as they ask (ADR 0090). */
+  /** The person's connections, which Nether's own plugins reach as they ask. */
   readonly connections?: HostConnections;
   /** The vault's settings on this device, where plugins keep their stores. */
   readonly settings?: () => VaultSettings | undefined;
@@ -301,8 +301,8 @@ function paneProps(props: PaneViewProps): Json {
 }
 
 /**
- * What a plugin that runs apart drew, cleaned for the page (ADR 0058):
- * links kept only to its connections' web hosts, for Nether's own (ADR 0090).
+ * What a plugin that runs apart drew, cleaned for the page:
+ * links kept only to its connections' web hosts, for Nether's own.
  */
 async function cleaned(
   output: CodeBlockOutput,
@@ -371,7 +371,7 @@ export class PluginHost {
    * Adds a plugin from a folder of the vault, which this device approved:
    * as a built-in one, but its code runs in a sandboxed frame, with the
    * network only if it asks for it, and what it draws is cleaned. One that
-   * asks for the person's connections does not run (ADR 0090).
+   * asks for the person's connections does not run.
    */
   addFolder(folder: FolderPlugin): readonly string[] {
     const { manifest, problems } = readManifest(folder.manifest);
@@ -600,7 +600,7 @@ export class PluginHost {
   /**
    * The web hosts of the connections Nether's own plugin asked for, as
    * `github.com` or an Enterprise Server's, whose links it previews, and
-   * which the cleaning of what it draws keeps links to (ADR 0090).
+   * which the cleaning of what it draws keeps links to.
    */
   async #webHosts(plugin: Added): Promise<readonly string[]> {
     const asked = new Set<string>(connectionServices(plugin.manifest));
@@ -773,7 +773,7 @@ export class PluginHost {
     const { source } = plugin;
     try {
       if (source.kind === "frame") {
-        // What its worker draws, the page shows cleaned (ADR 0063).
+        // What its worker draws, the page shows cleaned.
         const { renderView } = await import("./render.ts");
         at.renderer = renderView(element, {
           network: source.network,
@@ -1035,7 +1035,7 @@ export class PluginHost {
       at.onChange(attrs);
       return null;
     });
-    /** The vault, for a plugin whose manifest asks for `permission` (ADR 0064). */
+    /** The vault, for a plugin whose manifest asks for `permission`. */
     const reach = (permission: Permission): VaultAccess => {
       if (!plugin.manifest.permissions.includes(permission)) {
         throw new Error(`The plugin did not ask for ${permission}.`);
@@ -1081,7 +1081,7 @@ export class PluginHost {
       unwatch = undefined;
       return null;
     });
-    /** The services the plugin may reach through connections: Nether's own plugins, as they ask (ADR 0090). */
+    /** The services the plugin may reach through connections: Nether's own plugins, as they ask. */
     const services = (): ReadonlySet<Service> => {
       const asked = connectionServices(plugin.manifest);
       if (asked.length === 0) throw new Error("The plugin did not ask for any connection.");

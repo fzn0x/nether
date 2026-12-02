@@ -1,4 +1,4 @@
-// Sharing within a workspace's domains (ADR 0089). While advanced
+// Sharing within a workspace's domains. While advanced
 // permissions are on, a workspace may share only with people whose address
 // is at its domains. Its owners set them; an instance admin sets them for
 // every workspace, or for one set apart, which holds over its owners'. An

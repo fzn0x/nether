@@ -1,4 +1,4 @@
-// How long the audit log keeps its events, and its hourly upkeep (ADR 0081).
+// How long the audit log keeps its events, and its hourly upkeep.
 // The log keeps its events 365 days unless an instance admin changes it,
 // from 30 days to ten years, or NETHER_AUDIT_RETENTION_DAYS pins it: its own
 // setting, apart from data policies. The purge never takes the newest row,
@@ -158,8 +158,8 @@ export async function checkpoint(
 }
 
 /**
- * The hourly upkeep: the purge, unless a workspace is on legal hold (ADR
- * 0088), then a checkpoint. Gives how many events went, or null when the
+ * The hourly upkeep: the purge, unless a workspace is on legal hold,
+ * then a checkpoint. Gives how many events went, or null when the
  * hold kept them all, and the checkpoint.
  */
 export async function keepUp(

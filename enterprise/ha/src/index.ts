@@ -1,4 +1,4 @@
-// High availability (ADR 0082), the `ha` enterprise feature: several nodes
+// High availability, the `ha` enterprise feature: several nodes
 // of one server, behind a load balancer. The environment alone turns it on,
 // with NETHER_ENTERPRISE_HA=on, and it acts as the server starts: it checks
 // that the deployment can run several nodes, then gives the server a bus

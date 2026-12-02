@@ -8,7 +8,7 @@ const clients = "01929f4c-7b00-7a00-8000-000000000001" as NoteId;
 const resolve = (link: string) => (link === "[[Clients]]" ? clients : undefined);
 const linkTo = (note: NoteId) => (note === clients ? "[[Clients]]" : "[[?]]");
 
-// The example of ADR 0018, as a note's file holds it.
+// A database note, as its file holds it.
 const note = `---
 database:
   properties:

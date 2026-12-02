@@ -1,8 +1,7 @@
 # Enterprise: Provisioning
 
 Automatic provisioning and deprovisioning of users and groups, through SCIM
-and LDAP
-([ADR 0085](../../docs/adr/0085-a-directory-provisions-accounts-and-groups-by-scim-or-an-ldap-pull-and-deprovisioning-deactivates-before-it-removes.md)).
+and LDAP.
 
 - `src/directories.ts`: the directories the console keeps, with their
   domains, and a SCIM directory's token, kept as its SHA-256.
@@ -16,8 +15,8 @@ and LDAP
 - `src/groupDoc.ts`: a group as Nether keeps it, and `PATCH` in the
   forms Okta and Entra ID send.
 - `src/groupWrites.ts`: groups made, changed and removed, and mapped to
-  workspaces at a role, or at one of the workspace's custom roles on it
-  (ADR 0089), each change settling the places it touches.
+  workspaces at a role, or at one of the workspace's custom roles on it,
+  each change settling the places it touches.
 - `src/discovery.ts`: what a directory's address says of itself.
 - `src/scim.ts`: the SCIM server at `/api/scim/<directory>/v2`.
 - `src/ldapSettings.ts`: an LDAP directory's settings, its presets for
@@ -56,4 +55,3 @@ NETHER_TEST_AD="/tmp/nether-ad" pnpm --filter @nether/enterprise-scim test
 
 Without `NETHER_TEST_AD`, those tests are skipped.
 
-Roadmap: Phase 5, enterprise, mobile and scale.

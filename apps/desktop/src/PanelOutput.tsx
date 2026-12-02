@@ -1,4 +1,4 @@
-// A plugin's panel (ADR 0055): among the sidebar's tabs, or beside the note
+// A plugin's panel: among the sidebar's tabs, or beside the note
 // open. The app gives it its name and its landmark, and a heading beside a
 // note, which opens a folded panel; the plugin's view fills it, a built-in
 // plugin's live view or a view mounted in an element of its own.

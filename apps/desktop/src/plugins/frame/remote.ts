@@ -1,5 +1,5 @@
-// The DOM a plugin from a vault draws its views in, in its worker (ADR
-// 0063). It is @remote-dom/polyfill's, with what views need added: input
+// The DOM a plugin from a vault draws its views in, in its worker.
+// It is @remote-dom/polyfill's, with what views need added: input
 // values, `style` and focus. Each view's root is an element of it; what
 // changes under a root the page has is sent to the page, once per task,
 // by the view's slot. Events the page sends back are dispatched here, at

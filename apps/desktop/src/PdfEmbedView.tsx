@@ -1,4 +1,4 @@
-// A PDF embedded in a note, drawn by pdf.js (ADR 0067): the whole PDF in
+// A PDF embedded in a note, drawn by pdf.js: the whole PDF in
 // a box, at a page and a height, or a passage or a box of a page alone,
 // cut to it and marked. It loads only once its embed comes near the
 // screen (PdfEmbed.tsx), and shares the PDF with every other view of it.

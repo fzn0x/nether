@@ -2,8 +2,7 @@
 
 `nether/` is the official chart for running the Nether server on
 Kubernetes, one node or several with high availability, the sync service
-scaling with the server
-([ADR 0082](../../docs/adr/0082-several-nodes-share-sync-through-valkey-take-their-order-from-postgresql-and-roll-out-one-at-a-time.md)).
+scaling with the server.
 Each release pushes it to `oci://ghcr.io/fzn0x/charts/nether`; the
 [Kubernetes guide](https://fzn0x.github.io/nether/kubernetes/) shows how
 to install it, and `nether/examples/` has whole sets of values.

@@ -169,8 +169,8 @@ describe("request", () => {
         }),
     });
     // A server from before AI's switch says nothing of it: AI is on there,
-    // and one from before the lock locks nothing (ADR 0086), nor one from
-    // before data policies keeps export (ADR 0088).
+    // and one from before the lock locks nothing, nor one from
+    // before data policies keeps export.
     await expect(account(fetcher, base, "t0k")).resolves.toEqual({
       user,
       workspaces: [
@@ -241,7 +241,7 @@ describe("request", () => {
   });
 });
 
-describe("sharing domains (ADR 0089)", () => {
+describe("sharing domains", () => {
   it("reads, sets and acts on a workspace's domains, none while advanced permissions are off", async () => {
     const { fetcher, sent } = fakeFetch({
       "GET /api/workspaces/w1/sharing": () =>
@@ -283,7 +283,7 @@ describe("sharing domains (ADR 0089)", () => {
   });
 });
 
-describe("groups (ADR 0089)", () => {
+describe("groups", () => {
   it("lists a workspace's groups and a unit's, and none while advanced permissions are off", async () => {
     const { fetcher } = fakeFetch({
       "GET /api/workspaces/w1/groups": () =>
@@ -381,7 +381,7 @@ describe("groups (ADR 0089)", () => {
   });
 });
 
-describe("custom roles (ADR 0089)", () => {
+describe("custom roles", () => {
   const viewer = {
     ...builtInMay.member,
     general: "view",
@@ -552,7 +552,7 @@ describe("a page's share links", () => {
           domains: ["example.org"],
         }),
     });
-    // A link from before sharing domains opens for anyone, and pauses while they hold (ADR 0089).
+    // A link from before sharing domains opens for anyone, and pauses while they hold.
     await expect(shareLinks(viewOnly.fetcher, base, "t0k", "w1", "u1")).resolves.toEqual({
       links: [
         { ...link, audience: "anyone", paused: false },
@@ -561,7 +561,7 @@ describe("a page's share links", () => {
       policy: "view",
       domains: ["example.org"],
     });
-    // A server from before data policies lets links do anything (ADR 0088).
+    // A server from before data policies lets links do anything.
     const older = fakeFetch({
       "GET /api/workspaces/w1/units/u1/links": () => json(200, { links: [] }),
     });

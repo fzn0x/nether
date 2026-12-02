@@ -1,4 +1,4 @@
-// Signing in with an OpenID Connect provider (ADR 0034), as an app that is
+// Signing in with an OpenID Connect provider, as an app that is
 // not a browser does it (RFC 8252):
 //
 // 1. The app starts a flow, naming where the browser should come back to
@@ -14,7 +14,7 @@
 // No token reaches the browser's address bar or history, and a code taken
 // from the redirect is no use without the verifier the app kept. A
 // deactivated account accepts no invitation, and redeeming says it is
-// deactivated, as the provider has said who it is (ADR 0085).
+// deactivated, as the provider has said who it is.
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply } from "fastify";
 import * as client from "openid-client";
@@ -42,13 +42,13 @@ export type OidcError =
   | "invitation"
   | "other_address"
   | "provider_error"
-  /** The invitation's workspace shares only within domains the address is outside (ADR 0089). */
+  /** The invitation's workspace shares only within domains the address is outside. */
   | "outside_domains"
-  /** The account signs in through another provider, as single sign-on requires (ADR 0080). */
+  /** The account signs in through another provider, as single sign-on requires. */
   | "sso_required";
 
 /**
- * Where the mobile apps take a provider's sign-in back (ADR 0087): a
+ * Where the mobile apps take a provider's sign-in back: a
  * private-use scheme named after the apps' identifier, as RFC 8252 asks of
  * an app with no loopback address, at this one path.
  */
@@ -139,7 +139,7 @@ export function personOf(claims: client.IDToken): Person {
   };
 }
 
-/** A provider the server is the client of: the environment's (ADR 0034), or one the console names (ADR 0080). */
+/** A provider the server is the client of: the environment's, or one the console names. */
 export interface OidcProvider {
   readonly issuer: string;
   readonly clientId: string;
@@ -326,11 +326,11 @@ export function registerOidc(
       ]);
     }
 
-    // The provider's verified address, while it is the account's, is proved (ADR 0089).
+    // The provider's verified address, while it is the account's, is proved.
     if (person.emailVerified && person.email !== undefined) {
       await proveAddress(tx, userId, person.email);
     }
-    // A deactivated account accepts none: redeeming refuses it (ADR 0085).
+    // A deactivated account accepts none: redeeming refuses it.
     if (invitation === undefined || (await isDeactivated(tx, userId))) {
       return { userId, workspaceId: null };
     }
@@ -339,7 +339,7 @@ export function registerOidc(
       email = readText(rows[0], "email");
     }
     if (!invites(invitation, email)) return { error: "other_address" };
-    // While its workspace has sharing domains, only an address at them accepts (ADR 0089).
+    // While its workspace has sharing domains, only an address at them accepts.
     if ((await outsideRefusal(tx, permissions, invitation, email)) !== undefined) {
       return { error: "outside_domains" };
     }
@@ -577,7 +577,7 @@ export function registerOidc(
           request.log,
         );
         if ("refused" in outcome) {
-          // The provider has said who it is, so it is told why (ADR 0085).
+          // The provider has said who it is, so it is told why.
           return fail(
             reply,
             403,

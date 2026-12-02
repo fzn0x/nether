@@ -1,4 +1,4 @@
-// What changes a directory's groups (ADR 0085): a SCIM client making,
+// What changes a directory's groups: a SCIM client making,
 // renaming, changing the members of and removing a group, and an instance
 // admin mapping a group to a workspace at a role. Each change settles the
 // memberships it touches, through core's `settleMembership`, in the
@@ -20,7 +20,7 @@ export interface GroupChanger {
   readonly actor: EventActor;
   readonly origin: EventOrigin;
   readonly events: ServerEvents;
-  /** Advanced permissions, whose sharing domains a group's place reaches only within (ADR 0089). */
+  /** Advanced permissions, whose sharing domains a group's place reaches only within. */
   readonly permissions?: Permissions;
 }
 
@@ -189,7 +189,7 @@ export async function writeGroup(
     }
   }
   // Their places settled, and their connections closed where the group gives
-  // a custom role or a grant, which change access with no role changed (ADR 0089).
+  // a custom role or a grant, which change access with no role changed.
   const closing = await groupChanged(
     tx,
     group,
@@ -220,7 +220,7 @@ export async function deleteGroup(
     group.id,
   ]);
   const members = rows.map((row) => readText(row, "user_id")).sort();
-  // A custom role or a grant it gave goes with it, though the role may stay (ADR 0089).
+  // A custom role or a grant it gave goes with it, though the role may stay.
   const gaveAccess = await givesAccess(tx, [group.id]);
   await tx.query("DELETE FROM groups WHERE id = $1", [group.id]);
   await events.emit(
@@ -269,8 +269,8 @@ export async function lockGroup(
 
 /**
  * Maps a group to a workspace at a role, or changes its role there, with
- * the workspace's custom role on it as its base, which the caller checked
- * (ADR 0089), and settles its members' places there.
+ * the workspace's custom role on it as its base, which the caller checked,
+ * and settles its members' places there.
  */
 export async function setMapping(
   tx: Queryable,
@@ -360,7 +360,7 @@ export async function removeMapping(
   const closing = await settle(tx, changer, group, [workspace], members);
   // The custom role it gave goes, their role or not.
   if (gaveCustom) for (const user of members) closing.add(user);
-  // And its grants there, unless it is still offered there (ADR 0089).
+  // And its grants there, unless it is still offered there.
   for (const user of await dropUngrantable(tx, group.id, workspace)) closing.add(user);
   return closing;
 }
@@ -377,8 +377,8 @@ export interface Place {
  * joins and leaves. Gives how many, and the places to settle: each
  * workspace a group it joined or left is mapped to. The caller settles
  * them, a batch at once, in the order `settleMemberships` keeps. Gives
- * too whether one of those groups gives a custom role or a grant (ADR
- * 0089), which changes what the account may do though its role stays: the
+ * too whether one of those groups gives a custom role or a grant,
+ * which changes what the account may do though its role stays: the
  * caller then closes the account's connections.
  */
 export async function setAccountGroups(

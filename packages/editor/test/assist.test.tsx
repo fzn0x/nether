@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Writing assist in the editor (ADR 0069): what it works on, the selection
+// Writing assist in the editor: what it works on, the selection
 // or the caret's block, highlighted while it shows; and a reply put in its
 // place or after it as one edit of the note's document, which one undo
 // takes out, landing where the text went through others' edits, and

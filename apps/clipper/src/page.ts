@@ -1,4 +1,4 @@
-// Reading the tab a clip is of (ADR 0066), in the tab itself: the selection
+// Reading the tab a clip is of, in the tab itself: the selection
 // as it is, or the whole page through Mozilla's Readability, the library
 // of Firefox's Reader View, on a copy of the page so menus and footers stay
 // behind. Links and images keep addresses that work away from the page.

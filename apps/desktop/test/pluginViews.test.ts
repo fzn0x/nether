@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A vault plugin's views (ADR 0063): the page shows what its worker draws,
+// A vault plugin's views: the page shows what its worker draws,
 // cleaned, and sends back the events it listens for. The worker's DOM runs
 // here beside the page's, without taking the page's globals.
 import {

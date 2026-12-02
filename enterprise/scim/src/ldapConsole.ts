@@ -1,4 +1,4 @@
-// An LDAP directory on the console's Directories page (ADR 0085): its
+// An LDAP directory on the console's Directories page: its
 // settings, its bind password sealed with NETHER_SECRET_KEY and bound to
 // the directory, its address and its DN, so changing either asks for the
 // password again; Test the connection, which binds and reads a few people

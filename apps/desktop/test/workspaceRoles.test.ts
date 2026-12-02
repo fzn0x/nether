@@ -1,5 +1,5 @@
-// What a vault keeps of what its account's roles may do in its workspace
-// (ADR 0089): the server's last word, for that workspace alone, which holds
+// What a vault keeps of what its account's roles may do in its workspace:
+// the server's last word, for that workspace alone, which holds
 // while the server cannot answer.
 import { MemoryFiles, MemoryStore, Vault } from "@nether/storage";
 import { describe, expect, it } from "vitest";

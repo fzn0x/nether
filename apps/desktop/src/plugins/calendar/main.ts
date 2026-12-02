@@ -1,4 +1,4 @@
-// The calendar plugin (ADR 0090): events from the person's ICS feeds and
+// The calendar plugin: events from the person's ICS feeds and
 // CalDAV accounts, shown in a `calendar` code block and in the Events
 // panel beside a note, for a daily note's day or today, and added to the
 // note as a Markdown list when asked. It is one of Nether's integrations: a

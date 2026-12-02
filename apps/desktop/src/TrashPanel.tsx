@@ -2,8 +2,7 @@
 // when it went and how long it stays; a note restored goes back where it
 // was. Deleting one for good, or emptying the trash, asks once more. How
 // many days the trash keeps notes is set here, unless the workspace's data
-// policy sets them; while it is on legal hold, nothing is deleted for good
-// (ADR 0088).
+// policy sets them; while it is on legal hold, nothing is deleted for good.
 import { type TrashItem, defaultKeepDays } from "@nether/storage";
 import type { Vault } from "@nether/storage";
 import { useCallback, useEffect, useState } from "react";

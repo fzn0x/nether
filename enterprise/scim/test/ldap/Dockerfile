@@ -1,4 +1,4 @@
-# A small OpenLDAP for the LDAP pull's tests (ADR 0085), from Alpine's
+# A small OpenLDAP for the LDAP pull's tests, from Alpine's
 # packages: slapd with the memberof and refint overlays, a seeded tree, and
 # a test authority and certificate made with openssl each time it starts.
 # It runs only in CI and on a developer's machine, never in a release.

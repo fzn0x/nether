@@ -1,6 +1,6 @@
-// The restore drill (ADR 0052): brings the database NETHER_DATABASE_URL
+// The restore drill: brings the database NETHER_DATABASE_URL
 // names to the schema with the built admin command, as a Kubernetes Job
-// does before a rollout (ADR 0082), backs it up, restores the backup into a
+// does before a rollout, backs it up, restores the backup into a
 // new, empty schema of the same server, as the documented procedure does,
 // and checks the two hold the same rows. CI runs it after the smoke run, on a
 // real PostgreSQL: `pnpm --filter @nether/server drill`.

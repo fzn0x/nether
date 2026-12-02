@@ -1,4 +1,4 @@
-// The relay of end-to-end encrypted workspaces (ADR 0038). Their clients
+// The relay of end-to-end encrypted workspaces. Their clients
 // encrypt every update, so the server cannot merge them as Hocuspocus
 // does: it keeps each in order, numbered from the documents' sequence, and
 // sends it to the document's other subscribers. A socket signs in with its
@@ -14,7 +14,7 @@
 // stored before it are sent, so a subscriber's numbers only grow. Pushing a
 // note tells the vault document's subscribers, as { type: "stored", document, seq }.
 //
-// The database gives the relay its order (ADR 0082). A workspace's updates
+// The database gives the relay its order. A workspace's updates
 // are numbered in the order they commit, so this node reads each workspace
 // it has subscribers in after the last number it read, in order, and sends
 // what it reads to its own subscribers: when it stores a push, when the bus
@@ -318,7 +318,7 @@ export function registerRelay(
       refuse(client, id, refused);
       return;
     }
-    // An encrypted workspace is General alone: its role writes there at edit or more (ADR 0089).
+    // An encrypted workspace is General alone: its role writes there at edit or more.
     if (!writesAt(generalLevel(found.settings))) {
       refuse(client, id, "Your role reads this workspace, and does not change it.");
       return;
@@ -332,7 +332,7 @@ export function registerRelay(
     let drawn: number | undefined;
     const seq = await db
       .transaction(async (tx) => {
-        // Numbered in the order pushes commit (ADR 0082).
+        // Numbered in the order pushes commit.
         await lockNumbers(tx, workspace);
         const { rows } = await tx.query(
           `INSERT INTO encrypted_updates (workspace_id, name, seq, data)
@@ -374,7 +374,7 @@ export function registerRelay(
       refuse(client, id, refused);
       return;
     }
-    // An encrypted workspace is General alone: its role writes there at edit or more (ADR 0089).
+    // An encrypted workspace is General alone: its role writes there at edit or more.
     if (!writesAt(generalLevel(found.settings))) {
       refuse(client, id, "Your role reads this workspace, and does not change it.");
       return;
@@ -413,7 +413,7 @@ export function registerRelay(
 
   app.get("/api/relay", { websocket: true }, (socket, request) => {
     const client: Client = { socket, userId: undefined, subscriptions: new Map() };
-    // The web app's page signs in with its cookie, from this server's own pages alone (ADR 0053).
+    // The web app's page signs in with its cookie, from this server's own pages alone.
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
       if (typeof value === "string") headers.set(name, value);

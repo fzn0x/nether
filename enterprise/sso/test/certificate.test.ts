@@ -1,4 +1,4 @@
-// The certificate the DER writer makes (ADR 0080), read back by Node's own
+// The certificate the DER writer makes, read back by Node's own
 // X509Certificate: its key, its name, its dates, its signature and its uses.
 import {
   X509Certificate,

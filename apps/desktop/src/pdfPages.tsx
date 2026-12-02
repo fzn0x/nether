@@ -1,5 +1,5 @@
-// A PDF's pages, drawn by pdf.js (ADR 0061), for the PDF view and for a
-// PDF embedded in a note (ADR 0067): the PDF loaded through the vault's
+// A PDF's pages, drawn by pdf.js, for the PDF view and for a
+// PDF embedded in a note: the PDF loaded through the vault's
 // files, each page's canvas, the words laid over it for selecting, the
 // marks of highlights and passages on it, and the PDF's own links. pdf.js
 // loads with this module, which only the PDF view and a PDF embed on
@@ -42,7 +42,7 @@ export interface Size {
  */
 export type MarkKind = "highlight" | "chosen" | "pending" | "match" | "focus" | "area";
 
-/** A mark of words, by their selection, or of a box of the page, by PDF++'s rect (ADR 0067). */
+/** A mark of words, by their selection, or of a box of the page, by PDF++'s rect. */
 export interface Mark {
   readonly key: string;
   readonly kind: MarkKind;
@@ -63,7 +63,7 @@ export interface MarkBox {
   readonly height: number;
 }
 
-/** Drawing an area of a page (ADR 0067): what changes the box, and when it takes the focus. */
+/** Drawing an area of a page: what changes the box, and when it takes the focus. */
 export interface AreaDrawing {
   /** Whether a drag on the page draws a box. */
   readonly drawing: boolean;
@@ -74,7 +74,7 @@ export interface AreaDrawing {
   readonly onCancel: () => void;
 }
 
-/** A link of the PDF's own on a page (ADR 0062): its box, and where it goes. */
+/** A link of the PDF's own on a page: its box, and where it goes. */
 export interface PageLink {
   readonly left: number;
   readonly top: number;

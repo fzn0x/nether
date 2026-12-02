@@ -1,10 +1,10 @@
-// Enterprise features' switches (ADR 0079): off until the console turns
+// Enterprise features' switches: off until the console turns
 // one on, or the environment pins it; a module's routes answering only
 // while its feature is on, from the next request; and the console's
 // routes for instance admins alone. High availability is the environment's
-// alone, and a module acts as the server starts when its feature is on
-// (ADR 0082). Advanced permissions wait for every node to run this
-// version, which older ones would not enforce (ADR 0089).
+// alone, and a module acts as the server starts when its feature is on.
+// Advanced permissions wait for every node to run this
+// version, which older ones would not enforce.
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { serverVersion } from "../src/app.ts";

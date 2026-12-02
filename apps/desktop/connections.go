@@ -16,8 +16,8 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// Connections keeps the person's connections to services on this device
-// (ADR 0090): each one's name, the address it is shown by and the origins
+// Connections keeps the person's connections to services on this device:
+// each one's name, the address it is shown by and the origins
 // its requests may reach in connections.json beside the list of vaults,
 // and its secret, a feed's whole address, a password or a token, in the
 // system's keychain, never in a file or a vault. The page reads a secret

@@ -1,6 +1,6 @@
 apiVersion: v2
 name: nether
-description: The Nether server, sync and sharing for notes you own, on Kubernetes, one node or several (ADR 0082).
+description: The Nether server, sync and sharing for notes you own, on Kubernetes, one node or several.
 type: application
 # The chart's own version; a release packages it at the release's version.
 version: 0.1.0

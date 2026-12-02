@@ -1,4 +1,4 @@
-// Each note's comments' document (ADR 0044), kept in the vault's index
+// Each note's comments' document, kept in the vault's index
 // beside the note's own document, and shared by whoever holds it: the
 // comments panel and sync. Each change goes to the index after a moment,
 // and listeners hear of those made here so they sync; the document is let

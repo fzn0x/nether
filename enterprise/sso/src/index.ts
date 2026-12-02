@@ -1,10 +1,10 @@
-// Single sign-on (ADR 0080), the `sso` enterprise feature: SAML 2.0 and
+// Single sign-on, the `sso` enterprise feature: SAML 2.0 and
 // OpenID Connect providers bound to email domains, set on the console's
 // Single sign-on page, which the apps offer beside the server's own ways
 // in, and may require: then the server refuses other ways in to the
 // accounts it covers, and ends their other sessions. Its routes answer
 // only while the feature is on; its tables are in every schema, as the
-// module is in every image (ADR 0079).
+// module is in every image.
 import type { EnterpriseModule } from "@nether/server/src/enterprise.ts";
 import { refreshMetadata, registerConsole } from "./console.ts";
 import { Enforcement } from "./enforcement.ts";
@@ -26,7 +26,7 @@ export const ssoModule: EnterpriseModule = {
     registerSignIn(app, context);
     registerConsole(app, { ...context, disconnect, security });
 
-    // Each day, on one node of the server's (ADR 0082), each SAML
+    // Each day, on one node of the server's, each SAML
     // provider's metadata is read again from its address, so a certificate
     // it rolls over is taken; a copy that does not read leaves the last one
     // that did.

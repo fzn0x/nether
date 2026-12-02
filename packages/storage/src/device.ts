@@ -1,4 +1,4 @@
-// A vault folder on a phone (ADR 0087): its files on the device's own disk,
+// A vault folder on a phone: its files on the device's own disk,
 // reached through the app's native side, which does only what needs the
 // disk itself. It lists, reads with each file's SHA-256, and writes in one
 // step: to a temporary file beside the note, synced to the disk, renamed

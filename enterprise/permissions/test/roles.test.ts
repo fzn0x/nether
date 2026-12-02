@@ -1,4 +1,4 @@
-// A workspace's custom roles through the module's routes (ADR 0089): its
+// A workspace's custom roles through the module's routes: its
 // owners make, change and delete them; anyone who sees its members lists
 // them; a name is unique and none of the built-in roles'; settings that
 // contradict each other are refused, and so is the 31st role; a change

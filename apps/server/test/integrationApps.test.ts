@@ -1,4 +1,4 @@
-// OAuth with the admin's own apps (ADR 0090), against a fake GitHub on the
+// OAuth with the admin's own apps, against a fake GitHub on the
 // loopback address, at an Enterprise Server's paths, answering as GitHub's
 // documentation shows: the console's app, its secret sealed and never
 // shown; a start with its state and PKCE challenge; the callback taken

@@ -1,4 +1,4 @@
-// Provisioning (ADR 0085), the `scim` enterprise feature: directories an
+// Provisioning, the `scim` enterprise feature: directories an
 // instance admin adds on the console's Directories page. A SCIM client, as
 // Okta or Entra ID, makes, changes, deactivates and removes the accounts
 // at its domains through its own address and token; an LDAP directory,
@@ -6,7 +6,7 @@
 // its people and groups provisioned the same way, and those it no longer
 // returns deactivated. Core enforces deactivation whether the feature is
 // on or off; its routes answer only while it is on, and its tables are in
-// every schema, as the module is in every image (ADR 0079).
+// every schema, as the module is in every image.
 import type { EnterpriseModule } from "@nether/server/src/enterprise.ts";
 import type { Resolver } from "@nether/server/src/outbound.ts";
 import { registerConsole } from "./console.ts";

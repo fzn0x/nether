@@ -1,4 +1,4 @@
-// Invitations (ADR 0032): how anyone but the admin gets an account. A
+// Invitations: how anyone but the admin gets an account. A
 // workspace's owner or admin invites someone as an admin or a member, and
 // gets a secret token to send them, as a link the app makes; the server
 // keeps only its SHA-256. Whoever has the token may accept it once, within
@@ -48,7 +48,7 @@ import { SignInRefused, signInGuards } from "./signIns.ts";
 /** Days an invitation can be accepted in. */
 export const invitationDays = 7;
 
-/** The roles an invitation may give: guests only with a page shared with them (ADR 0042). */
+/** The roles an invitation may give: guests only with a page shared with them. */
 const invitedRoles = ["admin", "member", "guest"] as const;
 
 interface Invite {
@@ -57,7 +57,7 @@ interface Invite {
   /** A shared page, to invite a guest to it alone, at `level`. */
   readonly unit?: string;
   readonly level?: Level;
-  /** A custom role of the workspace whose base is `role` (ADR 0089). */
+  /** A custom role of the workspace whose base is `role`. */
   readonly customRole?: string;
 }
 
@@ -138,7 +138,7 @@ export interface OpenInvitation {
   /** The shared page it is to, and the level there, for a guest. */
   readonly unitId: string | null;
   readonly level: string | null;
-  /** The custom role it gives, on `role` as its base (ADR 0089), if one. */
+  /** The custom role it gives, on `role` as its base, if one. */
   readonly customRole: { readonly id: string; readonly name: string } | null;
 }
 
@@ -178,7 +178,7 @@ function customOf(row: Record<string, unknown>): { id: string; name: string } | 
 
 /**
  * Why an invitation is not accepted by an address while its workspace has
- * sharing domains (ADR 0089): the address is outside them, or the
+ * sharing domains: the address is outside them, or the
  * invitation, made before them, names none; undefined when it may be.
  */
 export async function outsideRefusal(
@@ -204,8 +204,8 @@ export function invites(invitation: OpenInvitation, email: string): boolean {
  * Accepts an invitation into an account, and gives the workspace with the
  * role the account has there: someone in it already keeps theirs. Someone
  * only a group placed there gets the invitation's role as their own, so
- * the group leaving does not take their place (ADR 0085), with its custom
- * role (ADR 0089).
+ * the group leaving does not take their place, with its custom
+ * role.
  */
 export async function acceptInvitation(
   tx: Queryable,
@@ -215,7 +215,7 @@ export async function acceptInvitation(
   origin: EventOrigin,
 ): Promise<{ id: string; name: string; role: string }> {
   const customRole = invitation.customRole?.id ?? null;
-  // An invitation that named the address proves it (ADR 0089).
+  // An invitation that named the address proves it.
   if (invitation.email !== null) await proveAddress(tx, userId, invitation.email);
   await tx.query(
     `INSERT INTO memberships (workspace_id, user_id, role, custom_role) VALUES ($1, $2, $3, $4)
@@ -351,7 +351,7 @@ export function registerInvitations(
         }
         inviter = place;
       }
-      // A custom role, on the invitation's role as its base (ADR 0089).
+      // A custom role, on the invitation's role as its base.
       const customRole = request.body.customRole?.toLowerCase() ?? null;
       const custom =
         customRole === null ? undefined : await customRoleOf(db, workspace, customRole);
@@ -377,7 +377,7 @@ export function registerInvitations(
       const token = newToken();
       const id = randomUUID();
       const email = request.body.email?.trim() ?? null;
-      // While the workspace has domains, an invitation names an address at them (ADR 0089).
+      // While the workspace has domains, an invitation names an address at them.
       const domains = await permissions.domainsOf(db, workspace);
       if (domains !== null && (email === null || !withinDomains(email, domains))) {
         await events.attempt(

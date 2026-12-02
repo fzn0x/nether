@@ -15,7 +15,7 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// AI keeps the AI providers the user has set up on this device (ADR 0068):
+// AI keeps the AI providers the user has set up on this device:
 // each provider's address and model in ai.json beside the list of vaults,
 // and its key in the system's keychain, as server tokens are kept, never
 // in a file or a vault. The page reads a key when it sends a request, and

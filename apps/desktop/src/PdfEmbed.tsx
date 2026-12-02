@@ -1,4 +1,4 @@
-// A PDF embedded in a note (ADR 0067), until it comes near the screen: a
+// A PDF embedded in a note, until it comes near the screen: a
 // box of its size with the PDF's name. Only then does it load the code
 // that draws PDFs, pdf.js with it, so a note with embeds far down loads
 // none of it while they stay there.

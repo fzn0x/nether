@@ -1,4 +1,4 @@
-// Share links (ADR 0071): those with full access to a page shared on its
+// Share links: those with full access to a page shared on its
 // own make, list and revoke its links; anyone with one opens a visit, with
 // its password when it has one, until it expires or is revoked; and a
 // visit syncs that page's unit alone, read-only, and reads its workspace's

@@ -1,5 +1,5 @@
 // Storing a vault document parses its paths once on each side, for search,
-// webhooks and audit logs alike (ADR 0081): with no module wanting events,
+// webhooks and audit logs alike: with no module wanting events,
 // as with audit logs off, nothing more is parsed or found, and with one
 // wanting them, the notes it no longer lists are told of from the same
 // parse.

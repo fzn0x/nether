@@ -20,7 +20,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 /**
- * The share sheet's inbox on Android (ADR 0087), on the JVM: a share kept
+ * The share sheet's inbox on Android, on the JVM: a share kept
  * whole or not at all, its files named for a vault, and dropped with them.
  */
 public class InboxTest {

@@ -1,4 +1,4 @@
-// The person's connections in this app (ADR 0090), which every vault's
+// The person's connections in this app, which every vault's
 // plugins share: those kept on this device, by the backend, their secrets
 // in the keychain, read as each request is sent; and those kept on the
 // account's server, for the vault open, whose requests go through the
@@ -237,7 +237,7 @@ export class ConnectionsHub {
 
   /**
    * Lets a CalDAV connection reach another origin its server named, as
-   * iCloud's calendars are at another host than its address (ADR 0090),
+   * iCloud's calendars are at another host than its address,
    * once the person allows it: its credential goes there too. True at once
    * when it already may; false when the person says no.
    */

@@ -1,4 +1,4 @@
-// A database's view as CSV (ADR 0022): the rows its filter keeps, in its
+// A database's view as CSV: the rows its filter keeps, in its
 // order, each with its name and the properties the view shows, as
 // spreadsheets open it: UTF-8 after a byte order mark, quoted where a cell
 // needs it, and each line ended as RFC 4180 ends them.

@@ -1,4 +1,4 @@
-// AI providers the server keeps for the web app (ADR 0070): an account's
+// AI providers the server keeps for the web app: an account's
 // own and the instance's, the admin's; keys sealed at rest and never given
 // back; addresses checked as they are kept; and the admin's settings.
 import { afterEach, describe, expect, it } from "vitest";
@@ -96,7 +96,7 @@ describe("the server's AI providers", () => {
       mode: "on",
       keepsKeys: true,
       manage: { own: true, instance: true },
-      // Nothing locks AI to approved endpoints here (ADR 0086).
+      // Nothing locks AI to approved endpoints here.
       endpoints: null,
       providers: [],
       default: "",

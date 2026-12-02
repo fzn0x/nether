@@ -1,4 +1,4 @@
-// The API's own version, apart from the app's (ADR 0055), and the ranges a
+// The API's own version, apart from the app's, and the ranges a
 // manifest names it by.
 
 /** The version of the API this SDK speaks. */

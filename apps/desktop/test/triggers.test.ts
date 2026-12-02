@@ -1,4 +1,4 @@
-// Triggers on this device (ADR 0072): the changes the app tells of run the
+// Triggers on this device: the changes the app tells of run the
 // rules of a row's database, once, and what they write runs none; changes
 // that arrive by sync or from another app's edit run nothing.
 import { LinkGraph, indexNote } from "@nether/graph";

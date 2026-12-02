@@ -1,4 +1,4 @@
-// A ZIP of a folder, for a browser's store (ADR 0066), with Node's own
+// A ZIP of a folder, for a browser's store, with Node's own
 // deflate and CRC-32: each file compressed, stored at its path from the
 // folder, with fixed times so the same build makes the same ZIP.
 import { readFile, readdir, writeFile } from "node:fs/promises";

@@ -1,4 +1,4 @@
-// Search by meaning (ADR 0074): the vault's notes embedded as passages by a
+// Search by meaning: the vault's notes embedded as passages by a
 // provider's embedding model, kept in the vault's index a byte a number, and
 // searched by their signs first, then by the cosine of the closest. Off
 // until it is turned on for the vault, on this device; the choice, and the

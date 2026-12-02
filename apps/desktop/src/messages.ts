@@ -394,7 +394,7 @@ export const messages = {
     "The vault has it on, but this device has not approved it as it is now. Turn it on to approve it.",
   pluginCannotRun: "It cannot run: {problems}",
   pluginVersion: "Version {version}.",
-  // Connections and Nether's integrations (ADR 0090).
+  // Connections and Nether's integrations.
   command_connections: "Connections",
   pluginsIntegrations: "Integrations",
   pluginsIntegrationsIntro:
@@ -1255,7 +1255,7 @@ export const messages = {
   adminPolicySaved: "Saved the policy for {name}.",
   adminPolicySetApart: "{name} is set apart, with every workspace's policy to start from.",
   adminPolicyJoined: "{name} uses every workspace's policy again.",
-  // The console's audit log (ADR 0081).
+  // The console's audit log.
   adminAudit: "Audit log",
   adminAuditIntro:
     "Every sign-in, permission change, share, export and deletion on this server, newest first. The log keeps IDs and names, never what a note says.",
@@ -1314,9 +1314,9 @@ export const messages = {
   adminAuditChecking: "Checking the log.",
   adminAuditHolds: "Checked {count} events: every one holds.",
   adminAuditBroken: "Event {seq} does not hold: {problem}.",
-  // Accounts a directory deactivates, and the directory as who acted (ADR 0085).
+  // Accounts a directory deactivates, and the directory as who acted.
   adminAuditDirectory: "The directory {name}",
-  // Where the audit log is sent, a SIEM by syslog or a webhook (ADR 0081).
+  // Where the audit log is sent, a SIEM by syslog or a webhook.
   adminAuditSiem: "Sending to a SIEM",
   adminAuditSiemIntro:
     "Every event goes, in order, to each destination here: syslog over TLS, or a webhook signed as Standard Webhooks has it. One that fails waits and is tried again from where it stopped; only what the log no longer keeps is lost, and the log records it.",
@@ -1449,7 +1449,7 @@ export const messages = {
   adminAuditActionAuditExportGap: "Events a SIEM never got",
   accountDeactivated: "Deactivated",
   accountDeactivatedName: "{name} (deactivated)",
-  // The console's Directories page, which provisions accounts (ADR 0085).
+  // The console's Directories page, which provisions accounts.
   adminDirectories: "Directories",
   adminDirectoriesIntro:
     "A directory makes, changes, deactivates and removes the accounts at its email domains. Okta or Microsoft Entra ID sends them to its SCIM address with its token; an LDAP directory, as Active Directory or OpenLDAP, is read by the server on a schedule.",
@@ -1517,7 +1517,7 @@ export const messages = {
   adminDirectoriesGroupMap: "Give a place",
   adminDirectoriesGroupMapLabel: "Give a place to {group}",
   adminDirectoriesGroupMapped: "{group}'s members have a place in {workspace}.",
-  // An LDAP directory, read by the server (ADR 0085).
+  // An LDAP directory, read by the server.
   adminDirectoriesKind: "How it provisions",
   adminDirectoriesKindScim: "SCIM: the directory sends its changes, as Okta or Entra ID",
   adminDirectoriesKindLdap: "LDAP: the server reads it, as Active Directory or OpenLDAP",
@@ -1753,7 +1753,7 @@ export const messages = {
   membersWithdrawn: "The invitation was withdrawn.",
   membersLeave: "Leave the workspace",
   membersLeaveSure: "Leave {workspace}? This vault keeps its notes and stops syncing.",
-  // Custom roles, and what a role may do (ADR 0089).
+  // Custom roles, and what a role may do.
   exportRoleOff: "Your role in {workspace} exports nothing from it.",
   roleCustom: "{name} ({base})",
   membersSeesNone: "Your role in {workspace} sees what is shared with you, not who else is here.",
@@ -1975,12 +1975,12 @@ export const messages = {
   paneLeft: "Left pane",
   paneRight: "Right pane",
   closeTab: "Close {name}",
-  // A phone's layout (ADR 0087).
+  // A phone's layout.
   phoneSidebar: "Notes and menus",
   phoneSidebarClose: "Close notes and menus",
   movePropertyUp: "Move {name} up",
   movePropertyDown: "Move {name} down",
-  // Quick capture and the share sheet, on the phones (ADR 0087).
+  // Quick capture and the share sheet, on the phones.
   captureTitle: "Capture",
   captureSharedTitle: "Save to Nether",
   captureText: "Note",
@@ -2008,7 +2008,7 @@ export const messages = {
   shortcutSearch: "Search",
   shortcutSearchLong: "Search your notes",
   mobilePdfLater: "A PDF export comes to the phone in a later version.",
-  // The mobile apps (ADR 0087).
+  // The mobile apps.
   mobileNewVault: "New vault",
   mobileVaultName: "Name",
   mobileVaultDefault: "Notes",
@@ -2050,7 +2050,7 @@ export const messages = {
   webNoSuchWorkspace: "That workspace is not one of yours on this server.",
   webOpenElsewhere:
     "This workspace is open in another tab of this browser. Use that tab, or close it and try again.",
-  // PDFs and their highlights (ADR 0061).
+  // PDFs and their highlights.
   pdfLoading: "Opening the PDF…",
   pdfGone: "This PDF is no longer in the vault.",
   pdfPassword: "This PDF needs a password, which Nether cannot ask for yet.",
@@ -2089,7 +2089,7 @@ export const messages = {
   pdfRemoveHighlight: "Remove",
   pdfHighlightRemoved: "Highlight removed.",
   pdfHighlightGone: "This highlight is no longer in its note.",
-  // The REST API's tokens and the workspace's webhooks (ADRs 0059 and 0060).
+  // The REST API's tokens and the workspace's webhooks.
   command_apiTokens: "API tokens…",
   command_webhooks: "Workspace webhooks…",
   apiTokensOf: "API tokens on {server}",
@@ -2183,7 +2183,7 @@ export const messages = {
     "Keep it with the service that receives the events, which checks each event with it.",
   webhookSecretCopied: "The secret is copied.",
   webhookSecretCopyYourself: "Select the secret and copy it.",
-  // Links to passages, colors, the outline and the PDF's links (ADR 0062).
+  // Links to passages, colors, the outline and the PDF's links.
   pdfLinkedFromNotes: "Linked from notes",
   pdfFromNote: "in {note}",
   pdfLinkActions: "Link on page {page} in {note}",
@@ -2201,7 +2201,7 @@ export const messages = {
   pdfLinkTo: "Open {address}",
   pdfBack: "Back",
   pdfBackHint: "Back to where the last link or outline entry was followed from",
-  // Areas of a page, and PDFs embedded in notes (ADR 0067).
+  // Areas of a page, and PDFs embedded in notes.
   pdfArea: "Area",
   pdfAreaHint: "Drag a box on a page, or move this one with the arrow keys, to highlight an area",
   pdfAreaBox:
@@ -2212,7 +2212,7 @@ export const messages = {
   pdfEmbedPage: "Page {page} of {count}",
   pdfEmbedOpen: "Open",
   pdfEmbedOpenHint: "Open {name} in a tab, at the page shown",
-  // Buttons, as Meta Bind writes them (ADR 0072).
+  // Buttons, as Meta Bind writes them.
   buttonYaml: "This button cannot be read: {detail}",
   buttonNotMap: "A button is written as keys and their values, as label: and action:.",
   buttonNoLabel: "This button has no label.",
@@ -2233,7 +2233,7 @@ export const messages = {
   buttonAskEveryTime: "A plugin from this vault adds a command it runs, so it asks each time.",
   buttonAskRun: "Run",
   propertyCannotChange: "This note's properties cannot be changed now.",
-  // A database's triggers (ADR 0072).
+  // A database's triggers.
   triggers: "Triggers",
   triggersCount: "Triggers ({count})",
   triggersOff:

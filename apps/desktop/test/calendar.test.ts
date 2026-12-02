@@ -1,4 +1,4 @@
-// The calendar plugin (ADR 0090): feeds read as Google, Outlook and Apple
+// The calendar plugin: feeds read as Google, Outlook and Apple
 // export them, recurrences expanded with their exceptions, time zones
 // defined and not, and what a block and the panel show, read again only
 // when stale.

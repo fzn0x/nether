@@ -1,6 +1,6 @@
 // The Nether desktop app. Its window shows the Nether UI as a web page,
 // built by Vite from src/, and the page calls the Go services bound here
-// through the client that `mygo generate` writes to src/mygo.ts (ADR 0004).
+// through the client that `mygo generate` writes to src/mygo.ts.
 package main
 
 import (
@@ -93,11 +93,11 @@ func main() {
 	// the page's requests to them, which Go makes, outside the page's CORS.
 	mygo.Bind(NewServers(data, mygo.Secrets))
 	mygo.Use(fetch.Plugin)
-	// The AI providers set up here, their keys in the keychain too (ADR
-	// 0068); their requests go through the same fetch.
+	// The AI providers set up here, their keys in the keychain too;
+	// their requests go through the same fetch.
 	mygo.Bind(NewAI(data, mygo.Secrets))
 	// The connections to services kept here, their secrets in the keychain
-	// too (ADR 0090); plugins' requests go through the same fetch.
+	// too; plugins' requests go through the same fetch.
 	mygo.Bind(NewConnections(data, mygo.Secrets))
 	// Sync's WebSocket, which Go opens, outside the page's mixed-content rules.
 	mygo.Use(websocket.Plugin)

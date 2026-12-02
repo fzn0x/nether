@@ -1,4 +1,4 @@
-// The block types plugins add (ADR 0055), each `plugin-id/type`: the
+// The block types plugins add, each `plugin-id/type`: the
 // slash menu inserts one, and its plugin's view shows it in a note. A
 // plugin's code loads when a block of a type it adds first shows.
 import type { BlockEntry } from "@nether/editor";

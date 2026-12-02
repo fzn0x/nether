@@ -1,4 +1,4 @@
-// The public API (ADR 0059), under /api/v1, for personal access tokens and
+// The public API, under /api/v1, for personal access tokens and
 // sessions: the workspaces a caller reaches, their notes as Markdown with
 // YAML frontmatter, their databases and rows as their files have them, and
 // search. Every route over notes opens only the units the account opens,
@@ -114,8 +114,7 @@ interface PageOptions {
 
 /**
  * A page of the notes a workspace's vault documents list, in units the
- * account opens, by path: from the search index, kept as they are stored
- * (ADR 0050).
+ * account opens, by path: from the search index, kept as they are stored.
  */
 async function pageOfNotes(
   db: Queryable,
@@ -317,7 +316,7 @@ export function registerApi(
 ) {
   /**
    * Whether the API gives a workspace's text to an account: its data policy
-   * lets it (ADR 0088), and so does the account's role there (ADR 0089).
+   * lets it, and so does the account's role there.
    */
   const exported = async (workspace: string, userId: string) =>
     (await policies.of(workspace)).export &&
@@ -326,8 +325,8 @@ export function registerApi(
 
   /**
    * Tells of a request that gave notes' text or rows, before it is answered:
-   * one event for the request, naming up to 50 notes, and how many more
-   * (ADR 0081). An export the log cannot record is not given.
+   * one event for the request, naming up to 50 notes, and how many more.
+   * An export the log cannot record is not given.
    */
   const toldRead = (
     request: FastifyRequest,
@@ -384,7 +383,7 @@ export function registerApi(
           id: readText(row, "id"),
           name: readText(row, "name"),
           role: readText(row, "role"),
-          // The custom roles that give it, beside its role (ADR 0089).
+          // The custom roles that give it, beside its role.
           customRoles:
             (await placeOf(db, permissions, me.userId, readText(row, "id")))?.customRoles ?? [],
           encryption: readText(row, "encryption"),
@@ -523,7 +522,7 @@ export function registerApi(
       if (request.query.after !== undefined && after === undefined) {
         return fail(reply, 400, badCursor);
       }
-      // Its rows are the notes right in the folder beside it, not in folders below (ADR 0018).
+      // Its rows are the notes right in the folder beside it, not in folders below.
       const page = await pageOfNotes(db, reached, {
         under: rowsFolder(readText(found.row, "path")),
         direct: true,

@@ -1,4 +1,4 @@
-// SAML's checks one by one (ADR 0080), each refusal with its reason: what
+// SAML's checks one by one, each refusal with its reason: what
 // the server tells the app is only that the provider's answer was refused,
 // so these say why it was.
 import { testDatabase } from "@nether/server/test/database.ts";

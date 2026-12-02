@@ -1,4 +1,4 @@
-// The messages between a plugin and the app (ADR 0055): each side calls
+// The messages between a plugin and the app: each side calls
 // the other's methods by name, with JSON values, and gets back a result or
 // an error. Built-in plugins send them within the page; a sandboxed plugin
 // will send the same messages through a port.

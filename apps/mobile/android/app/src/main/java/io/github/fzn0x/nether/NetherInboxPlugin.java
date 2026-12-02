@@ -26,7 +26,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * What the share sheet hands Nether on Android (ADR 0087), which the page
+ * What the share sheet hands Nether on Android, which the page
  * reaches as {@code NetherInbox} (apps/desktop/src/mobile.ts). The app's
  * intent filters take text, links, images, PDFs, audio and video, one or
  * several; each share's files are copied from their content addresses into

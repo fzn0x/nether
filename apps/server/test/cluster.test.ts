@@ -1,4 +1,4 @@
-// Two nodes of one server (ADR 0082): one database, one bus. The relay
+// Two nodes of one server: one database, one bus. The relay
 // sends a push through one node to the subscribers of the other, and tells
 // the vault's of it there; a pusher is told its number after the other
 // node's earlier update; and a node that misses a hint reads on its own

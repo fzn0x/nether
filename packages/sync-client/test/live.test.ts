@@ -1,4 +1,4 @@
-// Live notes (ADR 0043), through a real Nether server: a note open on two
+// Live notes, through a real Nether server: a note open on two
 // devices stays in step as each types, each seeing the other's caret; and a
 // note just made goes live once a round has listed it.
 import { afterEach, describe, expect, it } from "vitest";

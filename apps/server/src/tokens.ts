@@ -1,4 +1,4 @@
-// Personal access tokens (ADR 0059). A token belongs to an account and acts
+// Personal access tokens. A token belongs to an account and acts
 // as it on the public API, under /api/v1, narrowed to reading or to one
 // workspace. It is `nether_` and 32 random bytes; the server keeps its
 // SHA-256, as it does a session's, and its last four characters for its
@@ -6,7 +6,7 @@
 // again, so a stolen session cannot make itself a key that outlives it.
 // Tokens are managed with a session only: a token never makes, lists or
 // revokes tokens. A token keeps how the session that made it began, so a
-// guard that would end that session ends the token too (ADR 0080).
+// guard that would end that session ends the token too.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Database, type Row, readBoolean, readText, readTextOrNull, readTime } from "./db.ts";
@@ -151,7 +151,7 @@ export const noCaller = "Send a token as Authorization: Bearer <token>, or sign 
 /**
  * A public API route's check that its request comes with a personal access
  * token or a session, as a bearer token or, from the web app, a cookie with
- * its CSRF value (ADR 0053). It answers 401 otherwise.
+ * its CSRF value. It answers 401 otherwise.
  */
 export function apiCaller(db: Database) {
   return async (request: FastifyRequest, reply: FastifyReply) => {

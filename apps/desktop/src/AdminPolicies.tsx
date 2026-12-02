@@ -1,8 +1,8 @@
-// The admin console's pages of the `policies` feature. The AI endpoints
-// (ADR 0086): the addresses every Nether app sends AI requests to for this
+// The admin console's pages of the `policies` feature. The AI endpoints:
+// the addresses every Nether app sends AI requests to for this
 // server's workspaces, while the list holds one. One address a line; the
 // environment may pin the list, which then shows with no control. The data
-// policies (ADR 0088): public sharing, export, retention and legal hold,
+// policies: public sharing, export, retention and legal hold,
 // for every workspace and for each one set apart.
 import { type ReactNode, type SyntheticEvent, useEffect, useState } from "react";
 import { type MessageKey, t } from "./messages.ts";
@@ -288,7 +288,7 @@ function PolicyForm(props: {
 }
 
 /**
- * The console's data policies (ADR 0088): public sharing and export for
+ * The console's data policies: public sharing and export for
  * every workspace, and for each workspace set apart from it. Owners' own
  * switches stay; a policy only narrows them.
  */

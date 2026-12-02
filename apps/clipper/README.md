@@ -2,8 +2,7 @@
 
 The Nether web clipper: a Manifest V3 extension for Chrome and Firefox that
 saves a page or a selection as Markdown to a note or a database on the
-person's own Nether server
-([ADR 0066](../../docs/adr/0066-the-web-clipper-is-a-manifest-v3-extension-that-sends-clips-to-the-users-own-server-alone.md)).
+person's own Nether server.
 
 - **The popup** (`src/popup.ts`) is the whole extension: no background
   script. Its first view takes the server's address and a write token,

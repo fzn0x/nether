@@ -1,4 +1,4 @@
-// What the phone hands the page (ADR 0087): the app icon's shortcuts and
+// What the phone hands the page: the app icon's shortcuts and
 // the share sheet's inbox, each capture handed once, the shortcut that
 // started the app kept until the page listens, and a capture's files moved
 // into the vault under free names without crossing the bridge.

@@ -1,4 +1,4 @@
-// A note's history on the server (ADR 0041): the states a note had before
+// A note's history on the server: the states a note had before
 // each spell of editing, which sync keeps for the workspaces the server can
 // read. Members list them and fetch each as a Yjs state, which their app
 // shows as Markdown; they are deleted once older than the admin keeps them
@@ -45,7 +45,7 @@ export function registerVersions(
 ): void {
   const account = signedIn(db);
 
-  /** Whether the account may open the note, in its unit (ADR 0042). */
+  /** Whether the account may open the note, in its unit. */
   async function opens(userId: string, workspace: string, note: string): Promise<boolean> {
     const unit = await unitOfDocument(db, workspace, note.toLowerCase());
     return (await accessible(db, permissions, userId, workspace)).levels.has(unit);
@@ -99,7 +99,7 @@ export function registerVersions(
   );
 }
 
-/** How long a workspace's versions are kept, by a data policy (ADR 0088). */
+/** How long a workspace's versions are kept, by a data policy. */
 export interface VersionsKept {
   /** Days; null for the server's own. */
   readonly historyDays: number | null;

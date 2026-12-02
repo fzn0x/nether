@@ -1,5 +1,5 @@
-// What a clip saves (ADR 0066): the page's HTML as Markdown, by the
-// importer's own `htmlToMarkdown` (ADR 0030), so a clipped page reads as
+// What a clip saves: the page's HTML as Markdown, by the
+// importer's own `htmlToMarkdown`, so a clipped page reads as
 // an imported one; and around it, a new note's frontmatter of where it
 // came from and when, or the heading it is added to a note under.
 import type { JsonValue, PropertyEntry } from "@nether/core";

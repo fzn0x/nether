@@ -1,4 +1,4 @@
-// PDFs (ADR 0061), the view of `.pdf` files: their pages drawn by pdf.js,
+// PDFs, the view of `.pdf` files: their pages drawn by pdf.js,
 // and their highlights, callouts in a note that link to their passage.
 // A built-in plugin, through the host's live view; pdf.js loads with it,
 // when a PDF first opens.

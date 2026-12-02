@@ -1,4 +1,4 @@
-// The account's notifications on the vault's server (ADR 0045): who
+// The account's notifications on the vault's server: who
 // mentioned them, on which note, and when, the unread marked. Opening one
 // goes to its note and thread when this vault has the note, and marks it
 // read. Whether to be emailed too is chosen here.

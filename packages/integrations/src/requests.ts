@@ -1,4 +1,4 @@
-// The rules every request through the app keeps for a plugin (ADR 0090),
+// The rules every request through the app keeps for a plugin,
 // on the desktop through Go's fetch and, later, on the server's relay:
 // where it may go, what it may carry, which credential the app adds and
 // to whom, which redirects it follows, and how much of the answer comes

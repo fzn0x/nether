@@ -1,4 +1,4 @@
-// Search by meaning in the AI tab (ADR 0074): for this vault, on this
+// Search by meaning in the AI tab: for this vault, on this
 // device, an OpenAI-compatible provider and its embedding model; what turning
 // it on sends; how far the vault's embedding has come; and turning it off.
 import { type SyntheticEvent, useState } from "react";

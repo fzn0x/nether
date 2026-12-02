@@ -1,6 +1,6 @@
-// Published sites, as the Share dialog asks the server for them (ADR 0076):
+// Published sites, as the Share dialog asks the server for them:
 // a page with its subpages, or a folder, drawn by the server for anyone at
-// /p/<name>/, or on a custom domain its DNS proves (ADR 0077). Loaded with
+// /p/<name>/, or on a custom domain its DNS proves. Loaded with
 // the dialog.
 import { request } from "./server.ts";
 
@@ -36,7 +36,7 @@ export interface SiteDomain {
 /** A workspace's sites the account may change, and its switch. */
 export interface Sites {
   readonly publishing: boolean;
-  /** Whether the server's data policy lets the workspace publish, over its switch (ADR 0088). */
+  /** Whether the server's data policy lets the workspace publish, over its switch. */
   readonly allowed: boolean;
   /** Whether the account turns publishing on and off: an owner or an admin. */
   readonly manages: boolean;

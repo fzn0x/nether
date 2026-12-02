@@ -22,7 +22,7 @@ export async function copyNote(vault: Vault, id: NoteId): Promise<NoteEntry> {
 }
 
 /**
- * The path of a note a button makes (ADR 0072): its name in its folder,
+ * The path of a note a button makes: its name in its folder,
  * from the vault's; undefined for none, or a place a note cannot be, in a
  * hidden folder or above the vault's.
  */

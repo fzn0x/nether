@@ -1,5 +1,5 @@
-// Checks that every dependency's license is one that ADR 0001 allows
-// (docs/adr/0001-license-agpl-and-dco.md): the npm packages pnpm installed
+// Checks that every dependency's license is one the license policy allows
+// (licenses.mjs): the npm packages pnpm installed
 // on this platform, and the Go modules compiled into the desktop app for
 // each of its platforms. Fails on any other license, and on a license it
 // cannot read, which a person must then review and record below.
@@ -65,7 +65,7 @@ const npm = checkNpm();
 const go = checkGo("apps/desktop");
 const problems = [...npm.problems, ...go.problems];
 if (problems.length > 0) {
-  console.error("These dependencies have a license ADR 0001 does not allow, or one to review:");
+  console.error("These dependencies have a license the policy does not allow, or one to review:");
   for (const problem of problems) console.error(`  ${problem}`);
   process.exitCode = 1;
 } else {

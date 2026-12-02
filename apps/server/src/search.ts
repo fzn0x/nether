@@ -1,4 +1,4 @@
-// Workspace search (ADR 0050): what the server can read of each note, kept
+// Workspace search: what the server can read of each note, kept
 // in note_search as notes and vault documents are stored, and searched for
 // an account across its workspaces, in the units it may open. A note's text
 // is read from its Yjs state without the editor: the text of each block, a

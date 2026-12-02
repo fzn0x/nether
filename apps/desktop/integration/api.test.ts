@@ -1,5 +1,5 @@
 // The REST API's tokens and the workspace's webhooks as the app manages
-// them (ADRs 0059 and 0060), through a real Nether server: tokens made with
+// them, through a real Nether server: tokens made with
 // the password, shown once and revoked; webhooks added, refused for an
 // address the server will not reach, changed, given a new secret, tested
 // and removed.

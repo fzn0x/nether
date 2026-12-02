@@ -1,4 +1,4 @@
-// A canvas open in a tab (ADR 0051): its `.canvas` file read, drawn and
+// A canvas open in a tab: its `.canvas` file read, drawn and
 // edited, written back a moment after each change, and read again when
 // another app or device changes it. Nodes are elements in a layer moved and
 // scaled to pan and zoom, edges one SVG beneath them.

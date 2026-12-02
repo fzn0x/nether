@@ -1,4 +1,4 @@
-// A note's history on the server (ADR 0041): the state a store replaces is
+// A note's history on the server: the state a store replaces is
 // kept when the note's last version is ten minutes old, listed for members,
 // given back as a Yjs state, and deleted once older than the admin keeps them.
 import { randomUUID } from "node:crypto";
