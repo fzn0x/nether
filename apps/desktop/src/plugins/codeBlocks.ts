@@ -4,7 +4,7 @@
 // in a language its manifest declares is first drawn.
 import type { JsonValue, LinkTarget, NoteId } from "@nether/core";
 import type { LinkGraph } from "@nether/graph";
-import type { CodeBlockContext, CodeBlockOutput } from "@nether/plugin-api";
+import type { CodeBlockContext, CodeBlockOutput, NoteContext } from "@nether/plugin-api";
 import type { Vault } from "@nether/storage";
 import type { ReactNode } from "react";
 import type { VaultMedia } from "../backend.ts";
@@ -74,6 +74,8 @@ export type CodeBlockView = (props: CodeBlockViewProps) => ReactNode;
 /** What draws a language, once its plugin runs: HTML, a live view in the editor, or both. */
 export interface CodeBlockDrawing {
   readonly render?: (source: string, context: CodeBlockContext) => Promise<CodeBlockOutput>;
+  /** Runs an action the HTML offered: its ID, the block's text, and the note it is in. */
+  readonly act?: (action: string, source: string, note: NoteContext | undefined) => Promise<void>;
   /** In the editor, in place of `render`. */
   readonly view?: CodeBlockView;
 }

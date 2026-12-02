@@ -12,7 +12,7 @@ import { type OpenNote, noteDocuments } from "../src/noteDocuments.ts";
 import { BlockRegistry } from "../src/plugins/blocks.ts";
 import { CodeBlockRegistry } from "../src/plugins/codeBlocks.ts";
 import type { FrameOpener } from "../src/plugins/frame.ts";
-import { PluginHost } from "../src/plugins/host.ts";
+import { type HostOptions, PluginHost } from "../src/plugins/host.ts";
 import { LayoutRegistry } from "../src/plugins/layouts.ts";
 import { PanelRegistry } from "../src/plugins/panels.ts";
 import { PropertyTypeRegistry } from "../src/plugins/propertyTypes.ts";
@@ -157,7 +157,10 @@ describe("vaultAccess", () => {
 });
 
 describe("a plugin reaching the vault, through the host", () => {
-  const make = async (permissions: readonly string[]) => {
+  const make = async (
+    permissions: readonly string[],
+    onImportDatabase?: HostOptions["onImportDatabase"],
+  ) => {
     const { vault } = await setUp({ "Ideas.md": "# Ideas\n" });
     const commands = new CommandRegistry();
     let context: PluginContext | undefined;
@@ -190,7 +193,13 @@ describe("a plugin reaching the vault, through the host", () => {
         propertyTypes: new PropertyTypeRegistry(),
         propertyChanges: new PropertyChangeRegistry(),
       },
-      { language: "en", direction: "ltr", openFrame: open, vault: () => access },
+      {
+        language: "en",
+        direction: "ltr",
+        openFrame: open,
+        vault: () => access,
+        ...(onImportDatabase === undefined ? {} : { onImportDatabase }),
+      },
     );
     expect(
       host.addFolder({
@@ -211,6 +220,53 @@ describe("a plugin reaching the vault, through the host", () => {
     if (context === undefined) throw new Error("It did not start.");
     return { host, vault, reached: context.vault };
   };
+
+  it("hands the app a database to import, as the person answers, with vault:write only", async () => {
+    const asked: string[] = [];
+    let agree = true;
+    const database = {
+      name: "Issues",
+      source: "https://github.com/fzn0x/nether/issues",
+      match: "url",
+      properties: [{ key: "url", type: "url" as const }],
+      rows: [{ title: "One", values: { url: "https://github.com/fzn0x/nether/issues/1" } }],
+    };
+    const { host, reached } = await make(["vault:read", "vault:write"], (given, plugin) => {
+      asked.push(`${plugin.id} ${plugin.name} ${given.name} ${String(given.rows.length)}`);
+      return Promise.resolve(agree ? { path: "Issues.md", made: 1, changed: 0 } : undefined);
+    });
+    expect(await reached.importDatabase(database)).toEqual({
+      path: "Issues.md",
+      made: 1,
+      changed: 0,
+    });
+    agree = false;
+    expect(await reached.importDatabase(database)).toBeUndefined();
+    expect(asked).toEqual(["reader Reader Issues 1", "reader Reader Issues 1"]);
+    // What does not read is refused before the person is asked.
+    await expect(reached.importDatabase({ ...database, match: "number" })).rejects.toThrow(
+      "match names number, which properties do not have.",
+    );
+    await expect(
+      reached.importDatabase({
+        ...database,
+        properties: [{ key: "url", type: "relation" as unknown as "url" }],
+      }),
+    ).rejects.toThrow("properties[0].type is not one of");
+    expect(asked).toHaveLength(2);
+    host.close();
+
+    const reading = await make(["vault:read"], () => Promise.reject(new Error("Asked.")));
+    await expect(reading.reached.importDatabase(database)).rejects.toThrow(
+      "The plugin did not ask for vault:write.",
+    );
+    reading.host.close();
+    const nowhere = await make(["vault:write"]);
+    await expect(nowhere.reached.importDatabase(database)).rejects.toThrow(
+      "This app imports no databases for plugins.",
+    );
+    nowhere.host.close();
+  });
 
   it("answers what the manifest asks for", async () => {
     const { host, vault, reached } = await make(["vault:read", "vault:write"]);
