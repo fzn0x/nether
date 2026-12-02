@@ -6,6 +6,20 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- GitHub issues and pull requests import as a database (#307). **Import
+  as database** below a `github` block's table makes a note for each, with
+  its number, type, state, repository, author, labels, assignees, last
+  change and link, and its description as text. Importing again refreshes
+  GitHub's fields and keeps your text and properties.
+- Plugins can add buttons below their code blocks and import databases
+  (#307). A code block's drawing offers up to four actions, and
+  `context.vault.importDatabase` hands the app a database's rows, which
+  the person sees before anything is written. Importing the same source
+  again finds its rows by a property and updates them, keeping their text
+  and other properties. Plugin API 0.1.5.
+
 ### Changed
 
 - The guide is shorter and starts from tasks (#321): 22 pages in five
