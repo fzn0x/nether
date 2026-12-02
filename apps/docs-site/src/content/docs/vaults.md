@@ -1,106 +1,136 @@
 ---
-title: Vaults
-description: How Nether opens a folder of notes as a vault, what it adds to the folder, how deleted notes are kept and restored, how a note's earlier versions are kept, and where it keeps its index.
+title: Vaults and folders
+description: Open a folder as a vault, organize notes in folders and pages, and restore deleted notes.
 ---
 
-A vault is a folder of notes on your computer. Any folder works: an empty
-one, a folder of Markdown files, or an Obsidian vault, which Nether opens as
-it is.
+A vault is a folder of notes. Any folder works: an empty one, a folder of
+Markdown files, or an Obsidian vault, which Nether opens as it is.
 
-## Opening a vault
+## Open a vault
 
-Open Nether and choose **Open a folder**. Nether reads the folder, lists its
-notes, and remembers it under **Recent vaults** for next time. You can also
-start Nether with a folder:
+Choose **Open a folder**. Nether remembers it under **Recent vaults**. From
+a terminal, add a note by its path to open at it:
 
 ```sh
 nether ~/Notes
-```
-
-Name a note after the folder to open the vault at it, by its path in the
-vault or on disk; otherwise Nether opens at the note you had open last:
-
-```sh
 nether ~/Notes Projects/Plan.md
 ```
 
-Nether follows the folder while the vault is open: a note you add, change,
-move or delete with another app shows up in Nether within moments.
+Notes you change with another app show up within moments.
 
-## What Nether adds to the folder
+## Organize the sidebar
 
-Very little, and only out of sight:
+Choose a view above the notes:
 
-- `.nether/vault.json` holds the vault's ID, so Nether knows the folder
-  again after you move or rename it. Beside it, small JSON files keep the
-  vault's settings, such as its property types and templates, and a record
-  of its trash.
-- `.trash` holds the notes you delete in Nether, as Obsidian's trash does.
+- **Folders**: folders and notes, as a file manager shows them.
+- **Pages**: notes inside notes, as in Notion.
+- **List**: every note, with its folder.
 
-Nether never adds anything to your notes themselves. Opening a note does
-not change its file.
+The pages of `Projects.md` are the notes in the `Projects` folder, so the
+views agree and other apps see ordinary folders.
 
-Files and folders whose names start with a dot, such as `.obsidian` or
-`.git`, are left out of the vault.
+- **New folder** icon, or **File**, **New folder**: write `/` between names
+  to nest, as `Projects/Website`.
+- **+** beside a folder: a note in it. **+** on a note in Pages: a page
+  inside it.
+- Drag a note or folder onto a folder or page to move it, or below the rows
+  for the top. Pages, files and empty folders go along, and links are
+  rewritten.
 
-## Deleting and restoring notes
+An empty folder exists on this device only. It reaches another device with
+its first note.
 
-**Move to trash**, at the top of a note, moves it to the vault's `.trash`
-folder. The sidebar then says so, with **Restore** to put it straight back,
-and × to close the message.
+| Key | Does |
+| --- | --- |
+| ↓ and ↑ | Next or previous row |
+| → | Open a folder or page, or move into it |
+| ← | Close it, or move to its parent |
+| Enter | Open the note, or open or close the folder |
+| Home and End | First or last row |
+| Shift+F10, or the menu key | Open the menu |
 
-The **Trash** tab lists every note in the trash, the latest first, with the
-folder it was in, when it was deleted and how many days it has left. From
-there:
+## Use the menus
 
-- **Restore** puts a note back where it was, as the same note: links to it
-  and its history work as before. If another note has taken its place, it
-  comes back beside it, as `Plan 2`.
-- **Delete for good** deletes a note's file, after one more click to be
-  sure. **Empty trash** does the same for every note in the trash.
+Right-click a folder for **New note here**, **New folder here** and
+**Delete folder**. A folder with notes asks first, then moves them to the
+trash. **Restore** in the notice returns them. A folder with hidden files,
+such as `.obsidian`, stays with only those.
 
-Notes stay in the trash for 30 days, or as many as you set at the bottom of
-the Trash tab, and are deleted for good a little after the vault next opens
-after that. Notes another app put in `.trash`, such as Obsidian, show there
-too, and their days count from when Nether first finds them.
+Right-click a note for:
 
-A vault synced with a workspace on a server keeps its trash as the
-server's [data policy](../admin/#data-policies) says, where it says so: for
-the policy's days, which the Trash tab shows in place of its own, or, while
-the workspace is on legal hold, for good. On hold, the Trash tab offers no
-**Delete for good** or **Empty trash**, and says why; **Restore** still
-works.
+- **Open**, **Open in new tab**, **Open to the right**.
+- **Rename…**, **Make a copy** (as `Name 2`), **Move to…**. Links follow.
+- **Merge into…**: its text goes after the other note's, properties join,
+  links lead to the other, and it moves to the trash.
+- **Add tags…**: kept in its `tags` property.
+- **Bookmark** or **Remove bookmark**, **Copy link**, **Copy path**, **Copy
+  full path**.
+- **Open in default app**, **Show in system explorer**.
+- **Export…**, **Version history**, **Move to trash**.
 
-## A note's history
+## Bookmark notes
 
-Nether keeps a note as it was before each spell of editing, and every ten
-minutes while one goes on, on this computer. Run **Show the note's
-history** from the command palette to see its versions, the latest first.
-Choosing one shows what changed from it to the note now: lines since
-removed, marked with a minus, and lines since added, marked with a plus,
-with long runs of unchanged lines folded away.
+Bookmarks show under **Bookmarks**, in the order you added them. Use
+**Bookmark the note** in the command palette for the open note, or × to
+remove one. They follow renames and moves, and stay grey while the note is
+in the trash. They live in `.nether/bookmarks.json`, which Obsidian also
+reads. Sync does not carry them yet.
 
-**Restore this version** puts the note back as it was. The note as it is
-just before is kept as a version first, so a restore is undone the same
-way. A restored note is an edit like any other: it syncs to your other
-computers.
+## Use tabs and panes
 
-Versions are kept for 30 days, or as many as you set at the bottom of the
-history, and deleted when the vault next opens after that. They are kept in
-Nether's index, not in the vault, so they stay on the computer that made
-them.
+Clicking a note replaces the one you were reading. Ctrl+click (Cmd+click on
+a Mac) or a middle click opens a tab. **Open to the right** adds a second
+pane with its own tabs. Tabs return when you reopen the vault.
 
-A vault that [syncs with a server](../servers/) shows the server's versions
-too, beside this computer's and marked with where each is kept, so the
-history has the edits made on your other computers. The server's admin
-decides how long it keeps them. An encrypted workspace's server cannot read
-your notes, so there each computer keeps its own history.
+| Key | Does |
+| --- | --- |
+| Ctrl+Tab and Ctrl+Shift+Tab | Next or previous tab (Control+Tab on a Mac) |
+| Ctrl+W | Close the tab |
+| ← and → on a tab | Tab before or after |
+| Delete on a tab | Close it |
 
-## Where the index lives
+## Delete and restore notes
 
-To open a large vault quickly, Nether keeps an index of it: the notes, their
-sizes and dates, and the IDs that keep links working when a note moves. The
-index is a database in Nether's own data folder, not in the vault, so a
-sync tool or Git never carries it. Deleting it loses only the notes'
-earlier versions on this computer: Nether builds the rest again the next
-time it opens the vault.
+**Move to trash** at the top of a note moves it to `.trash`. The sidebar
+offers **Restore**. The **Trash** tab lists deleted notes, latest first.
+
+- **Restore** returns the same note, so links and history work. If another
+  note took its place, it returns as `Plan 2`.
+- **Delete for good** deletes the file after one more click. **Empty
+  trash** does it for all.
+
+Notes stay 30 days, or the days you set at the bottom of the Trash tab, then
+are deleted a little after the vault next opens. Notes another app put in
+`.trash` show too.
+
+A synced vault follows the server's
+[data policy](../admin/#data-policies): the Trash tab shows its days. On
+legal hold there is no **Delete for good** or **Empty trash**, but
+**Restore** works.
+
+## See a note's history
+
+Nether keeps a version before each spell of editing, and every ten minutes
+during one, on this computer.
+
+1. Run **Show the note's history** from the command palette.
+2. Choose a version to see the changes from it to now, with a minus for
+   removed lines and a plus for added ones.
+3. Click **Restore this version**. The current note is kept as a version
+   first. The restore syncs like any edit.
+
+Versions last 30 days, or the days you set at the bottom of the history,
+then are deleted when the vault next opens.
+
+A [synced](../servers/) vault also shows the server's versions, marked by
+where they are kept. The server's admin sets how long it keeps them. On an
+encrypted workspace each computer keeps its own history.
+
+## Good to know
+
+- Nether adds `.nether/vault.json`, small settings files, and `.trash`. It
+  never changes your notes' files.
+- Files and folders starting with a dot, such as `.obsidian` or `.git`, are
+  left out.
+- Nether's index and versions live in its own data folder. Deleting the
+  index loses only earlier versions on this computer.
