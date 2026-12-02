@@ -36,7 +36,7 @@ shared projects, with no one's cloud in between.
 ## Everything is free
 
 Nether is licensed under the
-[AGPL-3.0-or-later](https://github.com/fzn0x/nether/blob/main/LICENSE).
+[MIT license](https://github.com/fzn0x/nether/blob/main/LICENSE).
 The desktop app, the self-hosted server and every feature are free,
 enterprise features such as single sign-on and audit logs included. There
 are no paid editions, no license keys and no seat limits, and nothing phones

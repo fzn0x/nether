@@ -12,6 +12,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   groups, Get started, Use Nether, Share and sync, Run a server and
   Developers, in about half the words. The old pages redirect to the page
   that took them in.
+- Nether is under the MIT license from this release on, instead of the
+  AGPL-3.0-or-later (#325). Releases up to 0.3.0 stay under the AGPL. The
+  license scan now refuses dependencies under the GPL or the AGPL.
 
 ## [0.3.0] - 2026-12-02
 

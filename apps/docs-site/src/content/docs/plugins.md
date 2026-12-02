@@ -356,5 +356,5 @@ A plugin made for Obsidian does not run unchanged.
 
 ## License
 
-`@nether/plugin-api` is under the MIT license, so a plugin can use any
-license. Nether itself is AGPL-3.0-or-later. The API is not on npm yet.
+Nether and its plugin API, `@nether/plugin-api`, are under the MIT
+license, so a plugin can use any license. The API is not on npm yet.

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Buttons, as Meta Bind's button blocks, and database triggers: what a block or a rule says, read and checked, for the app to run.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

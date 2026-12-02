@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The Nether web app: the desktop app's page built for the browser, which the Nether server serves.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "description": "The Nether apps for Android and iOS: the desktop app's page in Capacitor, each vault Markdown files on the phone with its index in SQLite.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "vite build && cap sync",

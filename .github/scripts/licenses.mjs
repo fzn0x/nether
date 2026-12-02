@@ -1,6 +1,9 @@
-// The license policy: the licenses a dependency may have, as Nether is
-// AGPL-3.0-or-later, a check of SPDX license expressions against it, and the license of a package known by
-// its license file, for Go modules and Swift packages, which name none.
+// The license policy: the licenses a dependency may have, as Nether is MIT:
+// permissive ones, and the MPL's and LGPL's copyleft, which stays with
+// their own files, but not the GPL or the AGPL, which would cover the apps
+// we ship. A check of SPDX license expressions against it, and the license
+// of a package known by its license file, for Go modules and Swift
+// packages, which name none.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -25,12 +28,6 @@ export const allowed = new Set([
   "LGPL-3.0",
   "LGPL-3.0-only",
   "LGPL-3.0-or-later",
-  "GPL-3.0",
-  "GPL-3.0-only",
-  "GPL-3.0-or-later",
-  "AGPL-3.0",
-  "AGPL-3.0-only",
-  "AGPL-3.0-or-later",
   // Content licenses, for data only, such as browser support tables.
   "CC-BY-4.0",
 ]);

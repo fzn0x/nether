@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Audit logs: every sign-in, permission change, share, export and deletion, kept in a chained, append-only log and searched in the admin console.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

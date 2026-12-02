@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The infinite whiteboard: JSON Canvas 1.0 files read and written as Obsidian keeps them, and their geometry.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

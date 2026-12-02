@@ -13,8 +13,8 @@ settle conflicts; these matter most in review:
   frontmatter, and nothing may lock content in a format of our own.
 - **Local first.** The desktop app works fully offline with no account; a
   server is never needed for writing.
-- **Everything is free.** One license, the AGPL-3.0-or-later, covers all
-  of it. Enterprise features live in `enterprise/`, stay off until an admin
+- **Everything is free.** One license, the MIT license, covers all of
+  it. Enterprise features live in `enterprise/`, stay off until an admin
   turns them on, and nothing outside that folder depends on them. Never add
   a license key, a paywall or a feature that only works on a paid service.
 - **Private by default.** No telemetry unless the user opts in.

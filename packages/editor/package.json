@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The block and Markdown editor: Nether's schema on TipTap, every block with a stable ID, and Markdown shortcuts as you type.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": [
     "*.css"
