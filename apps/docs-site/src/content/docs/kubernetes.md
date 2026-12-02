@@ -10,7 +10,7 @@ else: PostgreSQL and Valkey are yours, so their failover and backups are
 too. To try Nether first, `bundled.enabled` starts one PostgreSQL and one
 Valkey with it, with no failover.
 
-The chart is AGPL-3.0-or-later, as Nether is, and is published with each
+The chart is under the MIT license, as Nether is, and is published with each
 release at `oci://ghcr.io/fzn0x/charts/nether`. It needs Kubernetes 1.30
 or newer and Helm 3.8 or newer.
 

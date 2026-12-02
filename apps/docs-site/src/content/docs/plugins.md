@@ -724,6 +724,5 @@ in Obsidian.
 
 ## The license
 
-The plugin API, `@nether/plugin-api`, is under the MIT license, so a
-plugin may use any license. Nether itself is AGPL-3.0-or-later. The API is
-not on npm yet.
+The plugin API, `@nether/plugin-api`, is under the MIT license, as all
+of Nether is, so a plugin may use any license. The API is not on npm yet.
