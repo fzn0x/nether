@@ -119,7 +119,7 @@ three are Compose's own.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `NETHER_PUBLISH` | `127.0.0.1:3000` | Address and port the server answers at; `0.0.0.0:3000` for every network |
-| `NETHER_VERSION` | `latest` | Image version, as `0.2.1`, to stay on one release |
+| `NETHER_VERSION` | `latest` | Image version, as `0.3.0`, to stay on one release |
 | `NETHER_POSTGRES_PASSWORD` | `nether` | PostgreSQL's password, read when its volume is first made; set it before the first start |
 | `NETHER_PUBLIC_URL` | unset | The server's address. Needed for single sign-on, integrations and the app's copied site links |
 | `NETHER_TRUST_PROXY` | unset | Proxies to believe about client addresses: `on`, `off`, or addresses and ranges separated by commas, as `uniquelocal` |

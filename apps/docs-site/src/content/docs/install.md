@@ -13,14 +13,14 @@ Download from the
 
 | System | Download |
 | --- | --- |
-| Windows 10 and 11 (x64) | [The Windows installer](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-amd64-setup.exe) |
-| Windows 11 on Arm | [The Windows installer for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-arm64-setup.exe) |
-| Windows, without installing | [The portable zip](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-amd64-portable.zip), or [the Arm64 zip](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-windows-arm64-portable.zip): unpack its Nether folder anywhere and open `Nether.exe` |
-| macOS 12 or later (Apple silicon and Intel) | [The disk image](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-macos-universal.dmg) |
-| Debian and Ubuntu | [The Debian package for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.deb), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.deb) |
-| Fedora, openSUSE and other RPM systems | [The rpm for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.rpm), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.rpm) |
-| Linux, any | [The AppImage for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.AppImage), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.AppImage) |
-| Linux, sandboxed | [The Flatpak for x64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-amd64.flatpak), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.2.1/nether-0.2.1-linux-arm64.flatpak): `flatpak install ./nether-0.2.1-linux-amd64.flatpak`, which fetches the GNOME runtime from Flathub the first time |
+| Windows 10 and 11 (x64) | [The Windows installer](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-windows-amd64-setup.exe) |
+| Windows 11 on Arm | [The Windows installer for Arm64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-windows-arm64-setup.exe) |
+| Windows, without installing | [The portable zip](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-windows-amd64-portable.zip), or [the Arm64 zip](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-windows-arm64-portable.zip): unpack its Nether folder anywhere and open `Nether.exe` |
+| macOS 12 or later (Apple silicon and Intel) | [The disk image](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-macos-universal.dmg) |
+| Debian and Ubuntu | [The Debian package for x64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-amd64.deb), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-arm64.deb) |
+| Fedora, openSUSE and other RPM systems | [The rpm for x64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-amd64.rpm), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-arm64.rpm) |
+| Linux, any | [The AppImage for x64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-amd64.AppImage), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-arm64.AppImage) |
+| Linux, sandboxed | [The Flatpak for x64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-amd64.flatpak), or [for Arm64](https://github.com/fzn0x/nether/releases/download/v0.3.0/nether-0.3.0-linux-arm64.flatpak): `flatpak install ./nether-0.3.0-linux-amd64.flatpak`, which fetches the GNOME runtime from Flathub the first time |
 
 `SHA256SUMS` lists every checksum. Linux needs GTK 3 and WebKitGTK 4.1,
 which the deb, rpm and Flatpak bring. For the AppImage on Debian, run
@@ -43,8 +43,8 @@ curl -fsSL https://github.com/fzn0x/nether/releases/latest/download/install.sh |
 ```
 
 Remove it with `sh install.sh --uninstall` or `install.ps1 -Uninstall`,
-which keeps settings and vaults. Pick a version with `--version 0.2.1` or
-`-Version 0.2.1`.
+which keeps settings and vaults. Pick a version with `--version 0.3.0` or
+`-Version 0.3.0`.
 
 ### Homebrew and Scoop
 
@@ -65,7 +65,7 @@ The builds are not code signed yet.
   **Run anyway**.
 - **macOS**: in **System Settings**, **Privacy & Security**, click **Open
   Anyway**. Or run `xattr -dr com.apple.quarantine /Applications/Nether.app`.
-- **Linux**: run `chmod +x nether-0.2.1-linux-*.AppImage`.
+- **Linux**: run `chmod +x nether-0.3.0-linux-*.AppImage`.
 
 Then choose **Open a folder**. See [Vaults and folders](../vaults/).
 
