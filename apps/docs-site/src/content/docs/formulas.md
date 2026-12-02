@@ -1,107 +1,101 @@
 ---
 title: Formulas
-description: The formula language of Nether's databases, with every operator, function and method it has.
+description: The formula language for databases, with every operator, function and method.
 ---
 
-A formula is a property of a database whose value Nether works out for
-each row from its other values: `Price * Count`, `if(Done, "Yes", "No")`,
-`Due + "1 week"`. Add one from **Properties** in a database's view, with
-the type **Formula**, and change it there later. A formula is worked out
-each time the database shows, and never written to a row's file.
+A formula works out a property's value for each row from its other
+values, such as `Price * Count`. Its syntax follows Obsidian's. It can
+only work out a value, so a formula from a shared vault is safe to open.
 
-Formulas are their own small language, read and worked out by Nether, so a
-formula from a vault someone shares with you can do nothing but work out a
-value. Its syntax follows Obsidian's formulas. A
-[query block](../queries/) writes its filters in it too.
+To add one, open **Properties** in a database's view and add a property
+of type **Formula**. Edit it there later. Nether works it out each time
+the database shows and never writes it to a row's file. A
+[query block](../databases/#query-blocks) writes its filters in this
+language too.
 
 ## Values
 
-- Numbers: `3`, `2.5`. Text, in double or single quotes: `"Done"`, with
-  `\"` for a quote, `\n` for a new line and `\t` for a tab.
-- `true`, `false` and `null`, which is nothing.
-- Lists, in brackets: `[1, 2, 3]`.
-- Dates, from date properties, `date()`, `today()` and `now()`. A formula's
-  date is shown as its day, `2026-11-15`, with its time when it has one.
+- Numbers `3`, `2.5`. Text `"Done"` or `'Done'`, with `\"`, `\n`, `\t`.
+- `true`, `false`, `null` (nothing).
+- Lists `[1, 2, 3]`.
+- Dates from date properties, `date()`, `today()`, `now()`. They show as
+  `2026-11-15`, with the time when there is one.
 
 ## Reading the row
 
-| Write | To read |
+| Write | Reads |
 | --- | --- |
-| `Price` | The row's property of that name: a date property as a date, a rollup's or another formula's value as it works out |
-| `note["Big points"]` | A property whose name has spaces or other signs |
-| `note.Price`, `formula.Total` | The same, named in full |
-| `file.name` | The row's file's name, with its extension: `Launch.md` |
-| `file.basename` | Its name without the extension: `Launch` |
-| `file.path` | Its path in the vault: `Projects/Launch.md` |
-| `file.folder` | Its folder: `Projects`, or `/` at the vault's top |
-| `file.ext` | Its extension: `md` |
-| `file.tags` | Its tags, without `#`, as a list |
-| `file.mtime` | When it was last changed |
+| `Price` or `note.Price` | The row's property; rollups and formulas as worked out |
+| `note["Big points"]` | A name with spaces or other signs |
+| `formula.Total` | Another formula |
+| `file.name` | File name: `Launch.md` |
+| `file.basename` | Without extension: `Launch` |
+| `file.path` | `Projects/Launch.md` |
+| `file.folder` | `Projects`, or `/` at the top |
+| `file.ext` | `md` |
+| `file.tags` | Tags without `#`, as a list |
+| `file.mtime` | Last changed |
 
-A property the row does not have is `null`. A link, as a relation's value
-`[[Acme]]`, reads as the name of the note it names when it is compared or
-joined to text.
+A missing property is `null`. A link such as `[[Acme]]` reads as its
+note's name in comparisons and text.
 
 ## Operators
 
 | Operator | Does |
 | --- | --- |
-| `+` `-` `*` `/` `%` | Add, take away, multiply, divide and the remainder, on numbers; dividing by zero is an error |
-| `+` | Joins text, when either side is text: `"Total: " + Total`; joins two lists |
-| `date + "3 days"`, `date - "1 week"` | A date moved by a duration: `minutes`, `hours`, `days`, `weeks`, `months` or `years` |
-| `date - date` | The days between two dates |
-| `==` `!=` | Equal and not equal, for any values |
-| `>` `<` `>=` `<=` | Compares numbers, text, dates and true or false; anything else is `false` |
-| `&&` `\|\|` `!` | And, or and not |
-| `( )` | Works out what is inside first |
+| `+` `-` `*` `/` `%` | Number math; dividing by zero is an error |
+| `+` | Joins text if either side is text, or two lists |
+| `date + "3 days"`, `date - "1 week"` | Moves a date; units `minutes`, `hours`, `days`, `weeks`, `months`, `years` |
+| `date - date` | Days between |
+| `==` `!=` | Equal, not equal |
+| `>` `<` `>=` `<=` | Compares numbers, text, dates, booleans; else `false` |
+| `&&` `\|\|` `!` | And, or, not |
+| `( )` | Groups |
 
-Numbers and anything worked out with `null` give `null`, but text joined
-to `null` is the text alone. In a condition, `null`, `false`, `0`, `""` and
-`[]` count as false.
+Number math with `null` gives `null`; text joined to `null` is the text.
+In a condition, `null`, `false`, `0`, `""` and `[]` are false.
 
 ## Functions
 
 | Function | Gives |
 | --- | --- |
-| `if(condition, then, else)` | `then` when the condition holds, else `else`, or `null` without one; only the one it gives is worked out |
-| `min(…)`, `max(…)` | The least or most of numbers and lists of numbers |
-| `abs(n)`, `floor(n)`, `ceil(n)` | The number without its sign, rounded down, rounded up |
-| `round(n, digits)` | The number rounded, to as many decimals as `digits`, or none |
-| `number(value)` | Text as a number, true as 1 and false as 0, or `null` |
-| `text(value)` | Any value as text |
-| `date(text)` | A date from `YYYY-MM-DD`, or with a time: `"2026-11-15 09:30"` |
-| `today()`, `now()` | Today, from midnight, and this moment |
-| `file.hasTag(tag, …)` | Whether the row has any of the tags, or a tag below one: `file.hasTag("area")` holds for `#area/web` |
-| `file.inFolder(folder)` | Whether the row is in the folder, or a folder in it |
-| `file.hasProperty(name)` | Whether the row has the property, even an empty one |
+| `if(cond, then, else)` | `then` or `else` (`null` if omitted); only one is worked out |
+| `min(…)`, `max(…)` | Least, greatest of numbers and lists |
+| `abs(n)`, `floor(n)`, `ceil(n)` | Without sign, down, up |
+| `round(n, digits)` | Rounded to `digits` decimals, default none |
+| `number(v)`, `text(v)` | To number (true is 1, false 0, else `null`); to text |
+| `date(text)` | From `YYYY-MM-DD` or `"2026-11-15 09:30"` |
+| `today()`, `now()` | Today from midnight; this moment |
+| `file.hasTag(tag, …)` | Row has any tag or a tag below it: `"area"` matches `#area/web` |
+| `file.inFolder(folder)` | In the folder or one in it |
+| `file.hasProperty(name)` | Has the property, even empty |
 
 ## Methods
 
-Write a method after a value and a dot: `Name.lower()`. A method of `null`
-gives `null`, so a missing value does not stop a formula.
+Write a method after a dot: `Name.lower()`. A method of `null` gives
+`null`.
 
 | Of | Method | Gives |
 | --- | --- | --- |
-| Text | `length` | How many characters |
-| Text | `lower()`, `upper()`, `trim()` | The text in lower case, upper case, or without spaces at its ends |
-| Text | `contains(t)`, `startsWith(t)`, `endsWith(t)` | Whether it has `t`, case aside |
-| Text | `slice(start, end)` | The characters from `start` up to `end` |
-| Text | `replace(a, b)` | The text with every `a` written as `b` |
-| Text | `split(separator)` | A list of the parts between separators |
-| List | `length`, `first()`, `last()` | How many items; the first and the last |
-| List | `contains(value)` | Whether it has the value |
-| List | `join(separator)` | The items as text, between separators, or commas |
-| List | `[0]`, `[-1]` | The item at a place, from the start or, below zero, the end |
-| Number | `round(digits)`, `toFixed(digits)` | Rounded; as text with that many decimals |
-| Date | `format(pattern)` | As text, by a pattern such as `"YYYY-MM-DD"` or `"dddd, MMMM Do"`, as templates write dates |
-| Date | `year`, `month`, `day`, `hour`, `minute` | Its parts, months from 1 |
-| Any | `isEmpty()` | Whether it is `null`, empty text or an empty list |
+| Text | `length` | Character count |
+| Text | `lower()`, `upper()`, `trim()` | Case changed; spaces at ends removed |
+| Text | `contains(t)`, `startsWith(t)`, `endsWith(t)` | Has `t`, case aside |
+| Text | `slice(start, end)` | Characters from `start` up to `end` |
+| Text | `replace(a, b)` | Every `a` written as `b` |
+| Text | `split(sep)` | List of parts |
+| List | `length`, `first()`, `last()` | Count; first; last |
+| List | `contains(v)` | Has the value |
+| List | `join(sep)` | Items as text, commas by default |
+| List | `[0]`, `[-1]` | Item from the start; below zero, from the end |
+| Number | `round(d)`, `toFixed(d)` | Rounded; text with `d` decimals |
+| Date | `format(pattern)` | Text by pattern such as `"YYYY-MM-DD"` or `"dddd, MMMM Do"`, as templates |
+| Date | `year`, `month`, `day`, `hour`, `minute` | Parts; months from 1 |
+| Any | `isEmpty()` | `null`, empty text or empty list |
 
-## When a formula cannot be worked out
+## Errors and limits
 
-A formula Nether cannot read, such as `Price *`, says why as you write it,
-and cannot be added. One that cannot be worked out for a row, such as one
-dividing by zero, shows **Error:** and why in that row's cell, and counts as
-empty when the view filters and sorts. A formula can be at most 2,000
-characters, nest 64 levels deep, and take 100,000 steps for a row; one that
-reads itself, directly or through another, is an error too.
+A formula Nether cannot read, such as `Price *`, says why as you write
+it and cannot be added. One that fails for a row shows **Error:** and
+why in the cell, and counts as empty in filters and sorts. Limits: 2,000
+characters, 64 levels of nesting, 100,000 steps per row. A formula that
+reads itself is an error.
