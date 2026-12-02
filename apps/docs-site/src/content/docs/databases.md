@@ -1,260 +1,302 @@
 ---
-title: Databases
-description: How to make a database of notes, give it properties, add rows, and sort, filter and group them, and how a database is written in your vault.
+title: Properties and databases
+description: Give notes properties, then gather notes into databases with views, queries and buttons.
 ---
 
-A database is a note whose rows are notes too. Each row has the database's
-properties, such as a status or a due date, and a view shows the rows as a
-table you can sort, filter and group. Nothing is kept anywhere but in your
-notes' files, so the database is still there if you open the folder in
-another app.
+A property is a typed value on a note, such as a status or a due date.
+A database is a note whose rows are notes that share properties. Both
+live in your notes' files, so other apps read them.
 
-## Making a database
+## Add a property
 
-Run **New database** from the command palette (Ctrl+P, or Cmd+P on macOS).
-Nether makes a note named _Untitled database_ in the folder of the note you
-have open, and opens it: rename it as you rename any note. Below the note's
-text is its table, with one column, each row's name.
+Properties show above the note and are stored as YAML frontmatter:
 
-- **Properties** lists the database's properties: tick one to show its
-  column, or untick it to hide it. Add a property with its name and type:
-  text, a number, a checkbox, a date, a link, a select, a multi-select, a
-  person or a file.
-- **New row** adds a row, a note named _Untitled_. Click a row's name to
-  open it, write in it, and rename it.
-- Type in a cell to change a row's value; it is saved when you press Enter
-  or leave the cell, and Escape puts the value back. A value you type in a
-  select becomes one of its options.
+```yaml
+---
+tags: [start, intro]
+due: 2026-11-06
+done: false
+---
+```
+
+1. Click **Add a property** below the note's properties.
+2. Type a name and press Enter.
+3. Choose a type from the menu beside the name, then enter the value.
+
+Click a name to rename it, the × to remove it. Drag the margin handle to
+reorder, or Tab to it and press the up or down arrow. In source mode,
+Ctrl+/, you edit the YAML yourself.
+
+| Type | Edited as |
+| --- | --- |
+| Text, select, file | A line of text |
+| Number, checkbox, URL | A number field, a checkbox, a web address |
+| Date | A date picker; the file gets `2026-11-06` |
+| Multi-select, relation, person | A list: Enter or a comma adds a value; × or Backspace in an empty field removes one |
+
+A type holds for that name in every note, kept in
+`.nether/properties.json`. A changed type keeps the value as near as it
+goes. With no type chosen, the value decides: `true` is a checkbox, `2026-11-06` a date, `https://...` a URL,
+`[[Note]]` a relation, a list a multi-select. Plugins can add types. See
+[Plugin API](../plugins/).
+
+## Make a database
+
+1. Run **New database** from the command palette, Ctrl+P, Cmd+P on macOS.
+2. Rename _Untitled database_ as you rename any note.
+3. Open **Properties**. Add properties with a name and a type, and tick
+   one to show its column. Types: text, number, checkbox, date, link,
+   select, multi-select, person, file.
+4. Click **New row** to add a row, a note. Click its name to open it.
+
+Type in a cell to change a value. Escape restores it. A value typed in
+a select becomes an option.
 
 ## Views
 
-A database can have several views, shown as tabs above its table: **Add a
-view** adds one. Each view keeps its own settings:
+**Add a view** adds a tab. Each view keeps its own settings.
 
-- **Sort** by clicking a column's name: once to sort from the lowest value,
-  again to sort from the highest, a third time to stop. A select sorts in
-  the order of its options, as a status goes from to do to done, and rows
-  with no value go last either way.
-- **Filter** keeps the rows that meet its conditions, all of them or any
-  of them: a status that _is_ Done, a number _more than_ five, a date
-  _before_ a day, a name that _contains_ a word, a value that _is empty_.
-- **Group by** a property shows the rows under each of its values: a
-  select's options in their order, then the rows with no value.
+- **Sort**: click a column name. Once is lowest first, twice highest
+  first, a third time clears it. Selects sort in option order. Rows with
+  no value go last.
+- **Filter**: keeps rows meeting all or any conditions, such as status
+  _is_ Done, number _more than_ five, name _contains_ a word, value
+  _is empty_.
+- **Group by**: shows rows under each value, then rows with no value.
+- **Layout**: shows rows another way.
 
-## Boards, lists, galleries, calendars and timelines
+| Layout | Shows |
+| --- | --- |
+| Board | A column per value of a select, multi-select, checkbox or person property, set under **Columns**. Drag a card or use **Move to** to change its value. **New in** a column adds a row with that value. |
+| List | Each row's name with its visible properties |
+| Gallery | A card per row with a **Cover**: the image a file property names, as `[[photo.png]]` or a web address |
+| Calendar | A month from Monday, rows on their **Date**, or the day last edited. **+** on a day adds a row. Arrows and **Today** move. |
+| Timeline | Six weeks, bars from **Date** to **End**, or one day without it. **Earlier** and **Later** move four weeks. |
 
-**Layout** shows a view's rows another way, each with its own filter and
-sort:
+Rows with no date list under a calendar or timeline. Layouts come from
+the built-in **Database layouts** plugin. Without it, a view shows as a
+table.
 
-- A **board** has a column for each value of a select, multi-select,
-  checkbox or person property, chosen under **Columns**, and a card for
-  each row. Drag a card to another column, or choose its column in its
-  **Move to** menu, and its value changes; **New in** a column adds a row
-  with that column's value. A row with several values of a multi-select
-  shows in each of their columns.
-- A **list** shows each row's name, with its visible properties beside it.
-- A **gallery** shows each row as a card, with a **Cover**: the image a file
-  property names, as `[[photo.png]]` or a web address.
+## Relations and rollups
 
-- A **calendar** shows a month, from Monday, with each row on the day of
-  its **Date**: a date property, or the day the row was last edited. **+** on a day adds a row with that date; the arrows and
-  **Today** move between months.
-- A **timeline** shows six weeks, each row a bar from its **Date** to its
-  **End**, another date property, or one day long without one. **Earlier**
-  and **Later** move it four weeks.
+To link two databases:
 
-Rows with no date are listed under a calendar or a timeline. To move a
-row to another day, change its date in a table or in the row's
-properties. Lists and galleries group by a property too.
+1. Add a property of type **Notes** and choose the **Database it links
+   to**, which can be the same one.
+2. Tick **Both ways** for a linking-back property, named as you choose.
+3. Type a row's name in the cell to link it.
 
-Boards, lists, galleries, calendars and timelines come with the built-in
-**Database layouts** plugin, and other plugins can add layouts of their
-own ([Writing plugins](../plugins/)). A view whose layout no plugin here
-shows, because its plugin is off or missing, shows its rows as a table
-and says so; the database keeps its layout, and Obsidian shows such a
-view as a table too.
+Links are stored as Obsidian writes them, `Client: ["[[Acme]]"]`, and
+removing one removes it at the other end.
 
-## Assigning work
+To work out a value from linked rows, such as a project's hours from its
+tasks:
 
-A **person** property says who works on a row: a list of names, as
-`owner: [Ana, Ben]`, or links to people's notes, as `[[Ana]]`. As you type
-in one, Nether offers the names already used in the vault's person
-properties.
+1. Add a property of type **Rollup**.
+2. Choose the **Relation to roll up** and a **Property of the related
+   rows**.
+3. Choose what to **Calculate**: count of rows or values, sum, average,
+   lowest or highest number, earliest or latest date.
 
-To see what is assigned to you, choose **Settings**, then **Your name…**,
-and give the name others write for you. The **Assigned** tab in the
-sidebar, or **View**, then **Show what is assigned to me**, lists every row
-whose person properties name you, in every database, grouped by database:
-the soonest date first, with the row's first select property, as its
-status, and its first date. Notes outside databases are listed too, under
-**Other notes**, when the property is typed person for the whole vault.
+For a **Formula** property, see [Formulas](../formulas/). Rollups and
+formulas are worked out each time the database shows, never written to a
+row's file, and left out of Obsidian's view. Filters, sorts and groups
+use them.
 
-Names are matched however they are written: `Ana`, `ana` and `[[Ana]]`
-are one person. Your name is kept on this device, not in the vault.
+## Assign work
 
-## Relations
+A **person** property names who works on a row: `owner: [Ana, Ben]` or
+`[[Ana]]`. Nether offers names already used in the vault.
 
-A relation links rows to the rows of another database, or of the same one:
-projects to their clients, tasks to their projects. Add a property of type
-**Notes**, and choose the **Database it links to**. With **Both ways**,
-the other database gets a property that links back, named as you choose;
-link a project to a client, and the client's row lists the project.
+1. Choose **Settings**, then **Your name…**, and enter your name.
+2. Open the **Assigned** tab in the sidebar, or **View**, then **Show
+   what is assigned to me**.
 
-Type a row's name in a relation's cell to link it: the related database's
-rows are offered as you type. Each link is a link in the row's
-frontmatter, as Obsidian writes them, so a relation reads the same in any
-Markdown tool:
-
-```yaml
----
-Client:
-  - "[[Acme]]"
----
-```
-
-A link that is taken away is taken away at the other end too.
-
-## Rollups
-
-A rollup works out a value from the rows a relation links to: a project's
-hours from its tasks, a client's latest invoice date. Add a property of
-type **Rollup**, and choose the **Relation to roll up**, a **Property of
-the related rows**, and what to **Calculate**: count the rows, count their
-values, their sum, average, lowest or highest number, or their earliest
-or latest date.
-
-A rollup's value is worked out each time Nether shows the database, so it
-follows the related rows as they change; it is never written to a row's
-file, and Obsidian's view of the database leaves it out. Filters, sorts
-and groups use it as any other value.
-
-## Formulas
-
-A formula works out a value from a row's other values, `Price * Count` or
-`if(Done, "Yes", "No")`: add a property of type **Formula** and write it,
-and change it under **Properties**. Like a rollup, its value is worked out
-each time the database shows, and never written to a row's file. The
-[formula language](../formulas/) has every operator, function and method.
+It lists rows naming you in every database, soonest date first. Notes
+outside databases show under **Other notes** when the property is typed
+person vault-wide. `Ana`, `ana` and `[[Ana]]` match. Your name stays on
+this device.
 
 ## Triggers
 
-A trigger sets a row's properties when one of them becomes a value: when
-Status becomes Done, set Completed to today. Open **Triggers** in a view's
-toolbar. Choose the property to watch, type the value, choose the property
-to set and its value, and click **Add the trigger**. Each trigger shows as
-a sentence, with **Remove**.
+A trigger sets a property when another becomes a value: when Status
+becomes Done, set Completed to today.
+
+1. Open **Triggers** in a view's toolbar.
+2. Choose the property to watch and type the value.
+3. Choose the property to set and its value.
+4. Click **Add the trigger**.
+
+In the value to set, type:
 
 | You type | It is |
 | --- | --- |
-| `{{date}}` | The day the trigger runs, as `2026-11-06`; a date property starts with it |
+| `{{date}}` | Today, as `2026-11-06` |
 | `{{time}}` | The time, as `14:30` |
 | `{{date:dddd}}`, `{{title}}` | The day in that format; the row's name |
-| Nothing | No value: the property is cleared |
+| Nothing | The property is cleared |
 | `true`, `false` | A checkbox's value |
 
-Template variables are filled as a new note's are (see
-[Templates](../templates/)). A trigger with the property and value of one
-that is there already sets its new property as well.
+Variables fill as in [Templates](../templates/).
 
-- **It runs when the value changes.** Setting Status to Done in a cell,
-  moving a card to Done on a board, making a row in the Done column, or
-  choosing Done in the row's own properties runs it. Saving Done again over
-  Done does not. For a multi-select, it runs when the value is added.
-- **It runs where the change is made, once.** Nether runs it on the device
-  you change the row on. A change that arrives by sync ran its triggers on
-  the device it was made on, and brings what they set with it. A change
-  made in another app, as Obsidian, or through the [REST API](../api/),
-  runs none.
-- **What a trigger sets runs no trigger**, so one rule never sets off
-  another, nor itself.
-- **A rule that names a property the database no longer has does not
-  run**, after the property is deleted in another app or by hand. The
-  database shows as before, and **Triggers** lists the rule as not
-  running, with why, and with **Remove**. It stays in the file until it is
-  removed.
+- It runs when the value changes in a cell, on a board move, in a new
+  row, or in the row's properties. Saving Done over Done does not run
+  it. For a multi-select it runs when the value is added.
+- It runs once, on the device where you change the row. Changes made in
+  another app or through the [REST API](../api/) run none.
+- What a trigger sets runs no trigger, so rules never loop.
+- A rule naming a deleted property does not run. **Triggers** lists it
+  as not running, with **Remove**.
 
-Triggers are Nether's own: no other app runs them. The built-in **Buttons
-and triggers** plugin runs them, and with it off, in the settings' Plugins
-tab, they are kept and do not run. They are written in the database's
-schema, after its views:
+The built-in **Buttons and triggers** plugin runs them. With it off, in
+the settings' Plugins tab, they are kept and do not run. They are stored
+as `triggers` in the database's schema, with `when`, `is` and `set`.
 
-```yaml
-  triggers:
-    - when: Status
-      is: Done
-      set:
-        Completed: "{{date}}"
+## Query blocks
+
+A query block shows notes found across the vault. It is a code block in
+the language `base`, as Obsidian writes a base, so Obsidian shows the
+same notes. It updates as notes change. Click a name to open a note. Type `/query` and press Enter for a block
+showing the ten notes changed last, or ` ```base ` and a space for an
+empty one.
+
+````markdown
+```base
+filters:
+  and:
+    - file.inFolder("Projects")
+    - status != "done"
+formulas:
+  total: price * count
+views:
+  - type: table
+    name: Open projects
+    order: [file.name, status, formula.total]
+    sort:
+      - property: due
+        direction: ASC
 ```
+````
 
-## Exporting a view as CSV
+`filters` is an expression of the [formula language](../formulas/), or
+`and`, `or`, `not` with a list. Without it, a block finds every note.
+Read a property as `status` or `note["Due date"]`. Examples:
 
-**Export CSV** in a view's toolbar saves the view as a CSV file, for a
-spreadsheet or any tool that reads a table: the rows its filter keeps, in
-its order, with a column of their names and then the properties the view
-shows. Choose where to save it; its name is the database's and the view's.
+| Write | Finds notes |
+| --- | --- |
+| `file.inFolder("Projects")` | In the folder or one in it |
+| `file.hasTag("project")` | With `#project` or below it |
+| `file.hasProperty("due")` | With the property, even empty |
+| `status == "active"` | Whose `status` is `active` |
+| `due < today()` | Whose date has passed |
+| `file.mtime > now() - "1 week"` | Changed in the last week |
 
-- Text, numbers and dates are written as the rows hold them, a checkbox
-  as `true` or `false`, and a list's items between commas.
-- A link, as a relation's value, is written as the name of the note it
-  names.
-- Rollups and formulas are written as they work out.
+`formulas` names expressions per note, used in views as `formula.name`.
+A failure shows **Error:** and why in the cell. `views` lists views as
+tabs; with none, the block shows a table of names. A view has:
 
-The file is UTF-8, with the byte order mark Excel needs to read every
-language's letters. To export every row and property, make a view that
-shows them all.
+| Setting | Does |
+| --- | --- |
+| `type` | `table`, `list` or `cards`; others such as `map` show as a table |
+| `name` | Tab name |
+| `order` | Properties after each name: `status`, `note.status`, `formula.total`, `file.mtime` |
+| `filters` | A filter that holds as well as the block's |
+| `sort` | List of `property` and `direction` (`ASC`, `DESC`); no value goes last |
+| `groupBy` | A `property` and `direction` |
+| `limit` | Most notes shown |
+| `image` | Cards: property naming the image, a vault file or web address |
 
-## How a database is written
+`properties` renames columns: `note.status: {displayName: State}`. A
+view shows a hundred notes, then a button adds a hundred.
 
-A database is a note with a `database` property in its frontmatter, which
-holds its properties, its views and its triggers, and its rows are the notes in the
-folder beside it with its name. A database named _Projects_ is:
+Broken YAML says why in place of the notes. A filter that fails for one
+note leaves it out. Obsidian functions Nether lacks, such as
+`file.hasLink()`, `this`, `link()` and `filter()`, are errors.
 
-```text
-Projects.md          the database: its text, and its schema
-Projects/
-  Launch site.md     a row, with its values as properties
-  Write docs.md
+## Buttons
+
+A button runs actions when clicked. It is a code block in the language
+`meta-bind-button`, as the Meta Bind plugin for Obsidian writes one, so
+it works there too. Type `/button` and press Enter for a block that sets
+the note's `status` to `Done`, then edit its code.
+
+````markdown
+```meta-bind-button
+label: Mark done
+style: primary
+actions:
+  - type: updateMetadata
+    bindTarget: status
+    evaluate: false
+    value: Done
+  - type: command
+    command: dayNote
 ```
+````
 
-```yaml
----
-database:
-  properties:
-    - key: Status
-      type: select
-      options:
-        - name: Doing
-        - name: Done
-    - key: Due
-      type: date
-  views:
-    - name: Table
-      layout: table
-      visible: [Status, Due]
-      sorts:
-        - property: Due
-          direction: ascending
----
-```
+Keys: `label` (required, the text), `style` (`default`, `primary`,
+`destructive` or `plain`), `tooltip`, `hidden: true` for no button, and
+`id`, kept for Meta Bind inline buttons that Nether does not show yet.
+`class`, `cssStyle` and `backgroundImage` are kept and unused. A button
+has one `action` or an `actions` list run in order. A failure stops the
+rest and shows why.
 
-A row's values are ordinary properties in its frontmatter, `Status: Doing`,
-which any Markdown tool reads. Notes in the folders below a row are the
-row's own pages, not rows of the database. A view is named by its name, so
-two views of one database have different names.
+| Action `type` | Keys | Does |
+| --- | --- | --- |
+| `command` | `command` | Runs a command by ID. A plugin's is `plugin-id:command`. Obsidian's, such as `editor:toggle-bold`, are not Nether's. |
+| `createNote` | `fileName`, `folderPath`, `openNote`, `openIfAlreadyExists` | Makes a note, in the vault top if no folder. A taken name is numbered, `Weekly sync 2`, unless `openIfAlreadyExists: true` opens the old one. Without `fileName`: `Untitled`. |
+| `templaterCreateNote` | as above, plus `templateFile` | Same, from a template, such as `Templates/Meeting.md`. Variables fill as in [Templates](../templates/). Templater `<% %>` stays as text. |
+| `updateMetadata` | `bindTarget`, `value`, `evaluate: false` | Sets a property. `status` is this note; `Projects/Alpha#status` another. `true`, `false`, `null` and numbers are themselves, else text. Nested properties and `memory^` are not read. |
+| `open` | `link` | Opens `[[Weekly sync#Agenda]]` at its note, heading or block, or a web address in the browser |
+| `sleep` | `ms` | Waits, at most ten seconds |
 
-## In Obsidian
+| Command ID | Command |
+| --- | --- |
+| `newNote`, `newDatabase`, `newCanvas` | New note, database, canvas |
+| `dayNote`, `weekNote`, `monthNote` | Open today's, this week's, this month's note |
+| `toggleSource` | Markdown or blocks |
+| `bookmark`, `history` | Bookmark the note; show its history |
+| `splitRight` | Open the note to the right |
+| `switcher`, `search` | Open by name; search the vault |
+| `openGraph`, `sync` | Open the graph; sync this vault |
 
-Beside each database Nether keeps an
-[Obsidian base](https://obsidian.md/help/bases), `Projects.base`, so Obsidian
-shows the same rows and views: a table as a table, a board as a kanban, a
-gallery as cards, a list as a list, and a calendar or a timeline as a table
-of its dates. Nether writes it from the database whenever the database
-changes, and moves it when you rename the database.
+A button that runs commands asks first. **Cancel** runs none of its
+actions. After **Run**, this device does not ask again until the block
+changes. A command from a plugin in the vault's folder asks every time.
+Other actions run without asking.
 
-Change a view in Obsidian, show or hide a column, group it by another
-property, change its filter, add a view or remove one, and Nether takes the
-change the next time it shows the database. What only Obsidian has stays
-in the base as you set it there: a sort, a cover image, a limit, a formula
-or a map view. A filter that uses Obsidian's own functions, such as
-`file.hasTag()`, stays in the base, and the view keeps its own filter in
-Nether.
+A button with an action that runs JavaScript (`js`, `inlineJS`,
+`updateMetadata` with `evaluate: true`), asks for `input`, runs a
+Templater file, or changes the note's text (`replaceInNote`,
+`replaceSelf`, `regexpReplaceInNote`, `insertIntoNote`) says so and runs
+none. Code in a note never runs outside the plugin sandbox. See
+[Plugin API](../plugins/).
+
+With the built-in Buttons and triggers plugin off, a button shows as
+its code. A property a button sets runs the [triggers](#triggers).
+
+## Export a view as CSV
+
+Click **Export CSV** in a view's toolbar and choose where to save. The
+file has the filtered rows in order: names, then the view's properties.
+Checkboxes are `true` or `false`, lists use commas, links are note names.
+It is UTF-8 with the byte order mark Excel needs. To export everything,
+make a view that shows every property.
+
+## Good to know
+
+- A database is a note whose frontmatter has a `database` property with
+  its properties, views and triggers. Its rows are the notes in the
+  folder beside it with its name. Notes in folders below a row are that
+  row's pages, not rows. Two views need different names.
+- Nether writes only the properties you change, keeping the rest of the
+  frontmatter as it was. Edits from another app merge key by key.
+  Frontmatter Nether cannot read, such as YAML with an error, is never
+  rewritten. Fix it in source mode.
+- Beside each database, `Projects.base` is an
+  [Obsidian base](https://obsidian.md/help/bases), kept current and
+  moved on rename. Obsidian shows boards as kanban, galleries as cards,
+  and calendars and timelines as tables. Column, group, filter and view
+  changes made there come back. Sorts, covers, limits, formulas, map
+  views and filters using Obsidian functions such as `file.hasTag()`
+  stay only in the base.

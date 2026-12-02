@@ -29,6 +29,7 @@ import type {
 const pause = 300;
 
 type Render = NonNullable<CodeBlockDrawing["render"]>;
+type Act = CodeBlockDrawing["act"];
 
 interface Props {
   readonly codeBlocks: CodeBlockRegistry;
@@ -127,6 +128,7 @@ function Drawn(props: Props & { readonly processor: CodeBlockProcessor }) {
   return drawing?.render === undefined ? null : (
     <Rendered
       render={drawing.render}
+      act={drawing.act}
       language={processor.language}
       info={info}
       source={source}
@@ -137,13 +139,17 @@ function Drawn(props: Props & { readonly processor: CodeBlockProcessor }) {
 
 function Rendered(props: {
   readonly render: Render;
+  readonly act: Act;
   readonly language: string;
   readonly info: string;
   readonly source: string;
   readonly note: NoteContext | undefined;
 }) {
-  const { render, language, info, source, note } = props;
+  const { render, act, language, info, source, note } = props;
   const [output, setOutput] = useState<CodeBlockOutput>(null);
+  // The action running, if one is, and why the last one failed.
+  const [running, setRunning] = useState<string | undefined>();
+  const [actionFailed, setActionFailed] = useState<string | undefined>();
   useEffect(() => {
     let current = true;
     // Drawn once typing pauses, not at every key.
@@ -172,6 +178,53 @@ function Rendered(props: {
 
   if (output === null) return null;
   if ("error" in output) return <Failed message={output.error} />;
+  const actions = act === undefined ? [] : (output.actions ?? []);
+  const run = (action: string) => {
+    if (act === undefined) return;
+    setRunning(action);
+    setActionFailed(undefined);
+    act(action, source, note).then(
+      () => {
+        setRunning(undefined);
+      },
+      (error: unknown) => {
+        setRunning(undefined);
+        setActionFailed(errorText(error));
+      },
+    );
+  };
+  return (
+    <>
+      <Html html={output.html} language={language} />
+      {actions.length === 0 ? null : (
+        <div className="code-output-actions" contentEditable={false}>
+          {actions.map((action) => (
+            <button
+              key={action.id}
+              type="button"
+              disabled={running !== undefined}
+              aria-busy={running === action.id}
+              onClick={() => {
+                run(action.id);
+              }}
+            >
+              {action.name}
+            </button>
+          ))}
+          {actionFailed === undefined ? null : (
+            <p className="code-output-failed" role="status">
+              {actionFailed}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A plugin's HTML below its code block. */
+function Html(props: { readonly html: string; readonly language: string }) {
+  const { html, language } = props;
   return (
     <div
       className="code-output"
@@ -188,7 +241,7 @@ function Rendered(props: {
       // A built-in plugin's HTML, such as Mermaid's SVG, which its "strict"
       // security level cleans. The sandbox's record decides how HTML from
       // a plugin's folder is cleaned.
-      dangerouslySetInnerHTML={{ __html: output.html }}
+      dangerouslySetInnerHTML={{ __html: html }}
     />
   );
 }

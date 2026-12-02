@@ -1,20 +1,38 @@
 ---
-title: Linking notes
-description: How to link notes with [[, link to a heading, give a note other names, and how Nether finds the note a link names.
+title: Links and the graph
+description: Link notes with [[, embed them, see backlinks and tags, and open the graph.
 ---
 
-Type `[[` anywhere in a note, outside code, and Nether lists the vault's
-notes as you type their name. Pick one with the arrow keys and Enter, or
-click it, and the link goes in. A link shows the note's name; click it, or
-select it and press Enter, to open the note.
+Notes link with `[[`. Nether shows backlinks, outline and tags beside
+each note, and draws all links as a graph.
 
-## Headings and other names
+## Write a link
 
-Type `#` after a note's name, as in `[[Roadmap#`, to link to one of its
-headings. Without a name, `[[#` lists the headings of the note you are in.
+Type `[[` outside code. Nether lists notes as you type. Pick one with
+the arrow keys and Enter, or click it. Click a link to open it. A link to a
+missing note makes it, in the folder the name gives.
 
-A note can have other names, which links find it by too. Give it an
-`aliases` property:
+| Write | Result |
+| --- | --- |
+| `[[Roadmap]]` | Link to a note. `[[Projects/Next steps]]` names a folder. |
+| `[[Roadmap#` | Pick a heading. `[[#` lists the current note's. |
+| `[[Roadmap#^` | Pick a block by its words. `[[#^` lists the current note's. |
+| `[[Roadmap\|Plan]]` | Shows Plan, leads to Roadmap. |
+| `![[Roadmap]]` | Embed the whole note. |
+| `![[Roadmap#Next steps]]` | Embed a heading and what follows, up to the next heading as high or higher. |
+| `![[Roadmap#^b1]]` | Embed one block, as a synced block. |
+
+An embed goes alone on its line and follows the note as it changes.
+Click its title to open the note. Embeds in an embed go one level deep.
+An embed inside a line of text shows as written and counts as a
+backlink.
+
+A block with no ID gets one, written after it in the file as `^b1`, as
+Obsidian writes IDs. A link to a PDF highlight, page or passage opens
+the PDF there. See [PDFs](../pdfs/).
+
+To give a note other names, add `aliases`. Then `[[Plan` suggests the
+note and writes `[[Roadmap|Plan]]`.
 
 ```yaml
 ---
@@ -22,111 +40,74 @@ aliases: [Plan, The plan]
 ---
 ```
 
-Then `[[Plan` suggests the note, and the link written is
-`[[Roadmap|Plan]]`: it shows Plan, and leads to Roadmap.
+## Edit a synced block
 
-## Links to a part of a note
+A block embedded by its ID has a dashed line beside it. Edit it in any
+note that embeds it: Nether writes the edit to the block's own note,
+half a second after you stop typing and when you leave. To sync several
+blocks, give a callout, quote or list item an ID and embed that. Embeds
+of a heading, a note, or a block of the same note are read only.
 
-A link to a heading, `[[Roadmap#Next steps]]`, opens the note at that
-heading. A link to a block, `[[Roadmap#^b1]]`, opens it at the block whose
-file writes `^b1` after it, as Obsidian writes block IDs. A link to a PDF's
-highlight opens the PDF at it instead, and a link to a page or a passage of
-a PDF opens the PDF there: see [PDFs](../pdfs/).
+## Backlinks and outline
 
-To link to a block, type `#^` after the note's name, as in `[[Roadmap#^`,
-then words from the block: Nether lists the note's blocks that have them.
-`[[#^` lists the blocks of the note you are in. When the block you pick
-has no ID yet, Nether gives it one and writes it after the block in its
-note's file, as `^b1`, changing nothing else there.
+Beside each note, the outline jumps to a heading, and backlinks list
+the notes that link here with the text around each link.
 
-## Embedding notes
+**Unlinked mentions** lists notes that write this note's name or an
+alias without linking it. **Link** turns a mention into `[[Roadmap]]`,
+or `[[Roadmap|roadmap]]`. Whole words only, case aside, never inside
+links, tags, paths, code, math, comments or HTML.
 
-Put `!` before a link, alone on its line, to show the note it names inside
-this one: `![[Roadmap]]` shows all of it, `![[Roadmap#Next steps]]` the
-heading and what follows it up to the next heading as high or higher, and
-`![[Roadmap#^b1]]` the one block. An embed shows the note as it is now, and
-follows it as it changes. Click the embed's title to open the note. Embeds
-inside an embed show one level deeper; deeper ones show as their links, so
-notes that embed each other end. An embed within a line of text shows as
-you wrote it, and still links: the note it names lists this one among its
-backlinks, as in Obsidian.
+## Tags
 
-## Synced blocks
+**Tags** in the sidebar lists every tag, from `#tag` and `tags`
+properties, with nested tags such as `#area/project` under theirs and a
+count. Click a tag to list its notes, nested tags included.
 
-A block of another note embedded by its ID, as `![[Roadmap#^b1]]`, is a
-synced block: edit it where it is embedded, and Nether writes the edit to
-the block in its note, so every note that embeds it shows the edit. The
-block lives in its note alone, and the notes that embed it hold only the
-link, so Obsidian shows the same block in each of them. A synced block has
-a dashed line beside it.
+## Rename a note
 
-- Its edits are written half a second after you stop typing, and when you
-  leave the block. Everything else in its note's file stays as it was.
-- It holds one block. Enter in the block's own line breaks the line; to
-  sync several blocks, give a callout, a quote or a list item an ID, and
-  embed it with everything inside it.
-- While you edit a synced block, it keeps your text; once you leave it, it
-  shows what another note or another app has changed since.
-- An embed of a heading's section, of a whole note, or of a block of the
-  note it is in, is read only: open the note to edit it there.
+Click the note's name above it, change it, and press Enter. Escape
+cancels. Nether rewrites every link to it, in text and properties.
 
-To make one, link to a block as above, then put `!` before the link.
+- A wiki link uses the new name, or the path if another note has that
+  name. It keeps heading, block and alias: `[[Plan#Goals|goals]]`
+  becomes `[[Roadmap#Goals|goals]]`.
+- A Markdown link such as `[the plan](Plan.md)` gets the new path.
+- Links in code stay as they are.
 
-## Outline, backlinks and tags
+A name cannot contain `\ / : * ? " < > | # ^ [ ]` or start with a dot.
 
-Beside each note, Nether shows its outline, the note's headings, which go
-to the heading when clicked, and the notes that link to it, each with the
-text around its links. On a narrow window they show below the note.
+## The graph
 
-Below them, **Unlinked mentions** opens the list of the notes that write
-the note's name, or one of its aliases, without linking it: each mention on
-its line, with the name marked. **Link** makes that mention a link,
-`[[Roadmap]]`, or `[[Roadmap|roadmap]]` where it is written otherwise, so
-the sentence reads as before, and changes nothing else in the file. A name
-counts as a whole word, case aside, but not inside a link, a tag, a path,
-code, math, a comment or HTML. The list stays open from note to note until
-you close it.
+Run **Open the graph** in the command palette, or press Ctrl+G, Cmd+G on
+macOS. Notes are dots and links are lines. **Back to** the note's name
+returns. Dots grow with their links, and the note you came from has the
+accent color. Point at a dot to see its links alone, click it to open
+the note, scroll to zoom, drag to move.
 
-The **Tags** list in the sidebar shows every tag in the vault, from `#tag`
-in notes and from their `tags` property, with nested tags such as
-`#area/project` under theirs and how many notes have each. Click a tag,
-there or in a note, to list the notes with it, nested tags included.
+**Every note** shows the vault. **The notes around** shows the note you
+came from and notes up to one, two or three links away, set under
+**Links away**.
 
-## Links typed in full
+Type in **Filter** to keep some notes. Only links between kept notes are
+drawn. Around a note, that note always stays.
 
-A link typed in full, such as `[[Next steps]]`, becomes a link when you
-type its last bracket. If the vault has no note by that name yet, opening
-the link makes one, at the top of the vault, or in the folder its name
-gives, as in `[[Projects/Next steps]]`.
+| Write | Keeps |
+| --- | --- |
+| `tag:project` | Notes with the tag or a tag below it |
+| `path:Projects` | Path has the text |
+| `prop:status` or `prop:status=active` | Has the property, or that value |
+| `roadmap` | Word in name or path |
+| `-tag:archive` | Notes without the tag |
 
-## Renaming a note
+Commands: **Find a note** (name, alias or path) centres the view, and
+**Open** opens it. **Zoom in**, **Zoom out**, **Show all** and
+**Arrange again** move the view or re-lay the notes.
 
-Click a note's name above it, change it, and press Enter; Escape keeps the
-old name. Every link to the note follows: Nether rewrites the links that
-named it, in the text and the properties of every note, so they find it
-under its new name.
+## Good to know
 
-- A wiki link names the note by its new name, or by its path when another
-  note has that name or the link was written with a path, and keeps its
-  heading, block and alias: `[[Plan#Goals|goals]]` becomes
-  `[[Roadmap#Goals|goals]]`.
-- A Markdown link, `[the plan](Plan.md)`, leads to the note's new path from
-  where it is written.
-- Links in code stay as they are, since they are text.
-
-A name cannot have `\ / : * ? " < > | # ^ [ ]` in it, or start with a dot,
-so that every system can hold the file and every link can name it.
-
-## How a link finds its note
-
-Nether finds the note a link names as Obsidian does, so links work the
-same in both apps: by its name, or its path, from the note the link is in,
-then from the vault's folder, then any note whose path ends with the link,
-the nearest first. Letter case does not matter. When two notes share a
-name, Nether writes the shorter path that tells them apart, as
-`[[Archive/Roadmap]]`.
-
-When you open a vault, Nether reads the links of every note in the
-background, and then each note again whenever it changes. A large vault's
-first reading shows its progress below the list of notes; later ones read
-only the notes that changed.
+- Links to files, to missing notes and within a note draw nothing.
+- Links resolve as in Obsidian, by name or path, case aside. When names
+  clash, Nether writes the shorter path, as `[[Archive/Roadmap]]`.
+- A large vault shows link-reading progress below the list of notes.
+- The graph needs WebGL and stays smooth at ten thousand notes.

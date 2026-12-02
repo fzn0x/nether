@@ -1,210 +1,144 @@
 ---
 title: AI
-description: How to bring your own AI provider to Nether, an OpenAI-compatible endpoint such as Ollama or OpenAI, or Anthropic, use writing assist on what you select, ask your notes, search them by meaning, and build databases, templates and plans from a description.
+description: Connect your own AI provider to rewrite, ask your notes, and build.
 ---
 
 Nether's AI uses a provider you choose, with your own key: any
-OpenAI-compatible endpoint, such as OpenAI itself or a model on your own
-computer through Ollama, vLLM or LM Studio, or Anthropic. Nether ships no
-provider of its own and sends nothing anywhere until you ask. Until a
-provider is set up, nothing of AI shows in the app.
+OpenAI-compatible endpoint such as OpenAI, Ollama, vLLM or LM Studio, or
+Anthropic. Nether ships no provider and sends nothing until you ask.
+Until a provider is set up, nothing of AI shows in the app.
 
-In the desktop app, providers are your computer's, and the app sends to
-them itself. In the web app, they are kept on your Nether server, yours
-or ones its admin sets for everyone, and your requests go through it.
+## Set up a provider
 
-## Setting up a provider
+1. Choose **Settings**, then the **AI** tab, then **Add a provider**.
+2. Fill in the fields:
+   - **Name**: such as "Ollama".
+   - **API**: **OpenAI-compatible** for OpenAI, Ollama, vLLM, LM Studio
+     and most gateways, or **Anthropic**.
+   - **Address**: `https://api.openai.com/v1` for OpenAI,
+     `http://localhost:11434/v1` for Ollama on this computer,
+     `https://api.anthropic.com` for Anthropic.
+   - **Model**: as the provider names it, such as `llama3.2` or
+     `claude-sonnet-5-5`. Nether lists none, so type yours.
+   - **Key**: the provider's key. Leave it empty for a local model that
+     needs none.
 
-Open the settings from the **Settings** menu and choose the **AI** tab,
-then **Add a provider**:
+The key goes to your system's keychain, never to a file or a vault. The
+first provider is the default. **Make default** changes it. **Edit** keeps
+the key unless you type another or choose **Remove the key**. Providers
+belong to this computer. **AI in this vault** picks the default, another
+provider, or **Off in this vault**.
 
-- **Name**: what you call it, such as "Ollama".
-- **API**: **OpenAI-compatible** for OpenAI, Ollama, vLLM, LM Studio and
-  most gateways, or **Anthropic**.
-- **Address**: the API's address. For OpenAI, `https://api.openai.com/v1`;
-  for Ollama on this computer, `http://localhost:11434/v1`; for Anthropic,
-  `https://api.anthropic.com`.
-- **Model**: the model, as the provider names it, such as `llama3.2` or
-  `claude-sonnet-5-5`. Nether lists none: type the one you use.
-- **Key**: the provider's key. It is kept in your system's keychain (the
-  Keychain on macOS, the Credential Manager on Windows, the Secret Service
-  on Linux), never in a file or a vault. Leave it empty for a local model
-  that needs none.
+### In the web app
 
-The first provider you set up is the default; **Make default** makes
-another one so. **Edit** changes a provider, and keeps its key unless you
-type another or choose **Remove the key**. Providers are this computer's:
-another computer of yours has its own.
+The **AI** tab lists the providers your server keeps: those admins set for
+everyone, marked **Everyone's**, and your own. Add yours the same way. The
+server seals the key and never shows it again. Admins choose under **For**
+whether a provider is theirs or everyone's. Your requests go through the
+server, and Writing assist names the route. The server:
 
-## In the web app
-
-The web app's **AI** tab lists the providers your server keeps: those its
-admins set for everyone, marked **Everyone's**, and your own. Add your own
-with **Add a provider**, as above: its key is kept on the server, sealed
-with the server's secret key, and never shown again. Admins choose under
-**For** whether a new provider is theirs or everyone's.
-
-Your requests go to the server, which adds the provider's key and sends
-them on, and writing assist says so: "Sends the text through
-nether.example.org to Team model, llama3.2 at ollama:11434." The server:
-
-- reaches your own providers at public addresses over `https://` only;
-- reaches the providers its admin sets for everyone on its own network too,
-  where the admin allows it with `NETHER_AI_PRIVATE`;
-- keeps no keys until its admin sets `NETHER_SECRET_KEY`, though a provider
-  that needs none still works;
+- reaches your own providers at public `https://` addresses only;
+- reaches providers set for everyone on its own network too, when its
+  admin allows it with `NETHER_AI_PRIVATE`;
+- keeps no keys until its admin sets `NETHER_SECRET_KEY`, though a
+  provider that needs none still works;
 - sends no AI for a workspace whose owners turned it off, or for an
-  end-to-end encrypted one, whose text the server must never read: the
-  desktop app offers AI there, with a provider you choose.
+  end-to-end encrypted one. Use the desktop app there.
 
-The admin's settings are in the [self-hosting guide](../self-hosting/).
+Server settings are in [Self-hosting](../self-hosting/).
 
-## Choosing one for a vault
+### Turn AI off or limit it
 
-**AI in this vault** chooses what the vault uses: the default provider,
-another one, or **Off in this vault**.
-
-A vault that syncs with an end-to-end encrypted workspace uses no provider
-until you choose one for it here, since its text is kept from everyone but
-its members. A provider on this computer, such as Ollama, keeps the text
-on it.
-
-## Turning AI off for a workspace
-
-A workspace's owners and admins can turn AI off for everyone in it: in the
-AI tab of a vault that syncs with it, clear **Members' apps may offer AI
-in** the workspace. Members' apps then show nothing of AI in its vaults,
-and ask the server again before every request, so the change holds from
-the next one. Others see that AI is off, and why.
-
-The switch tells Nether's apps not to send the workspace's text to AI; it
-cannot stop someone from copying notes elsewhere.
-
-## When your server approves the endpoints
-
-Your server's admin may lock AI to the endpoints the organization
-approves, as its own model at `https://llm.example.com/v1`. Then, for every
-workspace on that server, Nether's apps send AI requests only to a
-provider at one of those addresses, or under one:
-
-- the AI tab says so: "nether.example.org allows AI only through
-  https://llm.example.com/v1.";
-- a provider elsewhere is marked **Not allowed by** the server, and a vault
-  that syncs with it does not use it; with the default elsewhere, the
-  first provider that is allowed stands in;
-- search by meaning waits while its provider is elsewhere;
-- the apps ask the server again before every request, so a change holds
-  from the next one;
-- in the web app, the server refuses to keep or use a provider elsewhere.
-
-A vault that syncs with no server is your own: no server locks it. The
-lock keeps Nether's apps to the approved endpoints; it cannot stop another
-program from reading the vault's files. Admins set it in the
-[admin console](../admin/#ai-endpoints).
+- **A workspace**: owners and admins clear **Members' apps may offer AI
+  in** the workspace, in the AI tab of a vault that syncs with it. Apps
+  then show no AI and check the server before every request.
+- **Approved endpoints**: an admin can lock a server's workspaces to
+  endpoints such as `https://llm.example.com/v1`, in the
+  [admin console](../admin/#ai-endpoints). A provider elsewhere is marked
+  **Not allowed by** the server and is not used, and search by meaning
+  waits. A vault that syncs with no server is not locked.
+- **Encrypted workspaces**: a vault that syncs with one uses no provider
+  until you choose one in **AI in this vault**. A local provider such as
+  Ollama keeps the text on your computer.
 
 ## Writing assist
 
-Select some text in a note, or put the caret in a paragraph, and press
-Ctrl+J (Cmd+J on a Mac), or choose **Writing assist** in the **Note** menu.
-It opens beside the note, with the text it works on highlighted, and says
-where the text will go, such as "Sends the text to Ollama, llama3.2 on
-this computer." Then choose what to do:
+1. Select text in a note, or put the caret in a paragraph.
+2. Press Ctrl+J (Cmd+J on a Mac), or choose **Writing assist** in the
+   **Note** menu. It says where the text goes.
+3. Choose what to do:
+   - **Rewrite**: type how in **How to rewrite, if you like**, such as
+     "shorter".
+   - **Fix grammar**: spelling, grammar and punctuation only.
+   - **Summarize**: a few sentences, put after the text.
+   - **Translate**: into the language in **Into**.
+   - **Continue writing**: a paragraph or two, put after the text.
+4. **Stop** ends a reply early. Then choose **Replace**, **Insert
+   below**, **Try again**, or **Discard** (Escape).
 
-- **Rewrite**: say it better, keeping its meaning. Type how in **How to
-  rewrite, if you like**, such as "shorter".
-- **Fix grammar**: fix spelling, grammar and punctuation only.
-- **Summarize**: a few sentences, put after the text.
-- **Translate**: into the language in **Into**, the app's by default.
-- **Continue writing**: a paragraph or two more, put after the text.
+Nothing goes into the note until you choose, and Ctrl+Z takes it out. Only
+the selected text is sent, as Markdown, with the instruction. Nether
+records nothing of what is sent or received. It does not work in source
+mode.
 
-The reply appears as it is written. **Stop** ends it early. Check it, then
-choose **Replace** to put it in the text's place, **Insert below** to put
-it after, **Try again**, or **Discard** (Escape). Nothing goes into the
-note until you choose, and one undo, Ctrl+Z, takes it out again. If the
-text was deleted while the reply came, nothing is put in.
+## Ask your notes
 
-Only the text you selected is sent, as the note's Markdown, with the
-instruction. Links, tags and formatting in the reply become the note's
-own. Nether records nothing of what is sent or received.
+With a provider, the sidebar has an **Ask** tab and the **View** menu has
+**Ask your notes**. Type a question and press Enter. Shift+Enter starts a
+new line.
 
-Writing assist works on notes shown as blocks, not in source mode.
+Nether finds notes with the vault's search, and by meaning once that is
+on. It sends your question, earlier questions and answers, and at most
+eight passages, each under its heading. If no note has your words, nothing
+is sent. Try others.
 
-## Asking your notes
+The answer cites passages by number, as [2]. Choose one to open the note
+there. A dotted citation names no passage Nether sent and is not a link.
+**Read from** lists every passage sent, the cited ones in bold.
 
-With a provider, the sidebar has an **Ask** tab, and the **View** menu has
-**Ask your notes**. Type a question and press Enter; Shift and Enter makes
-a new line. The tab says first where it goes, such as "Asks Ollama,
-llama3.2 on this computer".
-
-Nether finds the notes your question is about with the vault's own
-search, by its words, and by meaning too once search by meaning is on for
-the vault. It sends the question with at most eight passages of those
-notes, each under its heading, and the questions and answers before it.
-If no note has your words, nothing is sent: try others.
-
-The answer cites its passages by number, as [2]. Each citation is a link:
-choose it to open the note at that passage. A citation that names no
-passage Nether sent shows dotted and is no link, as the model wrote it
-unchecked. **Read from** under each answer lists every passage that was
-sent, those cited in bold.
-
-The questions stay while the vault is open. **Save as note** keeps them as
-a note, named by the first question, each answer's citations links to
-their notes' headings, which Obsidian reads too. **Clear** starts again.
-
-In the web app, asking goes through your server as writing assist does,
-and an end-to-end encrypted workspace has it in the desktop app only.
+**Save as note** keeps the questions as a note, named by the first
+question. **Clear** starts again. In the web app it goes through your
+server, and an encrypted workspace has it in the desktop app only.
 
 ## Search by meaning
 
-Search by meaning finds notes by what they are about, not only by their
-words: "keeping tomatoes from splitting" finds a note on watering that
-never says "split". It is off until you turn it on for a vault.
+Search by meaning finds notes by what they are about. "Keeping tomatoes
+from splitting" finds a note on watering that never says "split". It is
+off until you turn it on for a vault.
 
-In the **AI** tab, under **Search by meaning**, choose an
-OpenAI-compatible provider and its embedding model, as the provider names
-it, such as `text-embedding-3-small` for OpenAI or `nomic-embed-text` for
-Ollama, then **Turn on**. Anthropic offers no embedding models.
+1. In the **AI** tab, under **Search by meaning**, choose an
+   OpenAI-compatible provider and its embedding model, such as
+   `text-embedding-3-small` for OpenAI or `nomic-embed-text` for Ollama.
+   Anthropic offers none.
+2. Choose **Turn on**.
+3. In the sidebar's **Search**, choose **By meaning**, type, and press
+   Enter.
 
-Nether then sends the vault's notes to that model, a passage at a time,
-the text under one heading, and keeps what comes back in the vault's index
-on this computer. That sends the whole vault once, then each passage that
-changes; a paid provider charges for what it is sent. A provider on this
-computer, such as Ollama, keeps the text on it. The tab shows how far it
-has come.
+Each note shows its closest passage and opens at that heading. Filters
+such as `tag:` and `path:` work as usual.
 
-In the sidebar's **Search**, choose **By meaning**, type what you are
-looking for, and press Enter. Each note found shows its passage closest in
-meaning, and opens at that passage's heading. Filters such as `tag:` and
-`path:` work as they do by words.
+Nether sends the whole vault once, then each passage that changes, and a
+paid provider charges for it. Results stay in the vault's index on this
+computer. A different model embeds the vault anew. **Turn off** stops and
+keeps what was embedded. It is also off while AI is off in the vault or
+its workspace.
 
-Another model embeds the vault anew. **Turn off** stops, and keeps what
-was embedded, for turning it on again. While AI is off in the vault, or
-its workspace's owners and admins turned it off, search by meaning is off
-too. In a vault of an end-to-end encrypted workspace, choosing a provider
-here gives it the vault's text, as choosing one for AI in this vault does.
+## Build with AI
 
-## Building with AI
+With a provider, the **File** menu has **Build with AI**.
 
-With a provider, the **File** menu has **Build with AI**. Choose what to
-build, describe it, and choose **Build**:
+1. Choose what to build:
+   - **A database**: properties and views. Tick **With a few sample
+     rows** for starter rows.
+   - **A template**: a note in the templates folder.
+   - **A project plan**: a folder of notes, the first its outline, and a
+     database of its tasks.
+2. Describe it and choose **Build**.
+3. Review what it would make. Change the **Name** and the paths follow.
+   Untick rows or notes to leave them out.
+4. Choose **Make it**, or **Cancel** to make nothing.
 
-- **A database**: its properties and views; tick **With a few sample
-  rows** for a few rows to start from.
-- **A template**: a note in the templates folder, to start others from.
-- **A project plan**: a folder of notes, the first its outline, and a
-  database of its tasks.
-
-The dialog says first where the description goes. The model answers in a
-form Nether checks as it checks a database you make by hand: when the
-answer does not read, as a board with no property to group by, Nether says
-why and makes nothing, and you can try again or describe it another way.
-Relations and rollups to other databases are added once the database is
-made.
-
-What it would make shows before anything is written: every note, at its
-path, a database with its properties and views, a template or a note with
-its first lines. Change the **Name** and the paths follow; untick rows or
-notes to leave them out. Names the vault has already get a number, as
-imports do. **Make it** writes them and opens what was built; **Cancel**
-makes nothing.
+Nether checks the answer as it checks a database you make by hand. If it
+does not read, as a board with no property to group by, Nether says why
+and makes nothing. Existing names get a number. Relations and rollups to
+other databases are added once the database exists.

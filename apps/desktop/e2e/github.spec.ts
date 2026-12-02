@@ -4,7 +4,8 @@ import { errorsOf, openSample, violations } from "./helpers.ts";
 // Nether's GitHub plugin: a token added in the Connections tab,
 // checked by GET /user, the plugin turned on, a link to an issue previewed
 // as a card of its plugin's plain fields, a `github` block's issues as a
-// table of links, and the card's action writing a line into the note.
+// table of links, the card's action writing a line into the note, and the
+// block imported as a database, previewed first, then found again.
 
 const api = "https://api.github.com";
 const issueUrl = "https://github.com/octocat/Hello-World/issues/1347";
@@ -122,6 +123,38 @@ test("a GitHub token previews an issue's link and lists a repository's issues, t
   await expect
     .poll(() => fileText(page, "Projects/Ideas.md"))
     .toContain(`- [octocat/Hello-World#1347](${issueUrl}) Found a bug (open)\n`);
+
+  // The block's issues as a database, previewed before anything is written.
+  // The app draws the action below the block's HTML.
+  const importButton = page
+    .locator(".code-output-actions")
+    .getByRole("button", { name: "Import as database" });
+  await importButton.click();
+  const asked = page.getByRole("alertdialog", {
+    name: "Import octocat/Hello-World issues and pull requests?",
+  });
+  await expect(asked).toContainText("GitHub asks to import this database.");
+  await expect(asked.getByRole("heading", { name: "New rows: 1" })).toBeVisible();
+  await expect(asked.getByRole("listitem")).toHaveText(["Found a bug"]);
+  expect(await violations(page, ".import-database-dialog")).toEqual([]);
+  await asked.getByRole("button", { name: "Import" }).click();
+  await expect(asked).toBeHidden();
+  const database = "octocat Hello-World issues and pull requests";
+  await expect
+    .poll(() => fileText(page, `${database}.md`))
+    .toContain("source: https://github.com/");
+  const row = await fileText(page, `${database}/Found a bug.md`);
+  expect(row).toContain(`url: ${issueUrl}`);
+  expect(row).toContain("state: open");
+  // Imported again, the same rows are found by their links: nothing to change.
+  await expect(notes.getByTitle(`${database}/Found a bug.md`)).toBeVisible();
+  await importButton.click();
+  await expect(asked).toContainText("imported before");
+  await expect(asked).toContainText("Everything is up to date.");
+  await expect(asked.getByRole("button", { name: "Import" })).toHaveCount(0);
+  await asked.getByRole("button", { name: "Cancel" }).click();
+  await expect(asked).toBeHidden();
+
   // Every request carried the token, which the page never held.
   expect(heard.length).toBeGreaterThanOrEqual(3);
   expect(heard.every((each) => each.endsWith("Bearer t0ken"))).toBe(true);

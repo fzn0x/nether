@@ -2,9 +2,15 @@
 // GitHub's published OpenAPI description: an issue, a pull request open,
 // a draft and merged, a repository's issues list holding both, a search,
 // a refused token and a spent rate limit; links to github.com and to an
-// Enterprise Server's web host; a block kept for offline; and a card's
-// action writing a line into its note.
-import type { Connection, HttpRequest, HttpResponse, Json } from "@nether/plugin-api";
+// Enterprise Server's web host; a block kept for offline; a card's
+// action writing a line into its note; and a block imported as a database.
+import type {
+  Connection,
+  DatabaseImport,
+  HttpRequest,
+  HttpResponse,
+  Json,
+} from "@nether/plugin-api";
 import { describe, expect, it } from "vitest";
 import {
   type Reach,
@@ -15,7 +21,13 @@ import {
   readItem,
   readLink,
 } from "../src/plugins/github/github.ts";
-import { blockOutput, keptBlocks, readKeptBlocks } from "../src/plugins/github/main.ts";
+import {
+  blockOutput,
+  importBlock,
+  keptBlocks,
+  readKeptBlocks,
+} from "../src/plugins/github/main.ts";
+import { bodyMarkdown, sourceOf } from "../src/plugins/github/rows.ts";
 import { cardOf, itemLine, tableHtml } from "../src/plugins/github/view.ts";
 
 const github: Connection = {
@@ -48,6 +60,7 @@ const issue = {
   labels: [{ name: "bug" }],
   assignees: [{ login: "octocat" }, { login: "hubot" }],
   updated_at: "2011-04-22T13:33:48Z",
+  body: "I'm having a problem with this.",
 };
 
 /** A pull request, as GET /repos/{owner}/{repo}/pulls/{number} gives one. */
@@ -153,7 +166,10 @@ describe("issues and pull requests", () => {
       labels: ["bug"],
       assignees: ["octocat", "hubot"],
       updated: "2011-04-22T13:33:48Z",
+      body: "I'm having a problem with this.",
     });
+    // A pull request with no body has none.
+    expect(readItem(pull)?.body).toBeUndefined();
     expect(readItem(pull)).toMatchObject({
       kind: "pull",
       state: "open",
@@ -319,6 +335,135 @@ describe("a github block", () => {
     expect(await blockOutput(fakeReach([], []).reach, source, "en")).toEqual({
       error: "No GitHub connection reaches github.com. Add one in Settings, Connections.",
     });
+  });
+
+  it("offers Import as database on GitHub's answer only, and keeps no bodies", async () => {
+    const { reach, kept } = fakeReach([github], [() => ok([issue])]);
+    const drawn = await blockOutput(reach, "repo: octocat/Hello-World", "en");
+    expect("actions" in drawn ? drawn.actions : undefined).toEqual([
+      { id: "import", name: "Import as database" },
+    ]);
+    expect(JSON.stringify(kept.get("blocks"))).not.toContain("problem");
+    // From what was kept, while GitHub is away, nothing is offered.
+    const away = await blockOutput(reach, "repo: octocat/Hello-World", "en");
+    expect("actions" in away ? away.actions : undefined).toBeUndefined();
+  });
+
+  it("imports what it lists as a database, its rows found again by their links", async () => {
+    const merged = {
+      ...pull,
+      number: 1348,
+      html_url: "https://github.com/octocat/Hello-World/pull/1348",
+      pull_request: { merged_at: "2011-01-27T10:00:00Z" },
+      body: "Fixes #1347, and octocat/Spoon-Knife#3 too.",
+    };
+    const { reach, sent } = fakeReach([github], [() => ok([issue, merged])]);
+    const asked: DatabaseImport[] = [];
+    await importBlock(
+      reach,
+      {
+        importDatabase(database) {
+          asked.push(database);
+          return Promise.resolve({ path: "x.md", made: 2, changed: 0 });
+        },
+      },
+      "repo: octocat/Hello-World\nstate: all\nlabels: bug, docs",
+    );
+    expect(sent[0]?.url).toBe(
+      "repos/octocat/Hello-World/issues?state=all&sort=updated&per_page=20&labels=bug%2Cdocs",
+    );
+    const [database] = asked;
+    expect(database?.name).toBe("octocat/Hello-World issues and pull requests");
+    expect(database?.source).toBe(
+      "https://github.com/octocat/Hello-World/issues?state=all&type=all&labels=bug%2Cdocs",
+    );
+    expect(database?.match).toBe("url");
+    expect(database?.properties.map((property) => property.key)).toEqual([
+      "number",
+      "type",
+      "state",
+      "repo",
+      "author",
+      "labels",
+      "assignees",
+      "updated",
+      "url",
+    ]);
+    expect(database?.rows).toEqual([
+      {
+        title: "Found a bug",
+        values: {
+          number: 1347,
+          type: "issue",
+          state: "open",
+          repo: "octocat/Hello-World",
+          author: "octocat",
+          labels: ["bug"],
+          assignees: ["octocat", "hubot"],
+          updated: "2011-04-22",
+          url: "https://github.com/octocat/Hello-World/issues/1347",
+        },
+        text: "I'm having a problem with this.",
+      },
+      {
+        title: "Amazing new feature",
+        values: {
+          number: 1348,
+          type: "pull request",
+          state: "merged",
+          repo: "octocat/Hello-World",
+          author: "octocat",
+          labels: [],
+          assignees: [],
+          updated: "2011-01-26",
+          url: "https://github.com/octocat/Hello-World/pull/1348",
+        },
+        text:
+          "Fixes [#1347](https://github.com/octocat/Hello-World/issues/1347), and " +
+          "[octocat/Spoon-Knife#3](https://github.com/octocat/Spoon-Knife/issues/3) too.",
+      },
+    ]);
+    const none = { importDatabase: () => Promise.reject(new Error("Not asked.")) };
+    await expect(importBlock(reach, none, "repo: nope")).rejects.toThrow(
+      "repo is not a repository, as owner/name.",
+    );
+    await expect(importBlock(fakeReach([], []).reach, none, "repo: o/r")).rejects.toThrow(
+      "No GitHub connection reaches github.com.",
+    );
+  });
+
+  it("names a block's source by its filters, and a search by its query", () => {
+    const ask = { state: "open", labels: ["ui", "bug"], type: "issues", limit: 5 } as const;
+    expect(sourceOf({ ...ask, repo: "o/r" }, "github.example.org")).toBe(
+      "https://github.example.org/o/r/issues?state=open&type=issues&labels=bug%2Cui",
+    );
+    expect(sourceOf({ ...ask, query: "is:open author:me" }, "github.com")).toBe(
+      "https://github.com/search?q=is%3Aopen+author%3Ame&type=issues",
+    );
+  });
+
+  it("makes a body's references links, but not in code, links or headings", () => {
+    const body = [
+      "See #12 and (#13), not issue#14 or https://x.org/a#15.",
+      "# Heading",
+      "Use `#16` here, and o/r#17.",
+      "```",
+      "#18 in a fence",
+      "```",
+      "#19 after it.\r\nWindows line.",
+    ].join("\n");
+    expect(bodyMarkdown(body, "github.com", "fzn0x/nether")).toBe(
+      [
+        "See [#12](https://github.com/fzn0x/nether/issues/12) and ([#13](https://github.com/fzn0x/nether/issues/13)), not issue#14 or https://x.org/a#15.",
+        "# Heading",
+        "Use `#16` here, and [o/r#17](https://github.com/o/r/issues/17).",
+        "```",
+        "#18 in a fence",
+        "```",
+        "[#19](https://github.com/fzn0x/nether/issues/19) after it.",
+        "Windows line.",
+      ].join("\n"),
+    );
   });
 
   it("keeps the newest blocks' answers alone", async () => {

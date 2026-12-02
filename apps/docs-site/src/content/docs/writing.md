@@ -1,176 +1,147 @@
 ---
-title: Writing notes
-description: How to write in Nether's editor, the Markdown you can type to make blocks and formatting, and how your notes are saved.
+title: Writing
+description: Type Markdown or use the slash menu to make blocks, embed files, and edit the source.
 ---
 
-Select a note in your vault and start typing. Nether saves as you write,
-half a second after you pause and at least every two seconds while you keep
-going, back to the note's Markdown file.
+Open a note and type. Nether saves as you go, to the note's Markdown file.
 
-## Markdown as you type
+## Format as you type
 
-Type Markdown at the start of a line, and it becomes the block it stands
-for:
+Start a line with Markdown and it turns into that block:
 
 | Type | To get |
 | --- | --- |
-| `# `, `## ` up to `###### ` | A heading of that level |
+| `# ` to `###### ` | A heading |
 | `- ` or `* ` | A bulleted list |
 | `1. ` | A numbered list |
-| `[ ] ` or `[x] ` | A task, open or done |
+| `[ ] ` or `[x] ` | A task |
 | `> ` | A quote |
-| ` ``` ` and a space, or a language such as ` ```ts ` | A code block |
+| ` ``` ` and a space, or ` ```ts ` | A code block |
 | `---` | A divider |
 
-Formatting works the same way around words: `**bold**`, `*italic*`,
-`~~struck~~`, `==highlighted==` and `` `code` ``.
+Around words: `**bold**`, `*italic*`, `~~struck~~`, `==highlight==`,
+`` `code` ``. In a list, Enter adds an item, Tab indents it, Shift+Tab
+outdents it.
 
-In a list, Enter starts the next item, Tab moves an item in, and Shift+Tab
-moves it back out.
+## Add any block
 
-## Blocks from the slash menu
+Type `/` to open the block menu. Keep typing to filter, as in `/todo`,
+then press Enter. It lists text, headings, lists, tasks, quotes, callouts,
+toggles, code, math, dividers, tables, columns, and what plugins add, such
+as diagrams and [query blocks](../databases/#query-blocks). Escape keeps
+the slash as text.
 
-Type `/` at the start of a line, or after a space, to open the list of
-blocks: text, headings, lists, tasks, quotes, callouts, toggles, code, math,
-dividers, tables and columns, then what plugins add, such as diagrams and
-[queries](../queries/). Keep typing to narrow it, as in `/head` or
-`/todo`, then press Enter, or click a block. Escape closes the menu and
-keeps the slash as text.
+## Move and change blocks
 
-A block a plugin adds shows as its plugin shows it. A note keeps a block
-from a plugin Nether does not have as it is written, and shows its type.
-
-## Moving and changing blocks
-
-Point at a block and a handle appears to its left. Drag the handle to move
-the block, or click it for the block's menu, which turns a block of text
-into a heading, a list, a quote or code, moves the block up or down,
-duplicates it or deletes it. The menu works from the keyboard too: the
-arrow keys move through it, Enter picks, Escape closes it.
-
-On a phone there is no room for the handle. While you write, a bar over
-the keyboard moves the block you are in up or down, duplicates it or
-deletes it, beside its buttons for blocks, links, bold, italic, code and
-lists.
-
-Each of these has a shortcut for the block the caret is in. On a Mac, use
-Cmd for Ctrl.
+Hover a block to show its handle on the left. Drag it to move the block,
+or click it to turn the block into another type, move, duplicate or
+delete it. On a phone, the bar above the keyboard does the same.
 
 | Press | To |
 | --- | --- |
-| Ctrl+Shift+Up, Ctrl+Shift+Down | Move the block up or down |
-| Ctrl+D | Duplicate the block |
-| Ctrl+Alt+0 | Turn it into text |
-| Ctrl+Alt+1 to Ctrl+Alt+6 | Turn it into a heading of that level |
-| Ctrl+Shift+8, Ctrl+Shift+7, Ctrl+Shift+9 | Turn it into a bulleted, numbered or task list |
-| Ctrl+Shift+B | Turn it into a quote |
-| Ctrl+Alt+C | Turn it into code |
+| Ctrl+Shift+Up or Down | Move the block |
+| Ctrl+D | Duplicate it |
+| Ctrl+Alt+0 | Make it text |
+| Ctrl+Alt+1 to 6 | Make it a heading |
+| Ctrl+Shift+8, 7 or 9 | Make it a bulleted, numbered or task list |
+| Ctrl+Shift+B | Make it a quote |
+| Ctrl+Alt+C | Make it code |
+
+On a Mac, use Cmd for Ctrl.
 
 ## Math, code and diagrams
 
-Math is written in LaTeX, between `$` signs in a line, such as `$e^{i\pi}$`,
-or between `$$` lines on its own. Click math, or select it and press Enter,
-to edit its LaTeX; Escape, or Ctrl+Enter in display math, shows it again.
+- **Math**: LaTeX between `$` in a line, or between `$$` lines. Click it
+  to edit.
+- **Code**: pick the language in the block's corner for highlighting.
+- **Diagrams**: a code block in `mermaid` draws the diagram below it.
+  Diagrams that ask for the ELK layout are not supported.
 
-A code block highlights the code of the language in its corner, which you
-can change there. A code block in the `mermaid` language draws its
-[Mermaid](https://mermaid.js.org) diagram below the code, and says what is
-wrong when it cannot. Nether draws diagrams with Mermaid's dagre layout:
-it does not include the ELK layout, whose license is not compatible with
-Nether's, so a diagram that asks for ELK shows an error instead. A code
-block in the `base` language shows the notes its [query](../queries/)
-finds.
+## Images, files and links
 
-## Images, PDFs, audio and video
-
-Paste an image into a note, or drop files on it, and Nether adds them to
-the vault's `attachments` folder and embeds them where they land, as
-`![[Pasted image 20261030153000.png]]`. It never writes over a file: a
-second `photo.png` becomes `photo 1.png`. The slash menu's Image and File
-blocks take a path or a link, or a file you choose.
-
-Nether finds the file a link names as Obsidian does, whatever the case of
-its letters: at that path from the note's folder, then from the vault's
-folder, then any file whose path ends with the link, the nearest to the
-note first. So `![[photo.png]]` finds `attachments/photo.png` from any
-note, and links written in either app find the same files.
+Paste or drop files into a note. Nether saves them in the vault's
+`attachments` folder and embeds them. It never overwrites a file: a second
+`photo.png` becomes `photo 1.png`.
 
 | Write | To show |
 | --- | --- |
-| `![[photo.png]]` or `![](attachments/photo.png)` | An image |
-| `![[photo.png\|300]]` or `![alt\|300](photo.png)` | An image 300 pixels wide |
-| `![[paper.pdf]]` | A PDF, its pages in a box, or `![[paper.pdf#page=3]]` from a page |
-| `![[talk.m4a]]`, `![[clip.mp4]]` | Audio or video, with a player |
+| `![[photo.png]]` | An image |
+| `![[photo.png\|300]]` | An image 300 pixels wide |
+| `![[paper.pdf#page=3]]` | A PDF, from page 3 |
+| `![[talk.m4a]]`, `![[clip.mp4]]` | Audio or video |
 | `![](https://example.com/photo.png)` | An image from the web |
 
-A file's card shows it in your file manager. Nether draws PDFs itself,
-on every system, and a PDF's box opens it in a tab to read and
-highlight: see [PDFs](../pdfs/).
+A link finds its file the way Obsidian does, so `![[photo.png]]` works
+from any note. Click a PDF to read and highlight it, see [PDFs](../pdfs/).
 
-## Web links
+A web address alone on a line, as `<https://example.com>`, shows as a
+card. Nether fetches nothing until you click **Show preview**.
 
-A web address alone on its line, written `<https://example.com>`, shows as
-a card. Nether reaches no server to show it: click **Show preview** to
-fetch the page's title, description and site, which the vault then keeps,
-in `.nether/previews.json`, and shows from then on. A preview has no
-image, so showing it later fetches nothing. **Open** opens the page in
-your browser.
+## Edit the Markdown source
 
-## Markdown source
+Press Ctrl+/ or click **Markdown source** above the note to edit the file
+as text, frontmatter included. Press it again to go back. Nothing is lost
+either way.
 
-Press Ctrl+/ (Cmd+/ on a Mac), or the **Markdown source** button above a
-note, to see and edit the note as its Markdown, exactly as the file holds
-it, frontmatter and all; press it again to go back to blocks. Nothing is
-lost either way: what you change in one shows in the other, and the file
-keeps its line endings. Notes stay in the mode you chose as you move
-between them.
+In source mode, Ctrl+F finds and replaces. Turn on **Vim keys** to edit
+with Vim's modes.
 
-In source mode, Ctrl+F finds and replaces, Tab indents, and Escape then
-Tab leaves the editor. Turn on **Vim keys** to edit with Vim's modes and
-commands; Nether remembers the choice.
+## Capture on a phone
 
-## Right-to-left text
+On Android and iOS, touch and hold Nether's icon:
 
-Each paragraph, heading, list item, quote and table cell reads in the
-direction of its own text, as each line does in source mode: write a
-paragraph in Arabic, Hebrew, Persian or Urdu and it starts at the right,
-beside paragraphs in English that start at the left. Nothing is added to
-the file for it.
+- **Capture** opens a sheet to type a note and save it.
+- **New note**, **Today's note** and **Search** open your vault there.
 
-## Quick capture, on a phone
+You can also share text, links, images or files to Nether from any app.
+Each capture becomes a note in the vault's `Inbox` folder. Change the
+folder in **Settings**, **Quick capture**.
 
-On Android and iOS, touch and hold Nether's icon for four shortcuts.
-**Capture** opens the capture sheet at once, before the vault has opened:
-type, choose the vault, the one you opened last unless you pick another,
-and **Save**. **New note**, **Today's note** and **Search** open that vault
-at those commands.
+## Your notes stay Markdown
 
-Share text, a link, images or files to Nether from another app, and each
-becomes a new note too. On Android the capture sheet opens with what you
-shared, and Nether goes back to the other app once you save. On iOS,
-Nether's own sheet in the share sheet asks for the vault, and Nether
-files the note as it next opens.
+Every note is a `.md` file with its properties as YAML frontmatter. Open
+it in any app.
 
-A capture's note goes in the vault's Inbox folder. Its title is the shared
-page's title, or the first line you typed, or the time. A shared link is
-its `source` property, the time it was made its `created`, and shared
-files go in the Inbox beside it, shown in it. To use another folder, open
-**Settings**, **Quick capture**.
+- Nether rewrites only the blocks you change, so Git diffs and other
+  editors see only real edits.
+- Every change is stored locally before it reaches the file, so a crash
+  loses nothing.
+- If another app edits a note, Nether merges both sets of changes. A
+  paragraph both of you rewrote keeps both versions for you to choose.
+- Use one sync tool per vault, Nether's or another, not both.
+- Text in Arabic, Hebrew, Persian or Urdu reads right to left, paragraph
+  by paragraph.
 
-## What happens to your file
+### Obsidian syntax
 
-Nether rewrites only the blocks you change. The rest of the file keeps its
-exact bytes, so a note you also edit in another app, or keep in Git, shows
-only your real changes. See [Your notes as Markdown](../markdown/) for the
-syntax Nether reads and writes.
+Nether reads what Obsidian writes:
 
-Every change you make is kept in the vault's index on your computer as
-you type, before it is written to the file, so a crash or a power cut
-loses nothing.
+| Write | To get |
+| --- | --- |
+| `[[Note]]`, `[[Note\|alias]]` | A link |
+| `[[Note#Heading]]`, `[[Note#^id]]` | A link to a heading or a block |
+| `![[Note]]` | The note shown in place |
+| `#tag`, `#area/project` | A tag |
+| `%%text%%` | A hidden comment |
+| `> [!tip] Title` | A callout, folded with `[!tip]-` |
+| ` ^id` at the end of a block | A block ID |
 
-If another app changes a note, whether Nether is open or not, Nether
-merges that change into the note: what the other app changed and what
-you typed meanwhile both stay, even in the same paragraph. A paragraph
-both of you rewrote keeps both versions, one after the other, for you to
-choose between. Sync your vault with one tool only, Nether's own sync or
-another, so that no change arrives twice.
+### Blocks Markdown has no syntax for
+
+These are written so other apps still show their content:
+
+- **Columns** use HTML comments, so other apps show them one after another:
+
+  ```md
+  <!-- columns -->
+  <!-- column 60% -->
+  The wide column.
+  <!-- column 40% -->
+  The narrow one.
+  <!-- /columns -->
+  ```
+
+- **Toggles** use `<details>` and `<summary>`.
+- **Underline** is `<u>text</u>`. A line break in a table cell is `<br>`.
+
+Anything Nether does not know, such as footnotes, stays as written.

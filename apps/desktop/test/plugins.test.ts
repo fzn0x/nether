@@ -456,6 +456,49 @@ for (const [name, connect] of Object.entries(connections)) {
       expect(codeBlocks.get("abc")).toBeUndefined();
     });
 
+    it("offers a code block's actions, four at most, and runs the one clicked with its note", async () => {
+      const codeBlocks = new CodeBlockRegistry();
+      const plugins = host(new CommandRegistry(), [], codeBlocks);
+      const ran: string[] = [];
+      const module = {
+        async activate(context: BuiltinContext) {
+          await context.codeBlocks.register(
+            "abc",
+            () => ({
+              html: "<b>x</b>",
+              actions: [
+                { id: "a", name: " Import " },
+                { id: "", name: "No ID" },
+                { id: "b", name: " " },
+                { id: "c", name: "C" },
+                { id: "d", name: "D" },
+                { id: "e", name: "E" },
+                { id: "f", name: "F" },
+              ],
+            }),
+            (action, source, note) => {
+              ran.push(`${action} ${source} ${note?.path ?? "-"}`);
+            },
+          );
+        },
+      };
+      plugins.add({ manifest: drawing, load: () => Promise.resolve({ default: module }) });
+      const { render, act } = (await codeBlocks.get("abc")?.load()) ?? {};
+      expect(await render?.("X", editorBlock)).toEqual({
+        html: "<b>x</b>",
+        actions: [
+          { id: "a", name: "Import" },
+          { id: "c", name: "C" },
+          { id: "d", name: "D" },
+          { id: "e", name: "E" },
+        ],
+      });
+      await act?.("a", "X", { id: "n1", title: "Plan", path: "Plan.md" });
+      await act?.("a", "Y", undefined);
+      expect(ran).toEqual(["a X Plan.md", "a Y -"]);
+      plugins.close();
+    });
+
     it("refuses a code block its manifest does not declare", async () => {
       const codeBlocks = new CodeBlockRegistry();
       const plugins = host(new CommandRegistry(), [], codeBlocks);
@@ -1016,7 +1059,7 @@ describe("PluginHost, adding", () => {
   it("keeps out a plugin whose manifest is wrong, or which needs another API", () => {
     expect(plugins().add({ manifest: { id: "x" }, load })).toContain("name is not a name.");
     expect(plugins().add({ manifest: { ...manifest, api: "^9.0" }, load })).toEqual([
-      "It works with API ^9.0, and the app speaks 0.1.4.",
+      "It works with API ^9.0, and the app speaks 0.1.5.",
     ]);
   });
 

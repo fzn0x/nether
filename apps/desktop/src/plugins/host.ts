@@ -12,6 +12,8 @@ import {
   type BlockViewProps,
   type CodeBlockOutput,
   type Connection,
+  type DatabaseImport,
+  type DatabaseImported,
   Endpoint,
   type Json,
   type JsonObject,
@@ -57,6 +59,7 @@ import { type LinkPreviewRegistry, readCard } from "./previews.ts";
 import type { PropertyChange, PropertyChangeRegistry, PropertyWatcher } from "./propertyChanges.ts";
 import type { CommandRegistry } from "./registry.ts";
 import type { ViewRenderer } from "./render.ts";
+import { readDatabaseImport } from "./imports.ts";
 import { type VaultAccess, fromBase64, pluginPath, toBase64 } from "./vault.ts";
 
 /**
@@ -170,6 +173,14 @@ export interface HostOptions {
   readonly connections?: HostConnections;
   /** The vault's settings on this device, where plugins keep their stores. */
   readonly settings?: () => VaultSettings | undefined;
+  /**
+   * Shows the person a database a plugin asks to import, and makes it if
+   * they agree; undefined when they do not.
+   */
+  readonly onImportDatabase?: (
+    database: DatabaseImport,
+    plugin: { readonly id: string; readonly name: string },
+  ) => Promise<DatabaseImported | undefined>;
 }
 
 /**
@@ -311,15 +322,31 @@ async function cleaned(
 ): Promise<CodeBlockOutput> {
   if (output === null || !("html" in output)) return output;
   const { cleanHtml } = await import("./clean.ts");
-  return { html: cleanHtml(output.html, network, links) };
+  return { ...output, html: cleanHtml(output.html, network, links) };
 }
 
 /** What a plugin drew, as the SDK says it may be. */
 function readOutput(value: Json): CodeBlockOutput {
   if (value === null) return null;
   if (typeof value === "object" && !Array.isArray(value)) {
-    const { html, error } = value as { readonly html?: Json; readonly error?: Json };
-    if (typeof html === "string") return { html };
+    const { html, error, actions } = value as {
+      readonly html?: Json;
+      readonly error?: Json;
+      readonly actions?: Json;
+    };
+    if (typeof html === "string") {
+      // At most four buttons, each with an ID and a label.
+      const offered = (Array.isArray(actions) ? actions : []).flatMap((action) =>
+        isJsonObject(action) &&
+        typeof action.id === "string" &&
+        typeof action.name === "string" &&
+        action.id !== "" &&
+        action.name.trim() !== ""
+          ? [{ id: action.id, name: action.name.trim().slice(0, 60) }]
+          : [],
+      );
+      return offered.length === 0 ? { html } : { html, actions: offered.slice(0, 4) };
+    }
     if (typeof error === "string") return { error };
   }
   throw new Error("Its code block gave neither HTML nor an error.");
@@ -666,6 +693,17 @@ export class PluginHost {
               return from.kind === "frame"
                 ? cleaned(output, from.network, await this.#webHosts(plugin))
                 : output;
+            },
+            act: async (action, source, note) => {
+              const callback = plugin.drawers.get(language);
+              if (callback === undefined) throw missing();
+              await app.call(
+                "callback",
+                callback,
+                { act: action },
+                source,
+                note === undefined ? null : noteJson(note),
+              );
             },
           }
         : {}),
@@ -1067,6 +1105,17 @@ export class PluginHost {
     app.handle("vault.remove", async (path) => {
       await reach("vault:write").remove(pluginPath(path, true), id);
       return null;
+    });
+    app.handle("vault.importDatabase", async (value): Promise<Json> => {
+      reach("vault:write");
+      const database = readDatabaseImport(value);
+      const run = this.#options.onImportDatabase;
+      if (run === undefined) throw new Error("This app imports no databases for plugins.");
+      const name = localize(plugin.manifest.name, this.#options.language);
+      const done = await run(database, { id, name });
+      return done === undefined
+        ? null
+        : { path: done.path, made: done.made, changed: done.changed };
     });
     let unwatch: (() => void) | undefined;
     app.handle("vault.watch", () => {

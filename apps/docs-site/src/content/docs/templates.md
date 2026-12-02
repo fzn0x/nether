@@ -1,21 +1,18 @@
 ---
 title: Templates and daily notes
-description: How to start a note from a template, what a template's variables fill in, and how today's, this week's and this month's notes are made.
+description: Start notes from templates, and make daily, weekly and monthly notes.
 ---
 
-A template is a note that new notes start from. Any note can be one: those
-in the vault's `Templates` folder are listed first, and you can find any
-other by typing.
+A template is a note that new notes start from. Any note can be one. Notes
+in the vault's `Templates` folder list first.
 
-## Making a note from a template
+## Make a note from a template
 
-Press Ctrl+N (Cmd+N on a Mac), or click **New note**. Type the note's name,
-with folders before it as in `Projects/Kickoff`, or leave it empty for
-`Untitled`. Under **Start from**, choose a blank note or a template, or type
-to find another note, and press Enter.
-
-The new note gets the template's text, frontmatter included, with its
-variables filled in, and opens with the cursor where the template says.
+1. Press Ctrl+N (Cmd+N on a Mac), or click **New note**.
+2. Type a name, with folders as in `Projects/Kickoff`, or leave it empty for
+   `Untitled`.
+3. Under **Start from**, choose a blank note or a template, or type to find
+   another note. Press Enter.
 
 ## Variables
 
@@ -29,39 +26,23 @@ variables filled in, and opens with the cursor where the template says.
 | `{{yesterday}}`, `{{tomorrow}}` | The days before and after |
 | `{{cursor}}` | Where the cursor goes when the note opens |
 
-These are the variables Obsidian's templates and the Periodic Notes plugin
-fill, so templates you already have work as they are; `{{cursor}}` is
-Nether's own. For a daily, weekly or monthly note, `{{date}}` is the day the
-note is for, and a week's is its Monday.
-
-Formats use [moment.js tokens](https://momentjs.com/docs/#/displaying/format/),
-as Obsidian does: `YYYY` the year, `MM` the month, `DD` the day, `dddd` the
-day's name, `HH:mm` the time, `WW` the week of the year by ISO 8601. Text in
+These match Obsidian's templates and Periodic Notes. In a periodic note, `{{date}}` is the day it is for, and a week's is
+its Monday. Formats use
+[moment.js tokens](https://momentjs.com/docs/#/displaying/format/). Text in
 square brackets is written as it is.
 
-## Daily, weekly and monthly notes
+## Open today's note
 
-Click **Today** to open today's note. The first time, Nether makes it from
-the daily note template; after that, the button opens the same note. Weekly
-and monthly notes work the same way, with **This week** and **This month**,
-once you turn them on in the settings. A week starts on Monday.
+Click **Today**. The first click makes the note from the daily template.
+**This week** and **This month** work the same once turned on.
 
-## Settings
+## Change the settings
 
-Open the **Settings** menu at the top of the sidebar and choose
-**Templates and periodic notes settings**, or press Ctrl+, (Cmd+, on
-macOS). The Templates tab of the vault's settings sets:
+Choose **Templates and periodic notes settings** in the **Settings** menu,
+or press Ctrl+, (Cmd+, on macOS). Set the templates folder, the date and time
+formats, and each periodic note's button, folder, name format and
+template. A name format can make folders, as
+`YYYY/MM/YYYY-MM-DD`.
 
-- the folder your templates are in, and how `{{date}}` and `{{time}}` are
-  written;
-- for daily, weekly and monthly notes, whether their button shows, the
-  folder they go in, how they are named, and the template they start from.
-
-A name format can make folders: `YYYY/MM/YYYY-MM-DD` puts each day's note in
-a folder for its year and month. Each format shows what it writes for now as
-you type.
-
-Nether keeps these settings in the vault, in `.nether/templates.json`. A
-vault moved from Obsidian starts from Obsidian's own settings for its
-templates, daily notes and the Periodic Notes plugin, so today's note goes
-where Obsidian put it. Nether reads those settings and never changes them.
+Settings live in `.nether/templates.json`. A vault from Obsidian starts
+from its settings, which Nether never changes.
