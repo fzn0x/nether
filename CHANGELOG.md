@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The guide is shorter and starts from tasks (#321): 22 pages in five
+  groups, Get started, Use Nether, Share and sync, Run a server and
+  Developers, in about half the words. The old pages redirect to the page
+  that took them in.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

@@ -1,53 +1,45 @@
 ---
-title: Themes and appearance
-description: How to show a vault light or dark, give it a theme, and adjust Nether with CSS snippets, and the design tokens a theme sets.
+title: Customize
+description: Choose themes and CSS snippets, and use and change shortcuts.
 ---
 
-Each vault keeps its own appearance: light, dark or as your system is, a
-theme, and any CSS snippets. Run **Appearance** from the command palette
-(Ctrl+P, or Cmd+P on macOS), which opens the Appearance tab of the vault's
-settings. A change shows at once and is kept in the
-vault's `.nether/appearance.json`, so the vault looks the same wherever you
-open it. Without a vault open, Nether follows your system.
+Each vault keeps its own look and shortcuts. On a Mac, read Cmd for Ctrl.
 
-## Light or dark
+## Choose light or dark, and a theme
 
-**As the system** follows your system's setting as it changes, **Light** and
-**Dark** keep to one whatever the system does.
+1. Press Ctrl+P and run **Appearance**.
+2. Choose **As the system**, **Light** or **Dark**.
+3. Under **Theme**, choose one. **Nether's own** is the default.
 
-## Built-in themes
+Changes show at once and are saved in the vault's
+`.nether/appearance.json`. Without a vault open, Nether follows your
+system.
 
-Nether comes with two themes of its own, listed under **Built in**, each in
-light and dark:
+Two themes are built in, each in light and dark:
 
-- **Anime**: violet nights or pastel mornings, with katakana and hiragana
-  drifting up behind the app in rainbow colors.
-- **Pixel grid**: a grid behind the app whose cells light up around the
-  pointer, each in a color of its own, scattering pixels as it moves.
+- **Anime**: katakana and hiragana drift behind the app. It keeps drawing,
+  so Nether's own theme uses less battery.
+- **Pixel grid**: a grid whose cells light up around the pointer.
 
-Your notes sit on a panel the effect shows through faintly, so text stays
-easy to read; the margins show it whole. If your system asks for reduced
-motion, the kana stand still and no pixels fly. The effects pause while
-Nether's window is hidden. Anime keeps drawing while it shows, so on a
-laptop running on battery, Nether's own theme uses less power.
+With reduced motion on, the effects stand still. They pause while the
+window is hidden.
 
-## Themes
+## Add a theme
 
-A theme is a CSS file in the vault's `.nether/themes` folder: `Ocean.css` is
-the theme **Ocean**. Put the file there, open **Appearance**, click
-**Reload**, and choose it under **Theme**; **Nether's own** goes back to
-Nether's look. One theme applies at a time.
+A theme is a CSS file in the vault's `.nether/themes` folder. `Ocean.css`
+is the theme **Ocean**.
 
-Themes from Nether's directory install in one click: **Browse the
-directory** at the bottom of **Appearance** lists them, and **Install**
-puts one in `.nether/themes`, to choose under **Theme**. A theme there
-loads nothing from the web: its fonts and images are inside its file, and
-Nether refuses one that would load anything else. To add yours, follow
+1. Put the file in the folder.
+2. In **Appearance**, click **Reload**.
+3. Choose it under **Theme**. One theme applies at a time.
+
+To install from the directory, choose **Browse the directory** at the
+bottom of **Appearance**, then **Install**. Directory themes load nothing
+from the web, and Nether refuses one that would. To list yours, follow
 [`registry/README.md`](https://github.com/fzn0x/nether/blob/main/registry/README.md).
 
-A theme sets Nether's design tokens, CSS custom properties on `:root`. A
-rule for `:root` sets them for light and dark alike;
-`:root[data-mode="dark"]` and `:root[data-mode="light"]` set them for one:
+A theme sets design tokens, CSS custom properties on `:root`.
+`:root[data-mode="dark"]` and `:root[data-mode="light"]` set one mode:
 
 ```css
 :root {
@@ -74,33 +66,73 @@ rule for `:root` sets them for light and dark alike;
 | `--hover`, `--pressed` | Behind a control under the pointer, and one pressed |
 | `--code-keyword`, `--code-string`, `--code-number`, `--code-title`, `--code-type` | Highlighted code |
 
-A theme can style anything else in Nether too, though class names may change
-from one version to another; the tokens are kept, and a change to them is
-noted in the changelog.
+Class names may change between versions. The tokens are kept, and a
+change to them is noted in the changelog.
 
-## CSS snippets
+## Add a CSS snippet
 
-A snippet is a CSS file in the vault's `.nether/snippets` folder, for a
-small change of your own, such as a wider page or another font. Under **CSS
-snippets**, tick a snippet to turn it on; snippets apply after the theme, in
-the order you turned them on, so they can adjust it. After you edit a
-snippet's file, click **Reload**.
+A snippet is a CSS file in `.nether/snippets`, for a small change such as
+a wider page. Put the file there, click **Reload**, and tick it under
+**CSS snippets**. Snippets apply after the theme, in the order you turned
+them on. Click **Reload** after editing one.
 
-## The sidebar
+## Resize the sidebar
 
-Drag the sidebar's edge to make it wider or narrower; a line shows on the
-edge when the pointer is on it. From the keyboard, Tab to the edge and press
-the Left and Right arrows, or Home and End for its narrowest and widest.
-Double-click the edge, or press Enter on it, for its first width. Nether
-remembers the width on this device.
+Drag its edge. From the keyboard, Tab to the edge and press Left and
+Right, or Home and End. Double-click the edge, or press Enter on it, for
+the first width. The width is remembered on this device.
+
+## Use the menus and command palette
+
+The menus at the top of the sidebar hold every command with its shortcut:
+**File**, **Note**, **View**, **Sync** and **Settings**. Templates,
+appearance, shortcuts and plugins are tabs of one settings dialog, and Up
+and Down move between them. Plugin commands follow a menu's own, or sit
+in a **Plugins** menu. See [Plugin API](../plugins/). Tab reaches the
+menus, Left and Right move between them, and Down, Enter or Space opens
+one.
+
+Press Ctrl+P for the command palette. Type part of a name, move with the
+arrow keys, and press Enter. Note commands show once a note is open.
+
+## Shortcuts
+
+| Command | Shortcut |
+| --- | --- |
+| Open the command palette | Ctrl+P |
+| Open a note by its name | Ctrl+O |
+| Search the vault | Ctrl+Shift+F |
+| New note | Ctrl+N |
+| Open today's note | Ctrl+Shift+D |
+| Show the note as Markdown or as blocks | Ctrl+/ |
+| Rename the note | F2 |
+| Export | Ctrl+Shift+E |
+| Show the next tab | Ctrl+Tab |
+| Show the previous tab | Ctrl+Shift+Tab |
+| Close the tab | Ctrl+W |
+| Open the graph | Ctrl+G |
+| Templates and periodic notes settings | Ctrl+, |
+
+Other commands have no shortcut until you give one. Ctrl+D duplicates a
+block, and Ctrl+Shift+Up or Down moves it. In a PDF, Ctrl+F finds words
+and Ctrl+Shift+H highlights them.
+
+## Change a shortcut
+
+1. Run **Keyboard shortcuts** from the command palette.
+2. Click **Change** beside a command and press the keys. Escape stops
+   listening. Backspace leaves the command with none.
+3. Click **Save**.
+
+A shortcut needs Ctrl, Alt or Cmd, or is a function key such as F2. Keys
+another command had move to this one, and Nether says which lost them.
+**Reset** restores a shortcut. They are kept in `.nether/hotkeys.json`.
 
 ## Good to know
 
-- Themes and snippets style the app. Exported web pages and PDFs keep
-  Nether's own look, for readers without the theme.
-- A theme or snippet can load fonts and images from the web, as any CSS
-  can. Turn on only those you trust.
-- Obsidian's themes and snippets style Obsidian's interface, which Nether
-  does not share, so Nether does not read them.
-- A theme's colors are its author's: Nether's own meet WCAG 2.2 AA
-  contrast, but a theme's may not.
+- Themes and snippets style the app. Exported pages and PDFs keep
+  Nether's look.
+- A theme or snippet can load fonts and images from the web. Turn on only
+  those you trust.
+- Nether does not read Obsidian's themes and snippets.
+- Nether's own colors meet WCAG 2.2 AA contrast. A theme's may not.
