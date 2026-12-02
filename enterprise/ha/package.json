@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "High availability: several server nodes sharing sync through Valkey, switched on by the environment only.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "A vault's files and its local index: reconciling the folder with the index, following changes, and the SQLite store each client keeps.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

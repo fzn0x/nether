@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Nether's data model: notes, blocks, properties, databases, views, links and workspaces, with stable IDs and a JSON form.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

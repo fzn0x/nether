@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The link index: each note's links, tags, aliases and headings, the notes links name, backlinks and tags across the vault.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

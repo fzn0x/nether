@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The services the person's connections reach, and the rules every request through the app keeps: where it may go, what it carries, and how much comes back.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

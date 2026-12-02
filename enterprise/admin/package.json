@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The admin console's pages beyond its features' switches: the server's usage, then its workspaces and security settings.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

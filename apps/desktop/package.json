@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "description": "The Nether desktop app for Windows, macOS and Linux, built with MyGO.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "go tool mygo dev",

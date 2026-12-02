@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Advanced permissions: custom roles, groups' access to teamspaces and pages, and sharing within a workspace's domains.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

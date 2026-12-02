@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Syncing a vault with a workspace on a Nether server: the vault document that lists its notes, and each note's Yjs document, kept between runs for edits made offline.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {

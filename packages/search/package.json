@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Search: a query's words, phrases, exclusions and filters, read as people type them, for the index to run offline.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "exports": {
