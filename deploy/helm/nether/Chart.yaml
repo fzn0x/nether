@@ -16,5 +16,5 @@ keywords:
   - sync
   - self-hosted
 annotations:
-  licenses: AGPL-3.0-or-later
+  licenses: MIT
 kubeVersion: ">=1.30.0-0"
