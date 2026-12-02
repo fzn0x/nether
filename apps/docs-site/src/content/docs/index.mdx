@@ -1,19 +1,17 @@
 ---
 title: Nether
-description: An open-source workspace that joins Obsidian's local-first Markdown notes with Notion's databases and collaboration, on a server you control.
+description: Local-first Markdown notes with databases and collaboration, on a server you control.
 template: splash
-banner:
-  content: Nether is in early development. Version 0.2.1, with desktop builds for x64 and Arm64, is ready to <a href="install/">install</a>.
 hero:
-  tagline: Nether is self-hostable and local-first note taking app combining both Notion and Obsidian features. You can import your Obsidian vaults and Notion exports. Self-hosting is available for enterprise.
+  tagline: Markdown notes you own, with databases and real-time collaboration. Import from Obsidian and Notion. Run the server yourself, free.
   image:
     file: ../../assets/mark.svg
   actions:
-    - text: What Nether is
-      link: introduction/
-      icon: right-arrow
     - text: Install
       link: install/
+      icon: right-arrow
+    - text: What Nether is
+      link: introduction/
       variant: minimal
     - text: Source on GitHub
       link: https://github.com/fzn0x/nether
@@ -21,23 +19,36 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 
 <CardGrid>
   <Card title="Files you own" icon="document">
-    Every note is a Markdown file with YAML frontmatter, in a folder you choose, readable by
-    Obsidian and any text editor. Export never loses text.
+    Every note is a Markdown file in a folder you choose. Obsidian and any text editor read it.
   </Card>
-  <Card title="Structure when you want it" icon="list-format">
-    The same notes become databases, with table, board, calendar, timeline, gallery and list views,
-    relations and formulas.
+  <Card title="Databases when you want them" icon="list-format">
+    Turn notes into tables, boards, calendars, timelines, galleries and lists.
   </Card>
   <Card title="A server you run" icon="laptop">
-    Sync, sharing and real-time co-editing come from a server you start with one `docker compose
-    up`, or from no server at all.
+    Sync, share and edit together through one `docker compose up`, or use no server at all.
   </Card>
   <Card title="Free, all of it" icon="approve-check">
-    One open-source license, the AGPL, covers everything, enterprise features included. No paid
-    editions, no license keys.
+    One open-source license, the AGPL, covers everything, enterprise features included.
   </Card>
+</CardGrid>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Install Nether" href="install/" description="Desktop, Android and iPhone." />
+  <LinkCard
+    title="Write your first note"
+    href="writing/"
+    description="Markdown, blocks and files."
+  />
+  <LinkCard
+    title="Make a database"
+    href="databases/"
+    description="Properties, views and formulas."
+  />
+  <LinkCard title="Run a server" href="self-hosting/" description="Sync and share with Docker." />
 </CardGrid>
