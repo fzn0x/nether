@@ -5,7 +5,7 @@
 import type { NoteId, Period } from "@nether/core";
 import type { NoteEntry, Vault, VaultSettings } from "@nether/storage";
 import type { KeptConnection } from "@nether/integrations";
-import { type Service, localize } from "@nether/plugin-api";
+import { type DatabaseImported, type Service, localize } from "@nether/plugin-api";
 import {
   type CSSProperties,
   Suspense,
@@ -31,6 +31,8 @@ import { NewFolderDialog } from "./NewFolderDialog.tsx";
 import { TextPromptDialog } from "./TextPromptDialog.tsx";
 import { myName, setMyName } from "./people.ts";
 import { AllowOriginDialog } from "./AllowOriginDialog.tsx";
+import { ImportDatabaseDialog } from "./ImportDatabaseDialog.tsx";
+import { type DatabasePlan, makeDatabaseImport, planDatabaseImport } from "./databaseImports.ts";
 import { DeleteFolderDialog } from "./DeleteFolderDialog.tsx";
 import { build, commandShown, shownEntries } from "./features.ts";
 import { noteDocuments } from "./noteDocuments.ts";
@@ -54,7 +56,7 @@ import { PropertyTypeRegistry } from "./plugins/propertyTypes.ts";
 import { PropertyChangeRegistry } from "./plugins/propertyChanges.ts";
 import { PaneViewOutput } from "./PaneViewOutput.tsx";
 import { SidebarPanel } from "./PanelOutput.tsx";
-import { PluginHost } from "./plugins/host.ts";
+import { type HostOptions, PluginHost } from "./plugins/host.ts";
 import { ConnectionsHub } from "./connections.ts";
 import { ServerConnections } from "./serverConnections.ts";
 import { NoteDayContext, dayOfNote } from "./noteDay.ts";
@@ -670,6 +672,17 @@ export function VaultView(props: {
   const [addingConnection, setAddingConnection] = useState<Service | undefined>();
   // What plugins asked to let a connection reach, one question at a time.
   const [allowing, setAllowing] = useState<readonly Allowing[]>([]);
+  // A database a plugin asks to import, shown until the person answers; one at a time.
+  const [importing, setImporting] = useState<
+    | {
+        readonly plugin: string;
+        readonly plan: DatabasePlan;
+        readonly answer: (done: DatabaseImported | undefined) => void;
+      }
+    | undefined
+  >();
+  const importOpen = useRef(false);
+  const reachImport = useRef<HostOptions["onImportDatabase"]>(undefined);
   const [host] = useState(
     () =>
       new PluginHost(plugins, {
@@ -679,6 +692,12 @@ export function VaultView(props: {
           setNotice({ text: t("pluginFailed", { plugin, message }) });
         },
         onOpenView: setPaneView,
+        onImportDatabase: (database, plugin) => {
+          const run = reachImport.current;
+          return run === undefined
+            ? Promise.reject(new Error("No vault is open for the plugin."))
+            : run(database, plugin);
+        },
         vault: () => reachVault.current,
         settings: () => reachSettings.current,
         ...(connectionsHub === undefined
@@ -709,6 +728,22 @@ export function VaultView(props: {
             setNotice({ text: t("pluginMovedToTrash", { plugin, name: title }), restore: where });
           });
   }, [vault]);
+  useEffect(() => {
+    reachImport.current =
+      vault === undefined || graph === undefined
+        ? undefined
+        : (database, plugin) => {
+            if (importOpen.current) {
+              return Promise.reject(new Error("Another import is waiting for an answer."));
+            }
+            // What does not fit is refused before the person is asked.
+            const plan = planDatabaseImport(vault, graph, database);
+            importOpen.current = true;
+            return new Promise((answer) => {
+              setImporting({ plugin: plugin.name, plan, answer });
+            });
+          };
+  }, [vault, graph]);
   const pluginState = usePluginState(vault, info.id, builtins);
   // The code each plugin from a folder runs, by its hash, to start it again when that changes.
   const folderCode = useRef(new Map<string, string>());
@@ -2679,6 +2714,31 @@ export function VaultView(props: {
               at={folderMenu.at}
               entries={folderEntries(folderMenu.path)}
               onClose={closeFolderMenu}
+            />
+          )}
+          {importing === undefined || vault === undefined ? null : (
+            <ImportDatabaseDialog
+              key={importing.plan.path}
+              plugin={importing.plugin}
+              plan={importing.plan}
+              onCancel={() => {
+                importOpen.current = false;
+                setImporting(undefined);
+                importing.answer(undefined);
+              }}
+              onImport={async () => {
+                const done = await makeDatabaseImport(vault, importing.plan);
+                importOpen.current = false;
+                setImporting(undefined);
+                importing.answer(done);
+                setNotice({
+                  text: t("importDatabaseDone", {
+                    name: importing.plan.name,
+                    made: done.made,
+                    changed: done.changed,
+                  }),
+                });
+              }}
             />
           )}
           {allowing[0] === undefined ? null : (
