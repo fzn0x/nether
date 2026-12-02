@@ -12,6 +12,7 @@ export const words = {
   assignees: "Assignees",
   changed: "Changed",
   copy: "Copy into the note",
+  importAction: "Import as database",
   number: "Number",
   title: "Title",
   state: "State",

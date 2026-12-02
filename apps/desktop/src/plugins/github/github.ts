@@ -95,6 +95,8 @@ export interface Item {
   readonly assignees: readonly string[];
   /** When it last changed, as an ISO date. */
   readonly updated: string;
+  /** Its body, as GitHub's Markdown, when the answer had one; never kept on the device. */
+  readonly body?: string;
 }
 
 function record(value: unknown): Readonly<Record<string, unknown>> {
@@ -151,6 +153,7 @@ export function readItem(value: unknown): Item | undefined {
     labels: names(item.labels, "name"),
     assignees: names(item.assignees, "login"),
     updated: text(item.updated_at),
+    ...(typeof item.body === "string" && item.body !== "" ? { body: item.body } : {}),
   };
 }
 
