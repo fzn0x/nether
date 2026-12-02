@@ -6,7 +6,13 @@
 // apart, in the sandbox, written only against the public SDK, reaching
 // GitHub only through the app's connections. The last answer of each block
 // is kept on the device and shown, with its time, while GitHub is away.
-import { type Json, definePlugin, isJsonObject } from "@nether/plugin-api";
+import {
+  type CodeBlockOutput,
+  type Json,
+  type PluginVault,
+  definePlugin,
+  isJsonObject,
+} from "@nether/plugin-api";
 import {
   type Item,
   type Reach,
@@ -16,6 +22,7 @@ import {
   readBlock,
   readLink,
 } from "./github.ts";
+import { databaseFor } from "./rows.ts";
 import { cardOf, fill, itemLine, tableHtml, words } from "./view.ts";
 
 /** How many blocks' last answers the store keeps, the newest. */
@@ -24,6 +31,25 @@ export const keptBlocks = 20;
 interface KeptBlock {
   readonly at: number;
   readonly items: readonly Item[];
+}
+
+/**
+ * Imports what a block lists as a database, through the app, which shows
+ * the person the rows first; read from GitHub again, bodies and all.
+ */
+export async function importBlock(
+  reach: Reach,
+  vault: Pick<PluginVault, "importDatabase">,
+  source: string,
+): Promise<void> {
+  const ask = readBlock(source);
+  if ("error" in ask) throw new Error(ask.error);
+  const connection = await connectionFor(reach, ask.host);
+  if (connection === undefined) {
+    throw new Error(fill(words.noConnection, { host: ask.host ?? "github.com" }));
+  }
+  const items = await listItems(reach, connection, ask);
+  await vault.importDatabase(databaseFor(ask, connection.web ?? ask.host ?? "github.com", items));
 }
 
 /** The blocks' last answers as the store keeps them, newest last; what does not read is left out. */
@@ -89,10 +115,18 @@ async function keepBlock(reach: Reach, key: string, block: KeptBlock): Promise<v
         each,
         {
           at,
+          // Bodies are left out: the store keeps what a table shows.
           items: items.map((item) => ({
-            ...item,
+            number: item.number,
+            title: item.title,
+            kind: item.kind,
+            state: item.state,
+            url: item.url,
+            repo: item.repo,
+            author: item.author,
             labels: [...item.labels],
             assignees: [...item.assignees],
+            updated: item.updated,
           })),
         },
       ]),
@@ -100,13 +134,16 @@ async function keepBlock(reach: Reach, key: string, block: KeptBlock): Promise<v
   );
 }
 
-/** A block's table: GitHub's answer, kept; or, when GitHub cannot be read, what was kept, with why. */
+/**
+ * A block's table: GitHub's answer, kept, with Import as database; or,
+ * when GitHub cannot be read, what was kept, with why.
+ */
 export async function blockOutput(
   reach: Reach,
   source: string,
   language: string,
   now: number = Date.now(),
-): Promise<{ readonly html: string } | { readonly error: string }> {
+): Promise<CodeBlockOutput & object> {
   const ask = readBlock(source);
   if ("error" in ask) return { error: ask.error };
   const connection = await connectionFor(reach, ask.host);
@@ -117,7 +154,10 @@ export async function blockOutput(
   try {
     const items = await listItems(reach, connection, ask);
     await keepBlock(reach, key, { at: now, items });
-    return { html: tableHtml(items, language, { at: now }) };
+    return {
+      html: tableHtml(items, language, { at: now }),
+      actions: [{ id: "import", name: words.importAction }],
+    };
   } catch (error) {
     const failed = error instanceof Error ? error.message : String(error);
     const kept = readKeptBlocks(await reach.store.get(blocksKey)).get(key);
@@ -153,8 +193,12 @@ export default definePlugin({
       },
     });
 
-    await context.codeBlocks.register("github", (source) =>
-      blockOutput(reach, source, context.language),
+    await context.codeBlocks.register(
+      "github",
+      (source) => blockOutput(reach, source, context.language),
+      async (action, source) => {
+        if (action === "import") await importBlock(reach, context.vault, source);
+      },
     );
   },
 });

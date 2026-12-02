@@ -86,12 +86,24 @@ export interface CodeBlockContext {
   readonly note?: NoteContext;
 }
 
+/** A button the app draws below a code block's HTML (API 0.1.5). */
+export interface CodeBlockAction {
+  /** What the plugin's `act` is called with. */
+  readonly id: string;
+  /** Its label, in the app's language. */
+  readonly name: string;
+}
+
 /**
  * What a code block shows: HTML, an error the app shows in its place, or
  * nothing, which leaves the code alone. Draw with plain HTML and SVG: the
- * app may take scripts and event handlers out.
+ * app may take scripts and event handlers out. HTML may come with actions,
+ * up to four, which the app draws as buttons below it, in the editor only.
  */
-export type CodeBlockOutput = { readonly html: string } | { readonly error: string } | null;
+export type CodeBlockOutput =
+  | { readonly html: string; readonly actions?: readonly CodeBlockAction[] }
+  | { readonly error: string }
+  | null;
 
 /** Draws a code block's text, which the app passes as written. */
 export type CodeBlockRenderer = (
@@ -99,10 +111,24 @@ export type CodeBlockRenderer = (
   context: CodeBlockContext,
 ) => CodeBlockOutput | Promise<CodeBlockOutput>;
 
+/**
+ * Runs an action a code block's output offered, when the person clicks
+ * it: the action's ID, the block's text as written, and the note it is in.
+ */
+export type CodeBlockActor = (
+  action: string,
+  source: string,
+  note: NoteContext | undefined,
+) => void | Promise<void>;
+
 /** The code block languages a plugin's manifest declares, attached to what draws them. */
 export interface CodeBlocks {
-  /** Draws code blocks in the language the manifest declares as `language` with `render`. */
-  register(language: string, render: CodeBlockRenderer): Promise<Disposable>;
+  /**
+   * Draws code blocks in the language the manifest declares as `language`
+   * with `render`, and runs the actions its output offers with `act`
+   * (API 0.1.5).
+   */
+  register(language: string, render: CodeBlockRenderer, act?: CodeBlockActor): Promise<Disposable>;
 }
 
 /** What a block's view is given when it mounts, and again as it changes. */
@@ -321,6 +347,68 @@ export interface VaultNote {
   readonly title: string;
 }
 
+/** The types a property of an imported database may have. */
+export const importedTypes = [
+  "text",
+  "number",
+  "select",
+  "multiSelect",
+  "date",
+  "checkbox",
+  "url",
+  "person",
+] as const;
+
+export type ImportedType = (typeof importedTypes)[number];
+
+/** A property of a database a plugin imports. */
+export interface ImportedProperty {
+  /** Its key in each row's frontmatter. */
+  readonly key: string;
+  readonly type: ImportedType;
+  /** For a select or a multi-select: its options, in order. */
+  readonly options?: readonly string[];
+}
+
+/** A row of a database a plugin imports. */
+export interface ImportedRow {
+  /** Its note's name. */
+  readonly title: string;
+  /** Its values, by property key, each as its type takes it: a date as `YYYY-MM-DD`. */
+  readonly values: JsonObject;
+  /** Its note's Markdown, written when the row is made, never when it is changed. */
+  readonly text?: string;
+}
+
+/**
+ * A database a plugin hands the app to import (API 0.1.5): the app shows
+ * the person every row it would make or change, and writes only if they
+ * agree. Importing the same `source` again changes that database: a row
+ * whose `match` value is already there gets the plugin's values, keeping
+ * its text and every other property; any other row is made.
+ */
+export interface DatabaseImport {
+  /** The database's name, and what the preview calls it. */
+  readonly name: string;
+  /** Where the rows come from, as an address; the database keeps it. */
+  readonly source: string;
+  /** The key of the property that tells rows apart, as a link. */
+  readonly match: string;
+  /** Up to 30. */
+  readonly properties: readonly ImportedProperty[];
+  /** Up to 1,000. */
+  readonly rows: readonly ImportedRow[];
+}
+
+/** What an import did. */
+export interface DatabaseImported {
+  /** The database note's path. */
+  readonly path: string;
+  /** How many rows it made, and how many it changed. */
+  readonly made: number;
+  readonly changed: number;
+}
+
 /**
  * The vault's notes and files, as far as the plugin's manifest asks:
  * reading with `vault:read`, changing with `vault:write`. The
@@ -345,6 +433,11 @@ export interface PluginVault {
   writeFile(path: string, bytes: Uint8Array): Promise<string>;
   /** Moves a note to the vault's trash. */
   remove(path: string): Promise<void>;
+  /**
+   * Shows the person a database to import, and makes or changes it if they
+   * agree; undefined when they do not (`vault:write`, API 0.1.5).
+   */
+  importDatabase(database: DatabaseImport): Promise<DatabaseImported | undefined>;
   /** Calls `listener` with the paths of notes as they change. */
   onChange(listener: (paths: readonly string[]) => void): Promise<Disposable>;
 }
@@ -562,6 +655,36 @@ function cardJson(card: LinkPreviewCard): Json {
     ...(card.state === undefined ? {} : { state: card.state }),
     facts: (card.facts ?? []).map(({ name, value }) => ({ name, value })),
     actions: (card.actions ?? []).map(({ id, name }) => ({ id, name })),
+  };
+}
+
+/** A code block's output as it crosses to the app. */
+function outputJson(output: CodeBlockOutput): Json {
+  if (output === null || !("html" in output)) return output;
+  return {
+    html: output.html,
+    ...(output.actions === undefined
+      ? {}
+      : { actions: output.actions.map(({ id, name }) => ({ id, name })) }),
+  };
+}
+
+/** A database to import as it crosses to the app. */
+function importJson(database: DatabaseImport): Json {
+  return {
+    name: database.name,
+    source: database.source,
+    match: database.match,
+    properties: database.properties.map(({ key, type, options }) => ({
+      key,
+      type,
+      ...(options === undefined ? {} : { options: [...options] }),
+    })),
+    rows: database.rows.map(({ title, values, text }) => ({
+      title,
+      values,
+      ...(text === undefined ? {} : { text }),
+    })),
   };
 }
 
@@ -830,6 +953,19 @@ export async function startPlugin(
       async remove(path) {
         await endpoint.call("vault.remove", path);
       },
+      async importDatabase(database) {
+        const answer = await endpoint.call("vault.importDatabase", importJson(database));
+        if (answer === null) return undefined;
+        if (
+          !isJsonObject(answer) ||
+          typeof answer.path !== "string" ||
+          typeof answer.made !== "number" ||
+          typeof answer.changed !== "number"
+        ) {
+          throw new Error("The app did not say what it imported.");
+        }
+        return { path: answer.path, made: answer.made, changed: answer.changed };
+      },
       async onChange(listener) {
         // A new function each time, so that each has its own disposal.
         const each = (paths: readonly string[]) => {
@@ -868,13 +1004,23 @@ export async function startPlugin(
         }),
     },
     codeBlocks: {
-      register: (language, render) =>
-        attach("codeBlocks", language, async (source, context) => {
+      register: (language, render, act) =>
+        attach("codeBlocks", language, async (first, second, third) => {
+          // An action the person clicked comes as `{ act }`, the block's text and its note.
+          if (isJsonObject(first) && typeof first.act === "string") {
+            if (act === undefined) throw new Error("The code block has no actions.");
+            await act(
+              first.act,
+              typeof second === "string" ? second : "",
+              isJsonObject(third) ? readNote(third) : undefined,
+            );
+            return null;
+          }
           const output = await render(
-            typeof source === "string" ? source : "",
-            context as unknown as CodeBlockContext,
+            typeof first === "string" ? first : "",
+            second as unknown as CodeBlockContext,
           );
-          return output ?? null;
+          return outputJson(output ?? null);
         }),
     },
     blocks: {

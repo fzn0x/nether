@@ -90,10 +90,17 @@ export async function fakeServer(page: Page, routes: Readonly<Record<string, Han
 }
 
 /** What axe finds against WCAG 2.2 A and AA on the page as it is. */
-export async function violations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"])
-    .analyze();
+export async function violations(page: Page, within?: string): Promise<string[]> {
+  const builder = new AxeBuilder({ page }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22a",
+    "wcag22aa",
+  ]);
+  // Only what is inside `within`, as a dialog, when a check is about it alone.
+  const results = await (within === undefined ? builder : builder.include(within)).analyze();
   return results.violations.map(
     (violation) =>
       `${violation.id}: ${violation.help} (${violation.nodes.map((node) => `${node.target.join(" ")} ${node.failureSummary ?? ""}`).join(", ")})`,

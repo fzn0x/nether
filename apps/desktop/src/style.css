@@ -1381,6 +1381,21 @@ button {
   overflow-x: auto;
 }
 
+/* The actions a plugin offers below what it drew, as Import as database. */
+.nether-editor .code-output-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.nether-editor .code-output-failed {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .nether-editor .code-output > svg {
   display: block;
   margin-inline: auto;
