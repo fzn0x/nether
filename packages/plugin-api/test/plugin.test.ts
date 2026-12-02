@@ -172,6 +172,93 @@ describe("startPlugin", () => {
     app.close();
   });
 
+  it("offers actions below a code block's HTML, and runs the one the person clicks", async () => {
+    const { app, pluginSide, registered } = fakeApp();
+    const ran: string[] = [];
+    const endpoint = await startPlugin(
+      definePlugin({
+        async activate(context) {
+          await context.codeBlocks.register(
+            "abc",
+            (source) => ({
+              html: `<b>${source}</b>`,
+              actions: [{ id: "import", name: "Import as database" }],
+            }),
+            (action, source, note) => {
+              ran.push(`${action} ${source} ${note?.path ?? "no note"}`);
+            },
+          );
+          await context.codeBlocks.register("plain", () => ({ html: "<i>x</i>" }));
+        },
+      }),
+      pluginSide,
+    );
+    const block = { language: "abc", info: "abc", theme: "light", target: "editor" };
+    const abc = registered.get("block abc") ?? 0;
+    expect(await app.call("callback", abc, "X", block)).toEqual({
+      html: "<b>X</b>",
+      actions: [{ id: "import", name: "Import as database" }],
+    });
+    const note = { id: "n1", title: "Plan", path: "Plan.md" };
+    expect(await app.call("callback", abc, { act: "import" }, "X", note)).toBeNull();
+    expect(await app.call("callback", abc, { act: "import" }, "Y", null)).toBeNull();
+    expect(ran).toEqual(["import X Plan.md", "import Y no note"]);
+    // A block registered with no actions refuses one.
+    const plain = registered.get("block plain") ?? 0;
+    await expect(app.call("callback", plain, { act: "import" }, "X", null)).rejects.toThrow(
+      "The code block has no actions.",
+    );
+    endpoint.close();
+    app.close();
+  });
+
+  it("hands the app a database to import, and reads what it did or that it was declined", async () => {
+    const { app, pluginSide } = fakeApp();
+    const asked: Json[] = [];
+    let answer: Json = { path: "Issues.md", made: 2, changed: 1 };
+    app.handle("vault.importDatabase", (database) => {
+      asked.push(database ?? null);
+      return answer;
+    });
+    let reached: PluginContext["vault"] | undefined;
+    const endpoint = await startPlugin(
+      definePlugin({
+        activate(context) {
+          reached = context.vault;
+        },
+      }),
+      pluginSide,
+    );
+    if (reached === undefined) throw new Error("No vault.");
+    const database = {
+      name: "Issues",
+      source: "https://github.com/fzn0x/nether/issues",
+      match: "url",
+      properties: [
+        { key: "url", type: "url" as const },
+        { key: "labels", type: "multiSelect" as const, options: ["bug"] },
+      ],
+      rows: [
+        { title: "One", values: { url: "https://x/1", labels: ["bug"] }, text: "Body." },
+        { title: "Two", values: { url: "https://x/2", labels: [] } },
+      ],
+    };
+    expect(await reached.importDatabase(database)).toEqual({
+      path: "Issues.md",
+      made: 2,
+      changed: 1,
+    });
+    expect(asked).toEqual([database]);
+    answer = null;
+    expect(await reached.importDatabase(database)).toBeUndefined();
+    answer = { path: "Issues.md" };
+    await expect(reached.importDatabase(database)).rejects.toThrow(
+      "The app did not say what it imported.",
+    );
+    endpoint.close();
+    app.close();
+  });
+
   it("mounts a block's view in the element its slot names, updates it and unmounts it", async () => {
     const { app, pluginSide, registered, told } = fakeApp();
     const element = { textContent: "" } as HTMLElement;
