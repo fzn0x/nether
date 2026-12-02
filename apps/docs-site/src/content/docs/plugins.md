@@ -91,7 +91,7 @@ everything in `.nether`, they stay on the device they were installed on.
 | `contributes` key | Register with | Adds |
 | --- | --- | --- |
 | `commands` | `commands.register(id, run)` | A command in a menu, the palette and shortcuts |
-| `codeBlocks` | `codeBlocks.register(language, render)` | Drawing for code blocks in a language |
+| `codeBlocks` | `codeBlocks.register(language, render, act)` | Drawing for code blocks in a language, with buttons, API 0.1.5 |
 | `blocks` | `blocks.register(type, view)` | A block type, stored as a code block `plugin-id/type` with JSON |
 | `panels` | `panels.register(id, view)` | A sidebar tab, or a section beside the note after its comments |
 | `views` | `views.register(id, view)` | A pane for files with your extensions, or a view of its own |
@@ -149,6 +149,29 @@ await context.codeBlocks.register("abc", async (source, block) => {
   instead. In an exported page the drawing replaces the code, and an
   error or `null` leaves the code.
 - Draw plain HTML and SVG. The app can remove scripts and handlers.
+
+### Code block actions
+
+A drawing can add up to four buttons below the block, in a note only.
+API 0.1.5.
+
+```js
+await context.codeBlocks.register(
+  "abc",
+  async (source) => ({
+    html: drawTune(source),
+    actions: [{ id: "save", name: "Save as a file" }],
+  }),
+  async (action, source, note) => {
+    if (action === "save") await saveTune(source, note);
+  },
+);
+```
+
+- An action has an `id` and a `name`, the button's text.
+- A press calls the third function with the action's `id`, the block's
+  text and the note it is in (`id`, `path`, `title`).
+- The buttons wait while it runs. An error it throws shows below them.
 
 ### A block, panel or view
 
@@ -289,6 +312,7 @@ for fails.
 | `write(path, text)` | `vault:write` | Makes a note, or changes one |
 | `writeFile(path, bytes)` | `vault:write` | Adds a file that is not a note, up to 20 MB, at `path` or the first free name like it. Returns the path. Never overwrites. API 0.1.4 |
 | `remove(path)` | `vault:write` | Moves a note to the trash |
+| `importDatabase(database)` | `vault:write` | Shows the person a database's rows, then makes or updates it. API 0.1.5 |
 
 - Paths use `/`, as `Projects/Plan.md`. A note's ends in `.md`.
 - No path reaches a hidden folder, one starting with a dot, such as
@@ -297,6 +321,43 @@ for fails.
   sync sends it, history keeps the old text.
 - A note a plugin trashes closes its tabs. A notice names the plugin and
   offers Restore.
+
+### Import a database
+
+```js
+const done = await context.vault.importDatabase({
+  name: "Reading list",
+  source: "https://example.org/lists/42",
+  match: "url",
+  properties: [
+    { key: "url", type: "url" },
+    { key: "status", type: "select", options: ["To read", "Read"] },
+  ],
+  rows: [
+    {
+      title: "Dune",
+      values: { url: "https://example.org/books/1", status: "Read" },
+      text: "Notes from the list.",
+    },
+  ],
+});
+// { path, made, changed }, or undefined if the person said no.
+```
+
+- The app shows what it would make and change, and writes only if the
+  person agrees.
+- A new database is a note at the top of the vault, its rows in a folder
+  beside it.
+- `source` names where the rows come from. Importing the same `source`
+  again updates that database.
+- `match` is the property that tells rows apart. A row whose value is
+  already there gets the new values. Its text and its other properties
+  stay. Any other row is made. Rows the import leaves out stay.
+- `text` is the row note's Markdown, written only when the row is made.
+- Types: `text`, `number`, `select`, `multiSelect`, `date` (as
+  `YYYY-MM-DD`), `checkbox`, `url` and `person`.
+- Limits: 30 properties, 200 options each, 1,000 rows, 100,000 characters
+  of text per row.
 
 ## Connections
 
@@ -333,7 +394,7 @@ it is a daily note.
 
 ## Versions
 
-The plugin API has its own version. The app speaks API 0.1.4. A manifest's
+The plugin API has its own version. The app speaks API 0.1.5. A manifest's
 `api` is a range: `^0.1` takes any 0.1 version. Before 1.0, a new minor
 version can break plugins, so `^0.1` does not take 0.2. From 1.0, `^1.2`
 takes any 1.x from 1.2 on.
@@ -344,6 +405,7 @@ takes any 1.x from 1.2 on.
 | `connections.allow` | `^0.1.2` |
 | Link previews | `^0.1.3` |
 | `vault.writeFile` | `^0.1.4` |
+| Code block actions, `vault.importDatabase` | `^0.1.5` |
 
 ## From Obsidian
 
