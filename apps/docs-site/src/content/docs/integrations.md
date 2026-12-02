@@ -202,6 +202,23 @@ limit: 20
 The block shows the issues of whoever opens the note, through their
 connection.
 
+### Import issues as a database
+
+Click **Import as database** below the block's table. Nether shows the
+rows it would make or change. Click **Import** to write them.
+
+- The database is a note at the top of the vault, named for the block, as
+  `fzn0x nether issues`. Each issue or pull request is a note in a folder
+  beside it, up to the block's `limit`.
+- A row has the number, type, state, repository, author, labels,
+  assignees, the day it last changed and the link. Its text is the
+  description, with `#123` and `owner/repo#123` made links.
+- Import the same block again to update it. Rows are found by their link.
+  GitHub's fields refresh. Your text and your own properties stay. New
+  issues become new rows, and rows GitHub no longer lists stay.
+- The button shows only when the table comes from GitHub, not from what
+  was kept for offline.
+
 ## Google Drive
 
 Add a Google Drive connection, then turn on **Google Drive** in the
