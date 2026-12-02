@@ -84,7 +84,7 @@ config="$work/nfpm.yaml"
   echo "maintainer: \"$(dpkg-deb -f "$deb" Maintainer)\""
   echo "description: \"$summary\""
   echo "homepage: https://github.com/fzn0x/nether"
-  echo "license: AGPL-3.0-or-later"
+  echo "license: MIT"
   echo "depends:"
   for library in $libraries; do
     echo "  - \"$library()(64bit)\""

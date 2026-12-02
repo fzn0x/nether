@@ -5,7 +5,7 @@
   <name>Nether</name>
   <summary>Markdown notes with databases, offline first</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>AGPL-3.0-or-later</project_license>
+  <project_license>MIT</project_license>
   <developer id="io.github.fzn0x">
     <name>Nether contributors</name>
   </developer>

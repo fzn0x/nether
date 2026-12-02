@@ -2,7 +2,7 @@
     "version": "@VERSION@",
     "description": "Markdown notes with databases, offline first",
     "homepage": "https://fzn0x.github.io/nether/",
-    "license": "AGPL-3.0-or-later",
+    "license": "MIT",
     "notes": [
         "Nether keeps its settings in %APPDATA%\\Nether, which uninstalling leaves. Your vaults are the folders you chose.",
         "Nether updates itself, asking first, and `scoop update nether` updates it too."
