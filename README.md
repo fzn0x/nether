@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/fzn0x/nether/actions/workflows/ci.yml/badge.svg)](https://github.com/fzn0x/nether/actions/workflows/ci.yml)
 [![Docs](https://github.com/fzn0x/nether/actions/workflows/pages.yml/badge.svg)](https://fzn0x.github.io/nether/)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](#license)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
 [![Listed on Awesome MyGo](https://awesomemygo.dev/badge.svg)](https://awesomemygo.dev/apps/nether)
 
 Nether is a self-hostable, local-first note taking app that brings
@@ -173,13 +173,7 @@ privately, as [SECURITY.md](SECURITY.md) says.
 
 Copyright (C) 2026 the Nether contributors.
 
-Nether is free software: you can redistribute it and/or modify it under
-the terms of the GNU Affero General Public License as published by the
-Free Software Foundation, either version 3 of the License, or (at your
-option) any later version. See [LICENSE](LICENSE).
-
-The enterprise features in [`enterprise/`](enterprise/) are under the same
-license and just as free. The plugin API,
-[`packages/plugin-api`](packages/plugin-api/), is under the
-[MIT license](packages/plugin-api/LICENSE), so a plugin may use any
-license.
+Nether is under the [MIT license](LICENSE), all of it. The enterprise
+features in [`enterprise/`](enterprise/) are just as free, and a plugin
+built on the plugin API, [`packages/plugin-api`](packages/plugin-api/),
+may use any license.

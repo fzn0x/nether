@@ -66,7 +66,7 @@ flowchart TB
 | Server search | PostgreSQL full-text search |
 | Sign-in | Email and password, magic links, OIDC; SAML as an enterprise feature |
 | Deployment | A Docker image with Compose, and a Helm chart for Kubernetes |
-| License | AGPL-3.0-or-later for everything, contributions under the DCO |
+| License | MIT for everything, contributions under the DCO |
 
 ## Data model
 

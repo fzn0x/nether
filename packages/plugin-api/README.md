@@ -32,6 +32,6 @@ wherever they can.
   before 1.0 raise its patch: a plugin that uses one asks for the version
   that brought it, as `^0.1.4`.
 
-This package alone is under the [MIT license](LICENSE), so a plugin may
-use any license. It depends on nothing else in the repository. The app,
-which runs plugins, stays AGPL-3.0-or-later.
+This package is under the [MIT license](LICENSE), as all of Nether is,
+so a plugin may use any license. It depends on nothing else in the
+repository.
