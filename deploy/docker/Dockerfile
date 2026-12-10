@@ -11,7 +11,7 @@
 # lines together.
 
 # The web app and the server, built from the whole workspace.
-FROM --platform=$BUILDPLATFORM node:24.22.3-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24.23.0-alpine AS build
 ENV CI=true
 RUN corepack enable
 WORKDIR /src
@@ -28,7 +28,7 @@ RUN pnpm --filter @nether/web build && pnpm --filter @nether/server build
 # The server's dependencies alone, without the tools that build it. The
 # workspace's own packages stay folders beside it, as in the repository:
 # Node strips their types, which it does only outside node_modules.
-FROM node:24.22.3-alpine AS dependencies
+FROM node:24.23.0-alpine AS dependencies
 ENV CI=true
 RUN corepack enable
 WORKDIR /app
@@ -62,7 +62,7 @@ COPY enterprise/ha/package.json enterprise/ha/
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --prod --frozen-lockfile --ignore-scripts --filter "@nether/enterprise-server..."
 
-FROM node:24.22.3-alpine
+FROM node:24.23.0-alpine
 LABEL org.opencontainers.image.title="Nether server" \
       org.opencontainers.image.description="The Nether server: sync, sharing and the web app, on a server you control." \
       org.opencontainers.image.source="https://github.com/fzn0x/nether" \
