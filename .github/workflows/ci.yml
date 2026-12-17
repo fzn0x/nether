@@ -264,7 +264,7 @@ jobs:
           - { arch: arm64, runner: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: nether-desktop-windows-${{ matrix.arch }}
           path: build
@@ -294,7 +294,7 @@ jobs:
           - { arch: arm64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: nether-desktop-linux-${{ matrix.arch }}
           path: apps/desktop/build
@@ -342,7 +342,7 @@ jobs:
           cp -a /var/lib/flatpak "$RUNNER_TEMP/flatpak"
           echo "FLATPAK_SYSTEM_DIR=$RUNNER_TEMP/flatpak" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: nether-desktop-linux-${{ matrix.arch }}
           path: build
@@ -464,7 +464,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: nether-android-debug
           path: apk
