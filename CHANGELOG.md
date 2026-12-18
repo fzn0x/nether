@@ -30,6 +30,17 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   AGPL-3.0-or-later (#325). Releases up to 0.3.0 stay under the AGPL. The
   license scan now refuses dependencies under the GPL or the AGPL.
 
+### Fixed
+
+- A Notion export imports as one database, not two folders and a
+  database (#335). A table and its folder of rows, or a page and its
+  folder of subpages, now go together by Notion's ID rather than by name.
+  A row whose title Notion writes differently on its page and in its
+  table, such as `@Today` and the date, stays one row with the table's
+  title as its alias. The `Export-…` folder Notion wraps the export in and
+  its `index.html` stay behind. A link to a linked view goes to its page.
+  A database shows the columns of the view it was exported from.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added
