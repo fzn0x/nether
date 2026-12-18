@@ -50,7 +50,9 @@ what the vault has.
 **Notion.** Pages keep their titles without Notion's IDs, with subpages in
 the folder beside them. A title a file name cannot hold becomes an alias.
 Databases become [databases](../databases/), and a row's numbers, dates,
-checkboxes and web addresses are typed, with dates as `2026-10-30`.
+checkboxes and web addresses are typed, with dates as `2026-10-30`. A
+database's table shows the columns of the view you exported. Notion's
+export holds no filters, sorts or other views, so add those in Nether.
 Links become wiki links, and images become embeds. A link to a page the
 export lacks stays as written, and the import counts them. Split ZIPs import as one.
 
