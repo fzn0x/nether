@@ -139,7 +139,7 @@ describe("planNotion", () => {
     expect(text).toContain("Back to [[Export/Workspace]].");
   });
 
-  it("makes a database of its fullest table, typing each column, and a row's lines its properties", async () => {
+  it("makes a database of its fullest table, typing each column, showing the exported view's columns, and a row's lines its properties", async () => {
     expect(parseMarkdown((await noteAt("Export/Projects.md")) ?? "").properties).toEqual([
       {
         key: "database",
@@ -152,13 +152,8 @@ describe("planNotion", () => {
             { key: "Link", type: "url" },
             { key: "Tags", type: "text" },
           ],
-          views: [
-            {
-              name: "Table",
-              layout: "table",
-              visible: ["Status", "Points", "Due", "Done", "Link", "Tags"],
-            },
-          ],
+          // Projects.csv, the view it was exported from, shows only these.
+          views: [{ name: "Table", layout: "table", visible: ["Status"] }],
         },
       },
     ]);
@@ -202,6 +197,260 @@ describe("planNotion", () => {
       if (!path.endsWith(".md")) continue;
       for (const word of words(text)) expect(out, `${word} from ${path}`).toContain(word);
     }
+  });
+});
+
+// As Notion's export comes today: a folder named `Export-<uuid>` holds it,
+// with an index.html of its pages; tables start with a byte order mark, end
+// lines with CRLF and keep a title's last space; and a row that mentions a
+// date has `@Today` as its page's title but the date as the table's. A
+// linked view is a page with the ID its link gives a table. Names can come
+// decomposed, as macOS writes them, and a second part unpacked beside the first.
+describe("planNotion on an export as Notion wraps it", () => {
+  const root = "Export-d2b14fbf-86de-4508-a1b2-6515ff8d7aab";
+  const habits = `Habit Tracker ${id("a")}`;
+  const home = `Home ${id("b")}`;
+  // Café with its accent apart, and Crème with its accent in its letter.
+  const cafe = `Cafe${String.fromCodePoint(0x301)}`;
+  const creme = `Cre${String.fromCodePoint(0x300)}me`;
+  const composed = (text: string) => text.normalize("NFC");
+  const wrapped: Record<string, string> = {
+    [`${root}/index.html`]: "<html><body><ul><li>Home</li></ul></body></html>",
+    [`__MACOSX/${root}/._${home}.md`]: "macOS",
+    [`${root}/${home}.md`]: [
+      "# Home",
+      "",
+      `See [the habits](${enc(`${habits}.csv`)}), [My tasks](${enc(`${home}/My tasks ${id("9")}.csv`)}),`,
+      `[${composed(cafe)}](${enc(`${composed(cafe)} ${id("8")}.md`)}) and [${composed(creme)}](${enc(`${creme} ${id("7")}.md`)}).`,
+      "",
+      `![Photo](${enc(`${home}/photo.png`)})`,
+      "",
+    ].join("\n"),
+    [`${root}/${home}/My tasks ${id("9")}.md`]: "# My tasks",
+    [`${root}/${home}/photo.png`]: "PNG",
+    [`${root}/${cafe} ${id("8")}.md`]: "# Café\n\nCoffee.\n",
+    [`${root}/${composed(creme)} ${id("7")}.md`]: "# Crème\n\nCream.\n",
+    [`${id("4")}_${root}-Part-2/Later ${id("5")}.md`]: "# Later\n\nFrom the second part.\n",
+    [`${root}/${habits}.csv`]: [
+      "\uFEFFDate,Ran today",
+      '"@August 6, 2025 ",No',
+      '"@August 5, 2025 ",Yes',
+      '"@August 4, 2025 ",No',
+      '"@August 3, 2025 ",No',
+      "",
+    ].join("\r\n"),
+    [`${root}/${habits}_all.csv`]: [
+      "\uFEFFDate,Ran today,Full date,Note",
+      '"@August 6, 2025 ",No,"August 6, 2025 6:21 AM",',
+      '"@August 5, 2025 ",Yes,"August 5, 2025 6:02 AM",',
+      '"@August 4, 2025 ",No,,Rest',
+      '"@August 3, 2025 ",No,,Rest',
+      "",
+    ].join("\r\n"),
+    [`${root}/${habits}/@Today ${id("c")}.md`]:
+      "# @Today\n\nRan today: No\nFull date: August 6, 2025 6:21 AM\n\nA walk.",
+    [`${root}/${habits}/@Yesterday ${id("d")}.md`]:
+      "# @Yesterday\n\nRan today: Yes\nFull date: August 5, 2025 6:02 AM",
+    // Two pages whose values are the same: which line is whose, nothing tells.
+    [`${root}/${habits}/@Last Monday ${id("e")}.md`]: "# @Last Monday\n\nRan today: No\nNote: Rest",
+    [`${root}/${habits}/@Last Sunday ${id("f")}.md`]: "# @Last Sunday\n\nRan today: No\nNote: Rest",
+  };
+  const plan = planNotion(source(wrapped), "Notion");
+  const at = async (path: string) =>
+    parseMarkdown((await plan).notes.find((note) => note.path === path)?.text ?? "");
+
+  it("leaves the folders Notion wraps the export in, its index and macOS's metadata behind", async () => {
+    const { notes, files: copied } = await plan;
+    expect(notes.map((note) => note.path).sort()).toEqual([
+      `Notion/${composed(cafe)}.md`,
+      `Notion/${composed(creme)}.md`,
+      "Notion/Habit Tracker.md",
+      "Notion/Habit Tracker/@August 3, 2025.md",
+      "Notion/Habit Tracker/@August 4, 2025.md",
+      "Notion/Habit Tracker/@Last Monday.md",
+      "Notion/Habit Tracker/@Last Sunday.md",
+      "Notion/Habit Tracker/@Today.md",
+      "Notion/Habit Tracker/@Yesterday.md",
+      "Notion/Home.md",
+      "Notion/Home/My tasks.md",
+      "Notion/Later.md",
+    ]);
+    // A file is copied from where it is in the ZIP.
+    expect(copied).toEqual([{ from: `${root}/${home}/photo.png`, to: "Notion/Home/photo.png" }]);
+  });
+
+  it("links a table's link to the page of its ID, and names in either Unicode form", async () => {
+    expect((await plan).notes.find((note) => note.path === "Notion/Home.md")?.text).toBe(
+      [
+        `See [[Notion/Habit Tracker|the habits]], [[Notion/Home/My tasks]],`,
+        `[[Notion/${composed(cafe)}]] and [[Notion/${composed(creme)}]].`,
+        "",
+        "![[Notion/Home/photo.png|Photo]]",
+        "",
+      ].join("\n"),
+    );
+    expect((await plan).warnings).toEqual([]);
+  });
+
+  it("makes a page whose title the table writes otherwise one row, the table's title its alias", async () => {
+    const today = await at("Notion/Habit Tracker/@Today.md");
+    expect(today.properties).toEqual([
+      { key: "aliases", value: ["@August 6, 2025"] },
+      { key: "Ran today", value: false },
+      { key: "Full date", value: "2025-08-06T06:21" },
+    ]);
+    expect((await plan).notes.find((note) => note.path.endsWith("/@Today.md"))?.text).toMatch(
+      /\n---\nA walk\.$/,
+    );
+    expect((await at("Notion/Habit Tracker/@Yesterday.md")).properties).toContainEqual({
+      key: "aliases",
+      value: ["@August 5, 2025"],
+    });
+  });
+
+  it("keeps a line as its own row when more than one page could be its", async () => {
+    expect((await at("Notion/Habit Tracker/@August 4, 2025.md")).properties).toEqual([
+      { key: "Ran today", value: false },
+      { key: "Note", value: "Rest" },
+    ]);
+    expect((await at("Notion/Habit Tracker/@Last Monday.md")).properties).toEqual([
+      { key: "Ran today", value: false },
+      { key: "Note", value: "Rest" },
+    ]);
+  });
+
+  it("shows the columns of the view it was exported from", async () => {
+    expect((await at("Notion/Habit Tracker.md")).properties).toEqual([
+      {
+        key: "database",
+        value: {
+          properties: [
+            { key: "Ran today", type: "checkbox" },
+            { key: "Full date", type: "date" },
+            { key: "Note", type: "text" },
+          ],
+          views: [{ name: "Table", layout: "table", visible: ["Ran today"] }],
+        },
+      },
+    ]);
+  });
+});
+
+describe("planNotion pairing folders", () => {
+  it("pairs a table and its folder of rows by Notion's ID when their names differ", async () => {
+    const { notes } = await planNotion(
+      source({
+        [`Reading list for the s ${id("1")}.csv`]: "Name,Status\nDune,Read\n",
+        [`Reading list for the summer ${id("1")}/Dune ${id("2")}.md`]:
+          "# Dune\n\nStatus: Read\n\nSand.\n",
+      }),
+      "Notion",
+    );
+    expect(notes.map((note) => note.path).sort()).toEqual([
+      "Notion/Reading list for the summer.md",
+      "Notion/Reading list for the summer/Dune.md",
+    ]);
+    const dune = notes.find((note) => note.path.endsWith("/Dune.md"))?.text ?? "";
+    expect(parseMarkdown(dune).properties).toEqual([{ key: "Status", value: "Read" }]);
+  });
+
+  it("pairs a folder named without an ID with the one page or table of its name beside it", async () => {
+    const { notes } = await planNotion(
+      source({
+        [`Tasks ${id("1")}.csv`]: "Name,Status\nWrite,Doing\n",
+        "Tasks/Write.md": "# Write\n\nStatus: Doing\n\nThe draft.\n",
+        [`Plan ${id("2")}.md`]: "# Plan\n\nSteps.\n",
+        "Plan/Step one.md": "# Step one\n\nFirst.\n",
+      }),
+      "Notion",
+    );
+    expect(notes.map((note) => note.path).sort()).toEqual([
+      "Notion/Plan.md",
+      "Notion/Plan/Step one.md",
+      "Notion/Tasks.md",
+      "Notion/Tasks/Write.md",
+    ]);
+    const write = notes.find((note) => note.path === "Notion/Tasks/Write.md")?.text ?? "";
+    expect(parseMarkdown(write).properties).toEqual([{ key: "Status", value: "Doing" }]);
+  });
+
+  it("pairs a folder named without an ID with the table of its name, before a page with an ID", async () => {
+    const { notes } = await planNotion(
+      source({
+        "Tasks.csv": "Name,Status\nWrite,Doing\n",
+        "Tasks/Write.md": "# Write\n\nStatus: Doing\n",
+        [`Tasks ${id("1")}.md`]: "# Tasks\n\nAnother page.\n",
+      }),
+      "Notion",
+    );
+    expect(notes.map((note) => note.path).sort()).toEqual([
+      "Notion/Tasks 2.md",
+      "Notion/Tasks.md",
+      "Notion/Tasks/Write.md",
+    ]);
+    const write = notes.find((note) => note.path === "Notion/Tasks/Write.md")?.text ?? "";
+    expect(parseMarkdown(write).properties).toEqual([{ key: "Status", value: "Doing" }]);
+  });
+
+  it("finds the title column though a row's title is empty", async () => {
+    const { notes } = await planNotion(
+      source({
+        [`Tasks ${id("1")}.csv`]: "Name,Notes,Status\nA,,Todo\nB,,Doing\n,,Done\nOrphan,,Todo\n",
+        [`Tasks ${id("1")}/A ${id("2")}.md`]: "# A\n\nStatus: Todo\n",
+        [`Tasks ${id("1")}/B ${id("3")}.md`]: "# B\n\nStatus: Doing\n",
+        [`Tasks ${id("1")}/Untitled ${id("4")}.md`]: "# \n\nStatus: Done\n",
+      }),
+      "Notion",
+    );
+    expect(notes.map((note) => note.path).sort()).toEqual([
+      "Notion/Tasks.md",
+      "Notion/Tasks/A.md",
+      "Notion/Tasks/B.md",
+      "Notion/Tasks/Orphan.md",
+      "Notion/Tasks/Untitled.md",
+    ]);
+    const database = parseMarkdown(
+      notes.find((note) => note.path === "Notion/Tasks.md")?.text ?? "",
+    );
+    expect(database.properties[0]?.value).toMatchObject({
+      properties: [
+        { key: "Notes", type: "text" },
+        { key: "Status", type: "text" },
+      ],
+    });
+  });
+
+  it("shows no other column when the view exported shows only the title", async () => {
+    const { notes } = await planNotion(
+      source({
+        [`Tasks ${id("1")}.csv`]: "Name\nWrite\n",
+        [`Tasks ${id("1")}_all.csv`]: "Name,Status\nWrite,Doing\n",
+      }),
+      "Notion",
+    );
+    const database = parseMarkdown(
+      notes.find((note) => note.path === "Notion/Tasks.md")?.text ?? "",
+    );
+    expect(database.properties[0]?.value).toMatchObject({
+      properties: [{ key: "Status", type: "text" }],
+      views: [{ name: "Table", layout: "table", visible: [] }],
+    });
+  });
+
+  it("finds the title column of a table that does not start with it", async () => {
+    const { notes } = await planNotion(
+      source({
+        [`Tasks ${id("1")}.csv`]: "Status,Name\nDoing,Write\n",
+        [`Tasks ${id("1")}/Write ${id("2")}.md`]: "# Write\n\nStatus: Doing\n\nThe draft.\n",
+      }),
+      "Notion",
+    );
+    expect(notes.map((note) => note.path).sort()).toEqual([
+      "Notion/Tasks.md",
+      "Notion/Tasks/Write.md",
+    ]);
+    const write = notes.find((note) => note.path === "Notion/Tasks/Write.md")?.text ?? "";
+    expect(parseMarkdown(write).properties).toEqual([{ key: "Status", value: "Doing" }]);
   });
 });
 
