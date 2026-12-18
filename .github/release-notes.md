@@ -3,27 +3,20 @@ server that syncs it on a machine you control. Your notes stay plain
 Markdown files in a folder you choose, and the app works fully offline
 with no account.
 
-This release completes Nether's enterprise features, all free, and brings
-its first integrations.
+Nether is under the MIT license from this release on. Releases up to
+0.3.0 stay under the AGPL.
 
-Workspaces get advanced permissions. Owners make custom roles that adjust
-a built-in one. Teamspaces and pages can be given to groups, a
-workspace's own or a directory's. And a workspace can keep its sharing
-within its email domains: invitations, access and share links stay there.
+GitHub issues and pull requests now import as a database. Below a
+`github` block's table, **Import as database** makes a note for each,
+with its number, state, labels, assignees and description. Importing
+again refreshes GitHub's fields and keeps your own text and properties.
+Plugins can add buttons like it below their code blocks. The guide is
+shorter too, and starts from what you want to do.
 
-Nether's own plugins now reach other services, each off until a vault
-turns it on. Calendars come from ICS feeds, CalDAV servers such as
-iCloud and Fastmail, and Google Calendar. GitHub issues and pull requests
-preview and list in notes. Google Docs and Sheets copy into a note. Slack
-messages and threads clip into one, and Slack channels hear of changed
-notes. Each connects with your own account, kept on your device or sealed
-on your server. Admins may bring their organization's own GitHub, Google
-and Slack apps.
-
-It also fixes a large vault on the desktop that could miss another app's
-edits for minutes after it opened, a feature turned on in the console that
-could read as off for a few seconds, and two smaller bugs in comments and
-on Android.
+It also fixes the Notion import, which could split a database into two
+folders: one with the pages' text, the other with their properties. Each
+row now comes in as one note with both, and the view you exported keeps
+its columns.
 
 ## Get it
 
