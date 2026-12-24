@@ -16,22 +16,22 @@
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",
-    "@capacitor-community/sqlite": "8.1.1",
-    "@capacitor/android": "8.6.0",
-    "@capacitor/app": "8.1.2",
-    "@capacitor/browser": "8.0.5",
-    "@capacitor/core": "8.6.0",
-    "@capacitor/ios": "8.6.0",
-    "@capacitor/share": "8.0.3",
-    "@capawesome/capacitor-app-shortcuts": "8.0.3",
-    "@capawesome/capacitor-background-task": "8.0.3",
+    "@capacitor-community/sqlite": "9.0.0",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/share": "9.0.2",
+    "@capawesome/capacitor-app-shortcuts": "9.0.0",
+    "@capawesome/capacitor-background-task": "9.0.0",
     "@nether/mobile-plugin": "link:./plugin"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.0",
+    "@capacitor/cli": "9.2.0",
     "@nether/desktop": "workspace:*",
-    "@playwright/test": "^1.64.1",
-    "@types/node": "^24.19.2",
-    "vite": "^8.3.5"
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "vite": "^8.4.4"
   }
 }
